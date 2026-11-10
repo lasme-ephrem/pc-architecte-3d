@@ -12,7 +12,10 @@ namespace PCArchitecte
         AudioSource source;
         AudioClip selection, pose, retrait, erreur;
 
-        void Awake()
+        void Awake() => Preparer();
+
+        // Refait aussi les sons si l'editeur a recharge les scripts en pleine lecture.
+        void Preparer()
         {
             source = GetComponent<AudioSource>();
             source.playOnAwake = false;
@@ -27,6 +30,7 @@ namespace PCArchitecte
 
         public void Jouer(Type type)
         {
+            if (selection == null) Preparer();
             switch (type)
             {
                 case Type.Selection: source.PlayOneShot(selection); break;
