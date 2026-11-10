@@ -1,0 +1,38 @@
+using UnityEngine;
+
+namespace PCArchitecte
+{
+    // Source unique des couleurs du projet : materiaux, lumieres, interface.
+    public static class Palette
+    {
+        public static readonly Color Etabli = Hex("#2B3440");
+        public static readonly Color Murs = Hex("#1C232D");
+        public static readonly Color Panneau = Hex("#3A4656");
+        public static readonly Color Tapis = Hex("#24505A");
+        public static readonly Color CarteMere = Hex("#2F6B5E");
+        public static readonly Color Aluminium = Hex("#C9D1DA");
+        public static readonly Color Graphite = Hex("#20262E");
+        public static readonly Color Or = Hex("#E0B14A");
+        public static readonly Color Ombre = Hex("#121821");
+        public static readonly Color Accent = Hex("#3EC8FF");
+        public static readonly Color Valide = Hex("#5BE08A");
+        public static readonly Color Attention = Hex("#F2B134");
+        public static readonly Color Erreur = Hex("#FF6B5E");
+        public static readonly Color Texte = Hex("#E8EEF5");
+        public static readonly Color TexteDoux = Hex("#9AA8B8");
+
+        // Lumieres
+        public static readonly Color LumiereCle = Hex("#FFE8C8");
+        public static readonly Color CielAmbiant = Hex("#8FA9C6");
+        public static readonly Color HorizonAmbiant = Hex("#667182");
+        public static readonly Color SolAmbiant = Hex("#3A322C");
+
+        public static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+        static Color Hex(string h)
+        {
+            ColorUtility.TryParseHtmlString(h, out var c);
+            return c;
+        }
+    }
+}
