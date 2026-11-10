@@ -14,6 +14,7 @@ namespace PCArchitecte
         public Configuration Config { get; } = new Configuration();
         public Emplacement Selection { get; private set; } = Emplacement.Boitier;
         public event Action SelectionChangee;
+        public Comprendre Comprendre { get; private set; }
 
         Transform racinePieces;
         Transform racineReperes;
@@ -29,6 +30,8 @@ namespace PCArchitecte
             racinePieces = Formes.Groupe(transform, "Pieces", Vector3.zero).transform;
             racineReperes = Formes.Groupe(transform, "Reperes", Vector3.zero).transform;
             sons = GetComponent<Sons>();
+            Comprendre = gameObject.AddComponent<Comprendre>();
+            Comprendre.Change += ReconstruireReperes;
             cam = Camera.main;
             Config.Changee += SurChangement;
             Reconstruire(null);
@@ -80,6 +83,7 @@ namespace PCArchitecte
         void ReconstruireReperes()
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
+            if (Comprendre != null && Comprendre.Actif) return;
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
                 if (Config.Obtenir(e) != null || !Config.PeutInstaller(e, out _)) continue;
@@ -95,7 +99,7 @@ namespace PCArchitecte
         void Update()
         {
             var souris = Mouse.current;
-            if (souris == null || cam == null) return;
+            if (souris == null || cam == null || Comprendre.Actif) return;
             Vector2 pos = souris.position.ReadValue();
 
             if (souris.leftButton.wasPressedThisFrame)
