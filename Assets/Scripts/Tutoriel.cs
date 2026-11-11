@@ -99,7 +99,7 @@ namespace PCArchitecte
                 Emplacement.CarteMere, () => Monte(Emplacement.CarteMere));
             P("Le processeur", "Choisis un processeur du même socket que ta carte mère. Les autres sont marqués « Ne rentre pas », avec la raison.",
                 Emplacement.Processeur, () => Monte(Emplacement.Processeur));
-            P("Le levier du socket", "Le processeur est posé, pas encore tenu. Clique l'étiquette verte près de lui, ou la ligne « à faire » sous l'étape Processeur, à gauche.",
+            P("Le levier du socket", "Le processeur est posé, pas encore tenu. Clique l'étiquette verte près de lui, ou la ligne verte sous l'étape Processeur, à gauche.",
                 null, () => c.Faite(Finition.LevierSocket));
             P("La pâte thermique", "Dépose la pâte thermique maintenant : une fois le refroidisseur posé, il sera trop tard. C'est l'oubli le plus courant.",
                 null, () => c.Faite(Finition.PateThermique) || Monte(Emplacement.Refroidissement));
@@ -111,7 +111,7 @@ namespace PCArchitecte
                 Emplacement.Stockage, () => Monte(Emplacement.Stockage) && c.Faite(Finition.VisStockage));
             P("La carte graphique", "La pièce maîtresse d'un PC de jeu. Vérifie qu'elle rentre dans le boîtier, installe-la, puis visse-la.",
                 Emplacement.CarteGraphique, () => Monte(Emplacement.CarteGraphique) && c.Faite(Finition.VisCarteGraphique));
-            P("Le câblage", "Reste à tout brancher. Fais les gestes encore marqués « à faire » dans la liste de gauche : câble 24 broches, câble du processeur, câble de la carte graphique, ventilateurs.",
+            P("Le câblage", "Reste à tout brancher. Fais les gestes surlignés en vert dans la liste de gauche : câble 24 broches, câble du processeur, câble de la carte graphique, ventilateurs.",
                 null, () => c.FinitionsRestantes == 0);
             P("Le diagnostic", "Regarde le panneau du bas. S'il signale un point « Bloquant », corrige-le : il t'explique quoi faire. Le but est de lire « Ce PC démarre ».",
                 null, () => Diagnostic.Analyser(c).Pret);
@@ -119,7 +119,9 @@ namespace PCArchitecte
                 null, () => atelier.Banc.Etat == EtatBanc.Bureau || atelier.Banc.Etat == EtatBanc.Test || atelier.Banc.Etat == EtatBanc.Resultats);
             P("Le test", "Ton PC tourne. Clique « Lancer le test de performance » pour voir ce qu'il vaut.",
                 null, () => atelier.Banc.Etat == EtatBanc.Resultats);
-            P("Comprendre", "Dernière étape : clique « 2. Comprendre », en haut. Tu y verras ce qui circule dans ton PC quand il travaille.",
+            P("Le système", "Ton PC est neuf : son SSD est vide. Clique « Voir l'écran », en haut, puis installe Windows ou Linux depuis la clé. Reviens ensuite à l'atelier.",
+                null, () => c.Systeme.Length > 0);
+            P("Comprendre", "Dernière étape : clique « Comprendre », en haut. Tu y verras ce qui circule dans ton PC quand il travaille.",
                 null, () => atelier.Comprendre.Actif);
         }
 

@@ -1,5 +1,76 @@
 # Notes de version
 
+## 3.0.0 (11 novembre 2026)
+
+La version « comme en vrai » : de vrais produits à leurs vrais prix, une interface refaite, et trois nouveaux lieux (la liste d'achats, l'écran du PC, la pièce où il vit).
+
+### De vrais produits, de vrais prix
+- Les 150 pièces du catalogue sont des produits réels, avec leur marque, leur nom commercial et leur référence exacte.
+- Les prix ont été relevés en France le 11 novembre 2026 sur des sites de marchands et des comparateurs (LDLC, Amazon.fr, comparateur-gamer.fr, IKEA...). Chaque fiche dit d'où vient son prix et à quelle date.
+- « Voir les prix en ligne » ouvre une recherche du produit dans le navigateur, depuis la fiche d'une pièce ou depuis la liste d'achats.
+- Mettre les prix à jour soi-même : menu, onglet **Prix**. Le jeu lit le fichier `Documents/PC Architecte/prix.tsv`, qu'on modifie avec un tableur ou le Bloc-notes.
+- Les cotes qui comptent (longueur des cartes graphiques, hauteur des refroidisseurs, places dans les boîtiers) sont celles des vrais produits.
+
+### Ma configuration : la liste d'achats
+- Bouton **Ma configuration** en haut de l'atelier (ou touche L) : toutes les pièces du montage dans une seule fenêtre, avec image, nom exact, référence, prix, marchand et date.
+- Total, reste du budget, consommation et alimentation conseillée.
+- Copier la liste, l'enregistrer en texte ou en tableau (.csv), fiche en image, code de partage.
+- La licence Windows et les articles du setup s'ajoutent à la liste quand on les a choisis.
+
+### Des gestes qui se voient
+- Pâte thermique : la seringue dépose une noisette, visible sur le processeur ; elle s'étale quand on pose le refroidisseur.
+- Tournevis pour les vis, levier du socket qui se rabat, clips de mémoire qui se ferment, prises qui s'enfoncent, câbles qui se rangent.
+- Chaque pièce arrive à sa manière : elle glisse, descend, s'enfiche ou bascule en place.
+
+### Watercooling et ventilateurs refaits
+- Tuyaux souples et arrondis, pompe ronde, radiateur à ailettes ; le modèle haut de gamme a un petit écran sur la pompe.
+- Ventilateurs à cadre arrondi, câbles en courbes souples.
+
+### Interface refaite
+- Nouveau style dans tout le jeu : bandeau en haut, panneaux nets, boutons à pictogrammes, animations douces.
+- Près de 90 pictogrammes dessinés pour le jeu : un par famille de pièces, par outil, par réglage.
+- Étapes du montage : une ligne par famille avec son pictogramme, la pièce choisie et une coche ; les gestes à faire sont surlignés en vert.
+- Catalogue : une fiche par produit avec son image en 3D, ses caractéristiques essentielles, tri « Conseillé / Prix / Performance », filtres « Compatibles » et « Dans mon budget ».
+- Écran titre en tuiles, menu de pause, défis et écran de fin refaits.
+- Profils : chaque joueur choisit un emblème (12 au choix) et une couleur.
+
+### Plus loin dans l'IA
+- **Vue IA** : choisis la taille du modèle, sa précision et l'usage (discuter, ajuster, entraîner). Le jeu montre où le modèle se range (mémoire vidéo de chaque carte, mémoire vive), sa vitesse en jetons par seconde, la consommation et le coût par mois. Une réponse s'écrit à la vitesse calculée.
+- **Deux cartes graphiques** : nouvel emplacement « Seconde carte graphique », avec son câble et ses règles (carte mère à deux ports reliés au processeur, tour assez haute, alimentation suffisante). Les mémoires vidéo s'additionnent.
+- Sept pièces pour l'IA : deux cartes mères à deux ports, RTX 3090 d'occasion, Intel Arc Pro B60, Radeon AI PRO R9700, RTX PRO 5000 et RTX PRO 6000.
+- Comparaison avec d'autres machines : Mac mini et Mac Studio, DGX Spark, Framework Desktop, mini-PC à mémoire unifiée, station à quatre cartes d'occasion.
+- Encadré sur le NPU, et trois défis IA : « Deux cartes, un modèle », « Un géant pour 3 500 € », « L'IA qui chuchote ».
+
+### L'écran du PC
+- Une fois le PC allumé, **Voir l'écran** fait passer devant son moniteur.
+- Premier démarrage : la carte mère liste le matériel, puis annonce qu'aucun système n'est installé. Suppr ouvre le BIOS.
+- Installation en trois temps : choix du système (Windows 11, Linux, ou les deux en double démarrage), découpage du disque, copie des fichiers.
+- Un bureau avec six applications qui lisent le PC monté : Matériel (et installation des pilotes), Moniteur (températures, bruit, watts), Jeux (une scène animée au nombre d'images par seconde du montage), Assistant IA, Affichage (30, 60 Hz et la fréquence de l'écran côte à côte), Disques.
+
+### Mon setup
+- Une pièce en 3D autour du PC monté : bureau, chaise, écran, et 69 articles réels à leurs prix (claviers, souris, tapis, casques, micros, webcams, enceintes, manettes, bras d'écran, éclairage, accessoires, décoration).
+- Les objets du plateau se déplacent à la souris et se tournent (touche R).
+- Trois ambiances (Jour, Soir, Néon), couleurs du mur et du sol.
+- Posture notée sur 100, avec des conseils : hauteur de l'assise, du plateau et de l'écran, distance des yeux, soutien du dos, éclairage.
+- Photo de la pièce, total du setup, articles ajoutés à la liste d'achats.
+
+### En plus
+- Guide : 16 étapes, dont une nouvelle pour installer le système ; textes accordés à la nouvelle interface.
+- 15 défis (3 nouveaux), recalés sur les prix réels ; 25 succès (7 nouveaux).
+- Conseiller de budget recalé sur les prix réels (pièces neuves seulement).
+- Anglais : tous les nouveaux textes sont traduits ; les nombres à virgule et les unités (Go, To) suivent la langue du jeu.
+- 65 tests automatiques (15 nouveaux).
+
+### Corrections
+- Le montage en cours pouvait être perdu si on quittait le jeu juste après l'avoir lancé, sans rien modifier.
+- La pâte thermique était dessinée à l'intérieur du capot du processeur : on ne la voyait pas.
+- Les étiquettes de la vue 3D ne passent plus par-dessus les panneaux.
+
+### À savoir
+- Les prix de fin 2026 sont hauts, surtout la mémoire et les cartes graphiques : un montage pensé avec les anciens prix du jeu coûte plus cher ici, comme en magasin.
+- Deux prix sont des estimations (RTX 4090, introuvable neuve, et RTX 3090 d'occasion) et quelques-uns sont un « dernier prix connu » : la fiche le dit à chaque fois.
+- Les noms et les couleurs des produits sont ceux des fiches des marchands français, même quand le jeu est en anglais.
+
 ## 2.0.0 (11 novembre 2026)
 
 ### Nouveautés

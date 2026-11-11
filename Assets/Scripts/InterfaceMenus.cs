@@ -217,7 +217,7 @@ namespace PCArchitecte
             }
             if (premiereFois)
             {
-                tuile = Tuile("livre", Tr.T("Premier montage guidé"), Tr.T("15 étapes pour monter ton premier PC, pas à pas."), () => atelier.CommencerTutoriel(), true);
+                tuile = Tuile("livre", Tr.T("Premier montage guidé"), Tr.T("16 étapes pour monter ton premier PC, pas à pas."), () => atelier.CommencerTutoriel(), true);
                 volet.Add(tuile);
                 Entrer(tuile, retard); retard += 0.05f;
             }
@@ -239,7 +239,7 @@ namespace PCArchitecte
                 atelier.Config.Vider();
                 atelier.AllerA(EtatJeu.Atelier);
             });
-            if (!premiereFois) Petite("livre", Tr.T("Montage guidé"), Tr.T("15 étapes, pas à pas."), () => atelier.CommencerTutoriel());
+            if (!premiereFois) Petite("livre", Tr.T("Montage guidé"), Tr.T("16 étapes, pas à pas."), () => atelier.CommencerTutoriel());
             Petite("trophee", Tr.T("Défis"), Tr.T("{0} étoiles sur {1}", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), () => atelier.AllerA(EtatJeu.Defis));
             int setup = Setup.Total();
             Petite("setup", Tr.T("Mon setup"), setup > 0 ? Tr.T("Ta pièce : {0}", Tr.Prix(setup)) : Tr.T("Bureau, chaise, clavier, souris…"), () => atelier.AllerA(EtatJeu.Setup));
