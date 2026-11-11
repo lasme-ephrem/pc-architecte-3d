@@ -20,6 +20,10 @@ namespace PCArchitecte
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
         public Piece PieceGlissee { get; private set; }
 
+        // L'ecran de l'atelier, utilise tant que le joueur n'en a pas choisi un.
+        public static readonly Piece EcranPrete = new Piece { id = "ecran-atelier", nom = "Vieil écran de l'atelier", emplacement = Emplacement.Ecran,
+            pouces = 24, definition = "1080p", hertz = 60, teinte = Palette.Graphite };
+
         Transform racinePieces, racineReperes, racineFinitions, racineFantome;
         Sons sons;
         Camera cam;
@@ -129,6 +133,9 @@ namespace PCArchitecte
                 go.AddComponent<CibleEmplacement>().emplacement = e;
                 if (pose == e) go.AddComponent<ArriveePiece>();
             }
+            // Sans ecran choisi, l'atelier prete son vieil ecran : on peut cliquer dessus pour en choisir un.
+            if (Config.Obtenir(Emplacement.Ecran) == null)
+                ModelesPieces.Construire(EcranPrete, Config, racinePieces).AddComponent<CibleEmplacement>().emplacement = Emplacement.Ecran;
             foreach (Transform enfant in racineFinitions) Destroy(enfant.gameObject);
             foreach (var f in Finitions.Toutes)
                 if (Config.Faite(f) && Config.Concerne(f)) ModelesFinitions.Construire(f, Config, racineFinitions);
@@ -146,7 +153,7 @@ namespace PCArchitecte
                 if (Config.Obtenir(e) != null || !Config.PeutInstaller(e, out _)) continue;
                 bool choisi = e == Selection;
                 float taille = choisi ? 0.3f : 0.16f;
-                var repere = Formes.Bloc(racineReperes, "Repere " + Catalogue.Nom(e), ModelesPieces.PositionRepere(e),
+                var repere = Formes.Bloc(racineReperes, "Repere " + Catalogue.Nom(e), ModelesPieces.PositionRepere(e, Config),
                     Vector3.one * taille, Formes.Lumineux(choisi ? Palette.Accent : Palette.Or, choisi ? 3.5f : 1.5f), new Vector3(45, 0, 45));
                 repere.AddComponent<CibleEmplacement>().emplacement = e;
                 repere.AddComponent<Flottement>();

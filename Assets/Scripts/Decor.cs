@@ -5,14 +5,29 @@ namespace PCArchitecte
     // L'atelier autour du PC : etabli, mur, panneau a outils, lampe.
     public static class Decor
     {
-        // Centre de la dalle de l'ecran : la que finissent les flux d'image.
-        public static readonly Vector3 CentreEcran = new Vector3(-4.3f, 1.75f, 2.6f);
+        // Centre de la dalle de l'ecran en place : la que finissent les flux d'image.
+        public static Vector3 CentreEcran { get; private set; } = new Vector3(-4.5f, 1.65f, 2.6f);
         static Renderer dalle;
+        static int indiceDalle;
+        static bool allume;
 
-        public static void AllumerEcran(bool allume)
+        // Appele quand un modele d'ecran est pose : on retient ou se trouve sa dalle.
+        public static void DeclarerDalle(Renderer rendu, int indiceMateriau, Vector3 centre)
         {
+            dalle = rendu;
+            indiceDalle = indiceMateriau;
+            CentreEcran = centre;
+            AllumerEcran(allume);
+        }
+
+        public static void AllumerEcran(bool etat)
+        {
+            allume = etat;
             if (dalle == null) return;
-            dalle.sharedMaterial = allume ? Formes.Lumineux(Palette.Valide, 1.1f) : Formes.Mat(Palette.Ombre, 0.7f);
+            var materiaux = dalle.sharedMaterials;
+            if (indiceDalle >= materiaux.Length) return;
+            materiaux[indiceDalle] = etat ? Formes.Lumineux(Palette.Valide, 1.1f) : Formes.Mat(Palette.Ombre, 0.7f);
+            dalle.sharedMaterials = materiaux;
         }
 
         public static void Construire(Transform parent)
@@ -56,13 +71,6 @@ namespace PCArchitecte
                 Formes.Sphere(t, "Vis", new Vector3(-5.9f + i * 0.15f, 0.2f, -1.6f + (i % 2) * 0.12f), 0.09f, or);
             Formes.Cylindre(t, "Tournevis", new Vector3(5.2f, 0.1f, -2.2f), 0.2f, 0.9f, 0, or).transform.localEulerAngles = new Vector3(0, 25, 90);
             Formes.Cylindre(t, "Tige", new Vector3(6.05f, 0.1f, -2.6f), 0.06f, 1.0f, 0, metal).transform.localEulerAngles = new Vector3(0, 25, 90);
-
-            // Ecran pose sur l'etabli : c'est la que s'affiche le travail du PC.
-            var e = CentreEcran;
-            Formes.Bloc(t, "Pied ecran", new Vector3(e.x, 0.04f, e.z + 0.15f), new Vector3(1.2f, 0.08f, 0.7f), sombre);
-            Formes.Bloc(t, "Colonne ecran", new Vector3(e.x, 0.5f, e.z + 0.2f), new Vector3(0.22f, 1.0f, 0.12f), sombre);
-            Formes.Bloc(t, "Cadre ecran", e + new Vector3(0, 0, 0.06f), new Vector3(3.3f, 1.95f, 0.1f), sombre);
-            dalle = Formes.Bloc(t, "Dalle ecran", e, new Vector3(3.1f, 1.75f, 0.04f), Formes.Mat(Palette.Ombre, 0.7f)).GetComponent<Renderer>();
 
             // Lampe d'etabli : la source de lumiere chaude de la scene.
             var pied = new Vector3(6.2f, 0.06f, 2.2f);

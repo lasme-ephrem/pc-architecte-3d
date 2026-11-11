@@ -24,7 +24,9 @@ namespace PCArchitecte
                 case Finition.Cable24Broches: return new Vector3(0.6f, 3.1f, 0.5f);
                 case Finition.CableProcesseur: return new Vector3(-1.6f, 4.25f, 0.45f);
                 case Finition.CableCarteGraphique: return new Vector3(PriseCarteGraphique(c), 2.45f, -0.75f);
-                case Finition.CableVentilateurs: return new Vector3(1.3f, 1.05f, 0.45f);
+                case Finition.CableVentilateurs: return new Vector3(1.7f, 1.55f, 0.45f);
+                case Finition.CableDisque: return new Vector3(0.75f, 1.0f, 0.3f);
+                case Finition.CableEcran: return new Vector3(-2.75f, 2.3f, 0.3f);
             }
             return Vector3.zero;
         }
@@ -84,6 +86,17 @@ namespace PCArchitecte
                     float x = PriseCarteGraphique(c);
                     Cable(t, noir, or, 0.09f,
                         new Vector3(-0.69f, 0.7f, -0.25f), new Vector3(x, 0.95f, -0.62f), new Vector3(x, 2.2f, -0.62f), new Vector3(x, 2.2f, -0.46f));
+                    break;
+
+                case Finition.CableDisque:
+                    Cable(t, noir, or, 0.045f,
+                        new Vector3(0.75f, 0.3f, 0.45f), new Vector3(0.6f, 0.9f, 0.93f), new Vector3(0.6f, 1.95f, 0.93f), new Vector3(0.36f, 1.98f, 0.82f));
+                    break;
+
+                case Finition.CableEcran:
+                    var e = Decor.CentreEcran;
+                    Cable(t, noir, or, 0.06f,
+                        new Vector3(-2.22f, 2.08f, 0.25f), new Vector3(-2.75f, 1.9f, 0.5f), new Vector3(-2.85f, 0.25f, 2.5f), new Vector3(e.x, 0.3f, 2.85f), new Vector3(e.x, e.y - 0.3f, 2.72f));
                     break;
 
                 case Finition.CableVentilateurs:

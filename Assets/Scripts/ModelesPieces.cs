@@ -18,9 +18,19 @@ namespace PCArchitecte
 
         public static Vector3 PositionSocket => SurCarte(-0.25f, -0.95f, FaceCarte);
 
-        // Ou flotte le repere d'un emplacement encore vide.
-        public static Vector3 PositionRepere(Emplacement e)
+        // Centre de la dalle d'un ecran selon sa diagonale (memes cotes que le script Blender).
+        public static Vector3 CentreDalle(int pouces)
         {
+            float largeur = pouces >= 34 ? 4.8f : pouces >= 32 ? 4.2f : pouces >= 27 ? 3.6f : 3.2f;
+            float hauteur = pouces >= 34 ? 2.0f : pouces >= 32 ? 2.36f : pouces >= 27 ? 2.03f : 1.8f;
+            return new Vector3(-2.9f - largeur * 0.5f, 0.75f + hauteur * 0.5f, 2.6f);
+        }
+
+        // Ou flotte le repere d'un emplacement encore vide.
+        public static Vector3 PositionRepere(Emplacement e, Configuration c)
+        {
+            var boitier = c.Obtenir(Emplacement.Boitier);
+            float h = boitier != null ? boitier.hauteur : 4.7f;
             switch (e)
             {
                 case Emplacement.Boitier: return new Vector3(0, 2.2f, 0);
@@ -31,18 +41,17 @@ namespace PCArchitecte
                 case Emplacement.Memoire: return SurCarte(0.73f, -0.95f, 0.45f);
                 case Emplacement.Stockage: return SurCarte(-0.25f, -1.55f, 0.6f);
                 case Emplacement.CarteGraphique: return new Vector3(-0.6f, 2.0f, -0.1f);
+                case Emplacement.StockageSecondaire: return new Vector3(1.3f, 0.75f, -0.3f);
+                case Emplacement.Ventilation: return new Vector3(0.6f, Sol + h - 0.45f, -0.5f);
+                case Emplacement.Reseau: return SurCarte(-0.6f, -2.6f, 0.45f);
+                case Emplacement.Ecran: return Decor.CentreEcran + new Vector3(0, 1.5f, 0);
             }
             return Vector3.zero;
         }
 
         public static GameObject Construire(Piece p, Configuration c, Transform parent)
         {
-            var boitier = c.Obtenir(Emplacement.Boitier);
-            string cle = p.id;
-            // Le radiateur du watercooling se fixe sous le dessus du boitier : un modele par hauteur.
-            if (p.emplacement == Emplacement.Refroidissement && p.typeRefroidissement == TypeRefroidissement.Watercooling360)
-                cle += "-" + Mathf.RoundToInt((boitier != null ? boitier.hauteur : 4.7f) * 10f);
-
+            string cle = p.CleModele(c);
             var modele = Resources.Load<GameObject>("Modeles/" + cle);
             if (modele == null)
             {
@@ -57,10 +66,16 @@ namespace PCArchitecte
             {
                 var materiaux = rendu.sharedMaterials;
                 for (int i = 0; i < materiaux.Length; i++)
-                    materiaux[i] = Matiere(materiaux[i] != null ? materiaux[i].name : "", p);
+                {
+                    string role = materiaux[i] != null ? materiaux[i].name : "";
+                    materiaux[i] = Matiere(role, p);
+                    if (role == "Dalle") Decor.DeclarerDalle(rendu, i, CentreDalle(p.pouces));
+                }
                 rendu.sharedMaterials = materiaux;
                 // Collision au plus pres du maillage : on peut cliquer une piece a travers l'ouverture du boitier.
                 rendu.gameObject.AddComponent<MeshCollider>().sharedMesh = rendu.GetComponent<MeshFilter>().sharedMesh;
+                // Les pales des ventilateurs sont des objets a part, que l'on fait tourner quand le PC est allume.
+                if (rendu.name.StartsWith("Rotor_")) rendu.gameObject.AddComponent<Rotor>().axe = rendu.name[6];
             }
 
             if (p.emplacement == Emplacement.Boitier) EclairerInterieur(racine.transform, p.hauteur);
@@ -81,8 +96,9 @@ namespace PCArchitecte
                 case "Or": return Formes.Mat(Palette.Or, 0.7f, 0.9f);
                 case "Circuit": return Formes.Mat(Palette.CarteMere, 0.3f);
                 case "Teinte": return Formes.Mat(p.teinte, 0.75f, 0.9f);
+                case "Dalle": return Formes.Mat(Palette.Ombre, 0.7f);
                 case "Lueur": return Formes.Lumineux(p.teinte, 2.2f);
-                case "LueurAccent": return Formes.Lumineux(Palette.Accent, 2f);
+                case "LueurAccent": return Formes.Lumineux(Formes.CouleurEclairage, 2f);
                 case "LueurOr": return Formes.Lumineux(Palette.Or, 1.2f);
             }
             Debug.LogWarning($"[PC Architecte] Role de materiau inconnu dans un modele : « {role} ».");
@@ -96,7 +112,7 @@ namespace PCArchitecte
             led.transform.SetParent(boitier, false);
             led.transform.localPosition = new Vector3(0.9f, Sol + hauteur * 0.62f, -0.7f);
             led.type = LightType.Point;
-            led.color = Color.Lerp(Palette.Accent, Palette.Texte, 0.75f);
+            led.color = Color.Lerp(Formes.CouleurEclairage, Palette.Texte, 0.75f);
             led.intensity = 9f;
             led.range = 7f;
             led.shadows = LightShadows.None;

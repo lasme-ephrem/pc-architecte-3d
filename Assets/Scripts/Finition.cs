@@ -13,7 +13,9 @@ namespace PCArchitecte
         Cable24Broches,
         CableProcesseur,
         CableCarteGraphique,
-        CableVentilateurs
+        CableVentilateurs,
+        CableDisque,
+        CableEcran
     }
 
     public static class Finitions
@@ -33,6 +35,8 @@ namespace PCArchitecte
                 case Finition.CableProcesseur: return Tr.T("Brancher le câble du processeur");
                 case Finition.CableCarteGraphique: return Tr.T("Brancher le câble de la carte graphique");
                 case Finition.CableVentilateurs: return Tr.T("Brancher les ventilateurs");
+                case Finition.CableDisque: return Tr.T("Brancher le second disque");
+                case Finition.CableEcran: return Tr.T("Brancher l'écran sur la carte graphique");
             }
             return f.ToString();
         }
@@ -51,6 +55,8 @@ namespace PCArchitecte
                 case Finition.CableProcesseur: return Tr.T("Le processeur a son propre câble 8 broches, en haut de la carte mère. On l'oublie souvent.");
                 case Finition.CableCarteGraphique: return Tr.T("Le port de la carte mère ne fournit que 75 W : la carte graphique a besoin de son câble 12V-2x6.");
                 case Finition.CableVentilateurs: return Tr.T("Les ventilateurs du boîtier se branchent sur la carte mère, qui règle leur vitesse.");
+                case Finition.CableDisque: return Tr.T("Un disque SATA a deux câbles : un vers la carte mère pour les données, un vers l'alimentation.");
+                case Finition.CableEcran: return Tr.T("L'écran se branche à l'arrière de la carte graphique, jamais sur la carte mère : sinon la carte graphique ne sert à rien.");
             }
             return "";
         }
@@ -69,6 +75,8 @@ namespace PCArchitecte
                 case Finition.CableProcesseur: return new[] { Emplacement.Alimentation, Emplacement.CarteMere };
                 case Finition.CableCarteGraphique: return new[] { Emplacement.Alimentation, Emplacement.CarteGraphique };
                 case Finition.CableVentilateurs: return new[] { Emplacement.Boitier, Emplacement.CarteMere };
+                case Finition.CableDisque: return new[] { Emplacement.StockageSecondaire, Emplacement.CarteMere };
+                case Finition.CableEcran: return new[] { Emplacement.Ecran, Emplacement.CarteGraphique };
             }
             return new Emplacement[0];
         }
@@ -85,6 +93,8 @@ namespace PCArchitecte
                 case Finition.VisStockage: return Emplacement.Stockage;
                 case Finition.VisCarteGraphique:
                 case Finition.CableCarteGraphique: return Emplacement.CarteGraphique;
+                case Finition.CableDisque: return Emplacement.StockageSecondaire;
+                case Finition.CableEcran: return Emplacement.Ecran;
             }
             return Emplacement.CarteMere;
         }

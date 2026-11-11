@@ -42,9 +42,12 @@ namespace PCArchitecte
             comprendre.Change += Rafraichir;
             atelier.EtatChange += Rafraichir;
             atelier.Message += MontrerBulle;
+            FiltresCatalogue.Change += Rafraichir;
             gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
+
+        void OnDestroy() => FiltresCatalogue.Change -= Rafraichir;
 
         // Vrai si la souris est au-dessus d'un panneau de l'interface (coordonnees ecran, origine en bas).
         public static bool PointeurSurInterface(Vector2 positionEcran)

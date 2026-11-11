@@ -15,6 +15,9 @@ namespace PCArchitecte
         static readonly int Metallic = Shader.PropertyToID("_Metallic");
         static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
+        // Couleur des lumieres des pieces (liseres, moyeux, ruban interieur).
+        public static Color CouleurEclairage = Palette.Accent;
+
         public static void Initialiser(Material mate, Material lumineuse)
         {
             baseMate = mate;

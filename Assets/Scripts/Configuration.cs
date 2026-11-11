@@ -38,7 +38,11 @@ namespace PCArchitecte
             {
                 case Emplacement.Alimentation:
                 case Emplacement.CarteMere:
+                case Emplacement.StockageSecondaire:
+                case Emplacement.Ventilation:
                     return Emplacement.Boitier;
+                case Emplacement.Reseau:
+                    return Emplacement.CarteMere;
                 case Emplacement.Processeur:
                 case Emplacement.Memoire:
                 case Emplacement.Stockage:

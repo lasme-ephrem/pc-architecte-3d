@@ -49,8 +49,22 @@ namespace PCArchitecte
                 return Tr.T("Barrettes {0} sur une carte mère {1} : le détrompeur n'est pas au même endroit.", ram.typeMemoire, carte.typeMemoire);
             if (gpu != null && boitier != null && gpu.longueurMm > boitier.longueurGpuMaxMm)
                 return Tr.T("Carte graphique trop longue : {0} mm pour {1} mm disponibles dans ce boîtier.", gpu.longueurMm, boitier.longueurGpuMaxMm);
-            if (refroid != null && boitier != null && refroid.typeRefroidissement == TypeRefroidissement.Watercooling360 && !boitier.accepteRadiateur360)
-                return Tr.T("Ce boîtier n'a pas la place pour un radiateur de 360 mm.");
+            if (refroid != null && boitier != null)
+            {
+                if (refroid.typeRefroidissement == TypeRefroidissement.Watercooling && refroid.radiateurMm > boitier.radiateurMaxMm)
+                    return Tr.T("Ce boîtier n'a pas la place pour un radiateur de {0} mm ({1} mm au plus).", refroid.radiateurMm, boitier.radiateurMaxMm);
+                if (refroid.typeRefroidissement != TypeRefroidissement.Watercooling && refroid.hauteurMm > boitier.hauteurRefroidMaxMm)
+                    return Tr.T("Ventirad trop haut : {0} mm pour {1} mm disponibles. Le panneau latéral ne fermerait pas.", refroid.hauteurMm, boitier.hauteurRefroidMaxMm);
+            }
+            var ventilation = p.emplacement == Emplacement.Ventilation ? p : c.Obtenir(Emplacement.Ventilation);
+            if (ventilation != null && refroid != null && refroid.typeRefroidissement == TypeRefroidissement.Watercooling)
+                return Tr.T("Le haut du boîtier ne peut porter que l'un des deux : le radiateur du watercooling ou des ventilateurs.");
+            var reseau = p.emplacement == Emplacement.Reseau ? p : c.Obtenir(Emplacement.Reseau);
+            if (reseau != null && carte != null && carte.format != "ATX")
+                return Tr.T("Sur une carte mère micro-ATX, la carte graphique recouvre le seul port libre : pas de place pour une carte d'extension.");
+            var disque = p.emplacement == Emplacement.StockageSecondaire ? p : c.Obtenir(Emplacement.StockageSecondaire);
+            if (disque != null && boitier != null && disque.EstDisqueDur && boitier.baies35 == 0)
+                return Tr.T("Ce boîtier n'a aucun emplacement pour un disque dur de 3,5 pouces.");
             return null;
         }
 
@@ -101,6 +115,14 @@ namespace PCArchitecte
 
             Finir(r, c);
 
+            // ---- Pieces qui se marchent sur les pieds
+            var carteMere = c.Obtenir(Emplacement.CarteMere);
+            var reseauMonte = c.Obtenir(Emplacement.Reseau);
+            if (reseauMonte != null && reseauMonte.wifi && carteMere != null && carteMere.wifi)
+                Ajouter(r, Niveau.Conseil, Tr.T("La carte mère a déjà le Wi-Fi : la carte Wi-Fi ajoutée fait doublon."));
+            if (ssd != null && carteMere != null && ssd.generationPcie > carteMere.generationPcie)
+                Ajouter(r, Niveau.Conseil, Tr.T("Ce SSD PCIe 5.0 sera bridé au débit du PCIe 4.0 par la carte mère : un SSD moins cher ferait aussi bien."));
+
             // ---- Adequation a l'objectif
             if (c.Objectif == Objectif.Gamer) NoterJeu(r, cpu, gpu, ram, ssd);
             else NoterIA(r, cpu, gpu, ram, ssd);
@@ -143,6 +165,10 @@ namespace PCArchitecte
                         Ajouter(r, Niveau.Attention, Tr.T("Le SSD n'est pas vissé : il se soulève et peut perdre le contact.")); break;
                     case Finition.VisCarteGraphique:
                         Ajouter(r, Niveau.Attention, Tr.T("La carte graphique n'est pas vissée : son poids tire sur le port.")); break;
+                    case Finition.CableDisque:
+                        Ajouter(r, Niveau.Attention, Tr.T("Le second disque n'est pas branché : le système ne le verra pas.")); break;
+                    case Finition.CableEcran:
+                        Ajouter(r, Niveau.Erreur, Tr.T("L'écran n'est pas relié à la carte graphique : aucune image ne s'affichera.")); break;
                     case Finition.CableVentilateurs:
                         Ajouter(r, Niveau.Attention, Tr.T("Les ventilateurs du boîtier ne sont pas branchés : l'air ne circule pas, tout chauffe davantage.")); break;
                 }
