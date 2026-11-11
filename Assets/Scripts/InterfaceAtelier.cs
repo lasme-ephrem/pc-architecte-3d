@@ -18,7 +18,7 @@ namespace PCArchitecte
         Comprendre comprendre;
         Camera cam;
 
-        VisualElement panneauInterieur, listeGauche, listeDroite, listeBas, barreScore, ligneScore, blocObjectif, coucheEtiquettes;
+        VisualElement bandeauHaut, zoneMilieu, panneauInterieur, listeGauche, listeDroite, listeBas, barreScore, ligneScore, blocObjectif, coucheEtiquettes;
         Label aide, titreGauche, titreDroite, texteDroite, titreBas, infoBas, texteScore, texteBudget, titreScore;
         Button boutonMonter, boutonComprendre, boutonGamer, boutonIA;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
@@ -38,6 +38,8 @@ namespace PCArchitecte
             atelier.Config.Changee += _ => Rafraichir();
             atelier.SelectionChangee += Rafraichir;
             comprendre.Change += Rafraichir;
+            atelier.EtatChange += Rafraichir;
+            gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
 
@@ -82,6 +84,7 @@ namespace PCArchitecte
 
             // ---- Bandeau du haut
             var haut = Panneau();
+            bandeauHaut = haut;
             haut.style.flexDirection = FlexDirection.Row;
             haut.style.alignItems = Align.Center;
             haut.style.justifyContent = Justify.SpaceBetween;
@@ -111,15 +114,20 @@ namespace PCArchitecte
             blocObjectif.Add(boutonIA);
             haut.Add(blocObjectif);
 
+            var droiteHaut = Ligne();
+            haut.Add(droiteHaut);
             var budget = new VisualElement();
             budget.style.alignItems = Align.FlexEnd;
+            budget.style.marginRight = 18;
             budget.Add(Texte("Prix indicatif", 14, Palette.TexteDoux));
             texteBudget = Texte("0 €", 26, Palette.Or, true);
             budget.Add(texteBudget);
-            haut.Add(budget);
+            droiteHaut.Add(budget);
+            droiteHaut.Add(Bouton("Menu", () => atelier.AllerA(EtatJeu.Pause)));
 
             // ---- Zone centrale
             var milieu = new VisualElement();
+            zoneMilieu = milieu;
             milieu.pickingMode = PickingMode.Ignore;
             milieu.style.flexDirection = FlexDirection.Row;
             milieu.style.flexGrow = 1;
@@ -203,6 +211,11 @@ namespace PCArchitecte
         {
             var rapport = Diagnostic.Analyser(atelier.Config);
             bool modeComprendre = comprendre.Actif;
+
+            // Sur l'ecran titre, l'interface de l'atelier s'efface devant la scene.
+            var affichage = atelier.Etat == EtatJeu.Titre ? DisplayStyle.None : DisplayStyle.Flex;
+            bandeauHaut.style.display = affichage;
+            zoneMilieu.style.display = affichage;
 
             Activer(boutonMonter, !modeComprendre);
             Activer(boutonComprendre, modeComprendre);
@@ -581,7 +594,7 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ briques de style
 
-        static VisualElement Panneau()
+        internal static VisualElement Panneau()
         {
             var p = new VisualElement();
             p.style.backgroundColor = Fond;
@@ -662,7 +675,7 @@ namespace PCArchitecte
         }
 
         // Bouton "plein" (actif) ou "discret".
-        static void Activer(Button b, bool actif)
+        internal static void Activer(Button b, bool actif)
         {
             Color repos = actif ? Palette.Accent : Palette.Panneau;
             b.style.backgroundColor = repos;

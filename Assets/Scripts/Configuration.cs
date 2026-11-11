@@ -17,6 +17,35 @@ namespace PCArchitecte
 
         public int Nombre => pieces.Count;
 
+        // Les pieces montees, dans l'ordre du montage.
+        public IEnumerable<Piece> Pieces
+        {
+            get
+            {
+                foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+                    if (pieces.TryGetValue(e, out var p)) yield return p;
+            }
+        }
+
+        public void Vider()
+        {
+            pieces.Clear();
+            Changee?.Invoke(null);
+        }
+
+        // Remplace tout le montage d'un coup (chargement d'une sauvegarde).
+        // Les pieces sans leur support (un processeur sans carte mere) sont ignorees.
+        public void Remplacer(IEnumerable<Piece> nouvelles, Objectif objectif)
+        {
+            pieces.Clear();
+            Objectif = objectif;
+            var parEmplacement = new Dictionary<Emplacement, Piece>();
+            foreach (var p in nouvelles) parEmplacement[p.emplacement] = p;
+            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+                if (parEmplacement.TryGetValue(e, out var p) && PeutInstaller(e, out _)) pieces[e] = p;
+            Changee?.Invoke(null);
+        }
+
         // La piece qui doit deja etre en place avant de monter celle-ci.
         public static Emplacement? Prerequis(Emplacement e)
         {

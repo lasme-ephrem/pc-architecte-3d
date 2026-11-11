@@ -16,6 +16,7 @@ namespace PCArchitecte
         public float tangageMin = 3f;
         public float tangageMax = 55f;
         public float sensibilite = 0.25f;
+        public bool orbiteAuto;       // ecran titre : la camera tourne seule, lentement
 
         float lacetVise, tangageVise, distanceVisee;
         bool glisse;
@@ -31,7 +32,14 @@ namespace PCArchitecte
         void Update()
         {
             var souris = Mouse.current;
-            if (souris != null)
+            if (orbiteAuto)
+            {
+                // Va-et-vient de 22 degres de part et d'autre, a 4 ou 5 degres par seconde au plus.
+                lacetVise = 12f + 22f * Mathf.Sin(Time.unscaledTime * 0.2f);
+                tangageVise = 14f;
+                distanceVisee = 12.5f;
+            }
+            else if (souris != null)
             {
                 Vector2 pos = souris.position.ReadValue();
                 if (souris.leftButton.wasPressedThisFrame || souris.rightButton.wasPressedThisFrame)
@@ -60,7 +68,9 @@ namespace PCArchitecte
         void Placer()
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
-            transform.position = cible - rotation * Vector3.forward * distance;
+            // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
+            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 1.3f : cible;
+            transform.position = visee - rotation * Vector3.forward * distance;
             transform.rotation = rotation;
         }
     }
