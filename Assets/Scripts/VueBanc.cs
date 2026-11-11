@@ -43,7 +43,11 @@ namespace PCArchitecte
             var actions = Ui.Ligne();
             if (banc.Etat == EtatBanc.Bureau || banc.Etat == EtatBanc.Resultats)
             {
-                var test = Ui.Bouton(banc.Etat == EtatBanc.Resultats ? Tr.T("Refaire le test") : Tr.T("Lancer le test de performance"), banc.LancerTest, true);
+                var atelier = banc.GetComponent<Atelier>();
+                var voir = Ui.BoutonPicto("ecran", Tr.T("Voir l'écran"), () => atelier.OuvrirEcran(), banc.Etat == EtatBanc.Resultats, 16);
+                voir.style.marginRight = 8;
+                actions.Add(voir);
+                var test = Ui.Bouton(banc.Etat == EtatBanc.Resultats ? Tr.T("Refaire le test") : Tr.T("Lancer le test de performance"), banc.LancerTest, banc.Etat == EtatBanc.Bureau);
                 test.style.marginRight = 8;
                 actions.Add(test);
             }

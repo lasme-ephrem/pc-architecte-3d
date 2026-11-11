@@ -106,6 +106,7 @@ namespace PCArchitecte
             // Poser un premier refroidisseur ne retire pas la pate ; en changer, si.
             if (remplace || e != Emplacement.Refroidissement) OublierFinitions(e);
             pieces[e] = p;
+            OublierSysteme(e);
             Changee?.Invoke(e);
             return true;
         }
@@ -118,10 +119,18 @@ namespace PCArchitecte
             Changee?.Invoke(null);
         }
 
+        // Un nouveau SSD est vide : plus de systeme. Une nouvelle carte graphique ou carte mere : pilotes a reinstaller.
+        void OublierSysteme(Emplacement e)
+        {
+            if (e == Emplacement.Stockage) { Systeme = ""; Pilotes = false; }
+            if (e == Emplacement.CarteGraphique || e == Emplacement.CarteMere) Pilotes = false;
+        }
+
         void RetirerEnCascade(Emplacement e)
         {
             pieces.Remove(e);
             OublierFinitions(e);
+            OublierSysteme(e);
             foreach (Emplacement autre in Enum.GetValues(typeof(Emplacement)))
                 if (Prerequis(autre) == e && pieces.ContainsKey(autre))
                     RetirerEnCascade(autre);
@@ -140,6 +149,8 @@ namespace PCArchitecte
         {
             pieces.Clear();
             finitions.Clear();
+            Systeme = "";
+            Pilotes = false;
             Changee?.Invoke(null);
         }
 
@@ -149,6 +160,8 @@ namespace PCArchitecte
         {
             pieces.Clear();
             finitions.Clear();
+            Systeme = "";
+            Pilotes = false;
             Objectif = objectif;
             Budget = budget;
             var parEmplacement = new Dictionary<Emplacement, Piece>();

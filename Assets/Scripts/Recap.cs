@@ -32,6 +32,12 @@ namespace PCArchitecte
                 l.Add(new LigneRecap { famille = Catalogue.Nom(e), picto = Pictos.De(e), nom = p.nom, reference = p.reference, prix = p.prix,
                     date = p.dateReleve, marchand = p.marchand, url = p.url, piece = p });
             }
+            // La licence de Windows fait partie de la facture des que ce systeme est installe.
+            if (c.Systeme == "windows" || c.Systeme == "double")
+                foreach (var r in References.Setup)
+                    if (r.id == "systeme-windows-11")
+                        l.Add(new LigneRecap { famille = Tr.T("Système"), picto = "systeme", nom = r.Nom, reference = r.reference, prix = Mathf.RoundToInt(r.prix),
+                            date = r.date, marchand = r.marchand, url = r.url });
             if (avecSetup)
                 foreach (var a in Setup.ArticlesChoisis())
                     l.Add(new LigneRecap { famille = Setup.NomFamille(a.famille), picto = Setup.Picto(a.famille), nom = a.reference.Nom, reference = a.reference.reference,

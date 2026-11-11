@@ -217,7 +217,9 @@ namespace PCArchitecte
 
             // Le systeme se charge : d'autant plus vite que le SSD est rapide.
             float secondes = Mathf.Lerp(14f, 6f, Mathf.InverseLerp(500f, 14000f, ssd.debitMo));
-            Dire(Tr.T("Chargement du système..."));
+            // Sans systeme installe, le banc d'essai demarre sur sa propre cle de test.
+            Dire(c.Systeme == "" ? Tr.T("Aucun système sur le SSD : démarrage sur la clé de test du banc. Passe devant l'écran pour installer le tien.")
+                : Tr.T("Chargement de {0}...", VueEcran.NomSysteme(c.Systeme)), c.Systeme == "" ? Niveau.Attention : Niveau.Conseil);
             yield return new WaitForSeconds(DelaiLigne * 2.5f);
             Dire(Tr.T("Bureau affiché en {0} secondes. Le PC est prêt.", Mathf.RoundToInt(secondes)), Niveau.Ok);
             if (sons) sons.Jouer(Sons.Type.Selection);

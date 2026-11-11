@@ -13,7 +13,7 @@ namespace PCArchitecte
         static FontAsset police;
         static bool policeCherchee;
 
-        static void Police(VisualElement e)
+        public static void Police(VisualElement e)
         {
             if (!policeCherchee)
             {
@@ -23,7 +23,9 @@ namespace PCArchitecte
             if (police != null) e.style.unityFontDefinition = new FontDefinition { fontAsset = police };
         }
 
-        public static void Remplir(VisualElement p, Atelier a)
+        // « fermer » et « redemarrer » : ce que font les deux sorties du BIOS quand il est ouvert ailleurs que dans l'atelier
+        // (devant l'ecran du PC). Sans eux, le BIOS se ferme dans l'atelier et relance le banc d'essai.
+        public static void Remplir(VisualElement p, Atelier a, Action fermer = null, Action redemarrer = null)
         {
             var c = a.Config;
             var b = c.Bios;
@@ -37,7 +39,7 @@ namespace PCArchitecte
             var enTete = Ui.Ligne();
             enTete.style.justifyContent = Justify.SpaceBetween;
             enTete.Add(Ui.Texte(Tr.T("Micrologiciel UEFI  ·  {0}", carte != null ? Tr.T(carte.nom) : "?"), 20, new Color(0.75f, 0.88f, 1f), true));
-            enTete.Add(Ui.PetitBouton(Tr.T("Fermer sans rien changer"), () => a.Ouvrir(Outil.Aucun)));
+            enTete.Add(Ui.PetitBouton(Tr.T("Fermer sans rien changer"), fermer ?? (() => a.Ouvrir(Outil.Aucun))));
             p.Add(enTete);
             var infos = Ui.Paragraphe(Tr.T("Processeur : {0}   Mémoire : {1} Go à {2} MHz", cpu != null ? cpu.nom : "?", ram != null ? ram.capaciteGo : 0, ReglagesBios.FrequenceReelle(ram, b)), 14, new Color(0.7f, 0.8f, 0.92f));
             infos.style.marginBottom = 8;
@@ -63,6 +65,12 @@ namespace PCArchitecte
             bas.style.marginTop = 10;
             var sortir = Ui.Bouton(Tr.T("Enregistrer et redémarrer"), () =>
             {
+                if (redemarrer != null)
+                {
+                    Succes.Debloquer("bios", a);
+                    redemarrer();
+                    return;
+                }
                 bool allume = a.Banc.Etat != EtatBanc.Eteint;
                 a.Ouvrir(Outil.Aucun);
                 Succes.Debloquer("bios", a);
