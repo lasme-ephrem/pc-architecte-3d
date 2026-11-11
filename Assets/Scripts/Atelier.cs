@@ -16,6 +16,7 @@ namespace PCArchitecte
         public event Action SelectionChangee;
         public Comprendre Comprendre { get; private set; }
         public Banc Banc { get; private set; }
+        public Tutoriel Tutoriel { get; private set; }
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
         public event Action EtatChange;
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
@@ -49,6 +50,7 @@ namespace PCArchitecte
             Comprendre = gameObject.AddComponent<Comprendre>();
             Comprendre.Change += ReconstruireReperes;
             Banc = gameObject.AddComponent<Banc>();
+            Tutoriel = gameObject.AddComponent<Tutoriel>();
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
             if (orbite) orbite.orbiteAuto = true;
@@ -84,6 +86,7 @@ namespace PCArchitecte
             {
                 Comprendre.Activer(false);
                 Banc.Eteindre();
+                Tutoriel.Arreter();
             }
             if (orbite)
             {
@@ -102,6 +105,7 @@ namespace PCArchitecte
         {
             Banc.Eteindre();
             Comprendre.Activer(false);
+            Tutoriel.Arreter();
             DefiCourant = defi;
             testReussiDefi = false;
             prixDepartDefi = Defis.Preparer(defi, Config);
@@ -134,11 +138,16 @@ namespace PCArchitecte
             AllerA(EtatJeu.Fin);
         }
 
-        // Provisoire : remplace par le vrai tutoriel.
+        // Lance le premier montage guide, sur un etabli vide.
         public void CommencerTutoriel()
         {
+            Banc.Eteindre();
+            Comprendre.Activer(false);
+            DefiCourant = null;
             Config.Vider();
+            Selection = Emplacement.Boitier;
             AllerA(EtatJeu.Atelier);
+            Tutoriel.Commencer();
         }
 
         public void Dire(string texte, Niveau niveau = Niveau.Conseil) => Message?.Invoke(texte, niveau);

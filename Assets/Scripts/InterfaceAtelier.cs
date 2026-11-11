@@ -23,7 +23,7 @@ namespace PCArchitecte
 
         UIDocument document;
         Camera cam;
-        VisualElement bandeauHaut, zoneMilieu, blocObjectif, coucheEtiquettes;
+        VisualElement bandeauHaut, zoneMilieu, blocObjectif, coucheEtiquettes, panneauGuide;
         Label texteBudget, bulle;
         Button boutonMonter, boutonComprendre, boutonGamer, boutonIA, boutonAllumer;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
@@ -45,6 +45,7 @@ namespace PCArchitecte
             atelier.Message += MontrerBulle;
             FiltresCatalogue.Change += Rafraichir;
             atelier.Banc.Change += SurBanc;
+            atelier.Tutoriel.Change += Rafraichir;
             gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
@@ -79,6 +80,7 @@ namespace PCArchitecte
             if (bandeauHaut != null) bandeauHaut.RemoveFromHierarchy();
             if (zoneMilieu != null) zoneMilieu.RemoveFromHierarchy();
             if (bulle != null) bulle.RemoveFromHierarchy();
+            if (panneauGuide != null) panneauGuide.RemoveFromHierarchy();
             etiquettes.Clear();
             etiquettesDebit.Clear();
 
@@ -271,6 +273,17 @@ namespace PCArchitecte
             Ui.Arrondir(bulle, 10);
             bulle.style.display = DisplayStyle.None;
             racine.Insert(3, bulle);
+
+            // Guide du premier montage : consigne en cours, en haut de la vue 3D.
+            panneauGuide = Ui.Panneau();
+            panneauGuide.style.position = Position.Absolute;
+            panneauGuide.style.top = 126;
+            panneauGuide.style.left = 400;
+            panneauGuide.style.right = 490;
+            panneauGuide.style.borderLeftWidth = 5;
+            panneauGuide.style.borderLeftColor = Palette.Or;
+            panneauGuide.style.display = DisplayStyle.None;
+            racine.Insert(4, panneauGuide);
         }
 
         // ------------------------------------------------------------ mise a jour
@@ -286,6 +299,12 @@ namespace PCArchitecte
             bandeauHaut.style.display = affichage;
             zoneMilieu.style.display = affichage;
             if (menu) bulle.style.display = DisplayStyle.None;
+
+            bool guide = atelier.Tutoriel.Actif && !menu;
+            panneauGuide.style.display = guide ? DisplayStyle.Flex : DisplayStyle.None;
+            if (guide) atelier.Tutoriel.Remplir(panneauGuide);
+            // La bulle passe sous le guide quand il est affiche.
+            bulle.style.top = guide ? 262 : 132;
 
             Ui.Activer(boutonMonter, !modeComprendre);
             Ui.Activer(boutonComprendre, modeComprendre);

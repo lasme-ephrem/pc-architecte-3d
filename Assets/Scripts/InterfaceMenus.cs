@@ -115,6 +115,7 @@ namespace PCArchitecte
             gauche.Add(accroche);
 
             bool enCours = Sauvegardes.MontageEnCours;
+            bool premiereFois = !enCours && !Sauvegardes.Reglages.tutorielVu;
             if (enCours)
             {
                 int nombre = Sauvegardes.EnCours.pieces.Count;
@@ -128,8 +129,8 @@ namespace PCArchitecte
             {
                 atelier.Config.Vider();
                 atelier.AllerA(EtatJeu.Atelier);
-            }, !enCours));
-            gauche.Add(GrosBouton(Tr.T("Premier montage guidé"), () => atelier.CommencerTutoriel(), false));
+            }, !enCours && !premiereFois));
+            gauche.Add(GrosBouton(Tr.T("Premier montage guidé"), () => atelier.CommencerTutoriel(), premiereFois));
             gauche.Add(GrosBouton(Tr.T("Défis ({0} étoiles sur {1})", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), () => atelier.AllerA(EtatJeu.Defis), false));
             gauche.Add(GrosBouton(Tr.T("Quitter"), Application.Quit, false));
 
