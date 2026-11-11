@@ -38,13 +38,13 @@ namespace PCArchitecte
 
             // ---------- Processeurs ----------
             new Piece { id = "cpu-9600x", nom = "AMD Ryzen 5 9600X", marque = "AMD", emplacement = Emplacement.Processeur, prix = 220,
-                resume = "6 cœurs sobres : bon point de départ pour jouer.", socket = "AM5", coeurs = 6, watts = 65, indiceJeu = 76, indiceCalcul = 42, teinte = Palette.Aluminium },
+                resume = "6 cœurs sobres : bon point de départ pour jouer.", socket = "AM5", coeurs = 6, cacheMo = 32, watts = 65, indiceJeu = 76, indiceCalcul = 42, teinte = Palette.Aluminium },
             new Piece { id = "cpu-9800x3d", nom = "AMD Ryzen 7 9800X3D", marque = "AMD", emplacement = Emplacement.Processeur, prix = 480,
-                resume = "8 cœurs avec une énorme mémoire cache (3D V-Cache) : référence pour le jeu.", socket = "AM5", coeurs = 8, watts = 120, indiceJeu = 98, indiceCalcul = 60, teinte = Palette.Aluminium },
+                resume = "8 cœurs avec une énorme mémoire cache (3D V-Cache) : référence pour le jeu.", socket = "AM5", coeurs = 8, cacheMo = 96, watts = 120, indiceJeu = 98, indiceCalcul = 60, teinte = Palette.Aluminium },
             new Piece { id = "cpu-9950x3d", nom = "AMD Ryzen 9 9950X3D", marque = "AMD", emplacement = Emplacement.Processeur, prix = 700,
-                resume = "16 cœurs : aussi à l'aise en jeu qu'en calcul lourd.", socket = "AM5", coeurs = 16, watts = 170, indiceJeu = 97, indiceCalcul = 92, teinte = Palette.Aluminium },
+                resume = "16 cœurs : aussi à l'aise en jeu qu'en calcul lourd.", socket = "AM5", coeurs = 16, cacheMo = 128, watts = 170, indiceJeu = 97, indiceCalcul = 92, teinte = Palette.Aluminium },
             new Piece { id = "cpu-285k", nom = "Intel Core Ultra 9 285K", marque = "Intel", emplacement = Emplacement.Processeur, prix = 600,
-                resume = "24 cœurs (8 rapides + 16 économes) : très fort en calcul, correct en jeu.", socket = "LGA1851", coeurs = 24, watts = 250, indiceJeu = 82, indiceCalcul = 90, teinte = Palette.Aluminium },
+                resume = "24 cœurs (8 rapides + 16 économes) : très fort en calcul, correct en jeu.", socket = "LGA1851", coeurs = 24, coeursEconomes = 16, cacheMo = 36, watts = 250, indiceJeu = 82, indiceCalcul = 90, teinte = Palette.Aluminium },
 
             // ---------- Refroidissement ----------
             new Piece { id = "refroid-tour", nom = "Ventirad tour simple", marque = "Générique", emplacement = Emplacement.Refroidissement, prix = 40,
@@ -74,15 +74,15 @@ namespace PCArchitecte
 
             // ---------- Cartes graphiques ----------
             new Piece { id = "gpu-5060ti", nom = "GeForce RTX 5060 Ti 16 Go", marque = "Nvidia", emplacement = Emplacement.CarteGraphique, prix = 450,
-                resume = "Entrée de gamme avec beaucoup de mémoire vidéo : jeu en 1080p, petite IA.", vramGo = 16, watts = 180, longueurMm = 250, indiceJeu = 42, teinte = Palette.Valide },
+                resume = "Entrée de gamme avec beaucoup de mémoire vidéo : jeu en 1080p, petite IA.", vramGo = 16, coeursGraphiques = 4608, watts = 180, longueurMm = 250, indiceJeu = 42, teinte = Palette.Valide },
             new Piece { id = "gpu-9070xt", nom = "Radeon RX 9070 XT", marque = "AMD", emplacement = Emplacement.CarteGraphique, prix = 700,
-                resume = "Très bon rapport performance/prix pour jouer en 1440p.", vramGo = 16, watts = 304, longueurMm = 320, indiceJeu = 66, teinte = Palette.Erreur },
+                resume = "Très bon rapport performance/prix pour jouer en 1440p.", vramGo = 16, coeursGraphiques = 4096, watts = 304, longueurMm = 320, indiceJeu = 66, teinte = Palette.Erreur },
             new Piece { id = "gpu-5070ti", nom = "GeForce RTX 5070 Ti", marque = "Nvidia", emplacement = Emplacement.CarteGraphique, prix = 850,
-                resume = "Jeu en 1440p et 4K avec ray tracing.", vramGo = 16, watts = 300, longueurMm = 300, indiceJeu = 70, teinte = Palette.Valide },
+                resume = "Jeu en 1440p et 4K avec ray tracing.", vramGo = 16, coeursGraphiques = 8960, watts = 300, longueurMm = 300, indiceJeu = 70, teinte = Palette.Valide },
             new Piece { id = "gpu-5080", nom = "GeForce RTX 5080", marque = "Nvidia", emplacement = Emplacement.CarteGraphique, prix = 1200,
-                resume = "Haut de gamme pour la 4K.", vramGo = 16, watts = 360, longueurMm = 305, indiceJeu = 82, teinte = Palette.Valide },
+                resume = "Haut de gamme pour la 4K.", vramGo = 16, coeursGraphiques = 10752, watts = 360, longueurMm = 305, indiceJeu = 82, teinte = Palette.Valide },
             new Piece { id = "gpu-5090", nom = "GeForce RTX 5090", marque = "Nvidia", emplacement = Emplacement.CarteGraphique, prix = 2300,
-                resume = "La plus puissante : 32 Go de mémoire vidéo, idéale pour l'IA locale.", vramGo = 32, watts = 575, longueurMm = 340, indiceJeu = 100, teinte = Palette.Valide },
+                resume = "La plus puissante : 32 Go de mémoire vidéo, idéale pour l'IA locale.", vramGo = 32, coeursGraphiques = 21760, watts = 575, longueurMm = 340, indiceJeu = 100, teinte = Palette.Valide },
         };
 
         public static IEnumerable<Piece> Pour(Emplacement e) => Pieces.Where(p => p.emplacement == e);

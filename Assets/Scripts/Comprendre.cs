@@ -17,6 +17,7 @@ namespace PCArchitecte
         public int IndexScenario { get; private set; }
         public int IndexEtape { get; private set; }
         public bool LectureAuto { get; private set; }
+        public Emplacement? Interieur { get; private set; }   // piece dont on regarde l'interieur
         public event Action Change;
 
         public Scenario ScenarioCourant => Scenarios.Count > 0 ? Scenarios[IndexScenario] : null;
@@ -75,6 +76,7 @@ namespace PCArchitecte
             Actif = actif;
             Nettoyer();
             LectureAuto = false;
+            Interieur = null;
             if (actif)
             {
                 Blocage = TrouverBlocage();
@@ -100,6 +102,24 @@ namespace PCArchitecte
             if (Diagnostic.Analyser(atelier.Config).erreurs > 0)
                 return "Ce PC ne démarre pas : des pièces sont incompatibles. Retourne au montage et corrige ce que signale le diagnostic.";
             return null;
+        }
+
+        public void OuvrirInterieur(Emplacement e)
+        {
+            if (!Actif || Blocage != null) return;
+            // Le processeur est cache sous son refroidisseur : cliquer l'un ouvre l'autre.
+            if (e == Emplacement.Refroidissement) e = Emplacement.Processeur;
+            if (!VueInterieure.Existe(e)) return;
+            Interieur = Interieur == e ? (Emplacement?)null : e;
+            if (sons) sons.Jouer(Sons.Type.Selection);
+            Change?.Invoke();
+        }
+
+        public void FermerInterieur()
+        {
+            if (Interieur == null) return;
+            Interieur = null;
+            Change?.Invoke();
         }
 
         public void ChoisirScenario(int index)

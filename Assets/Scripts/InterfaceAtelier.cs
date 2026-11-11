@@ -18,7 +18,7 @@ namespace PCArchitecte
         Comprendre comprendre;
         Camera cam;
 
-        VisualElement listeGauche, listeDroite, listeBas, barreScore, ligneScore, blocObjectif, coucheEtiquettes;
+        VisualElement panneauInterieur, listeGauche, listeDroite, listeBas, barreScore, ligneScore, blocObjectif, coucheEtiquettes;
         Label aide, titreGauche, titreDroite, texteDroite, titreBas, infoBas, texteScore, texteBudget, titreScore;
         Button boutonMonter, boutonComprendre, boutonGamer, boutonIA;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
@@ -142,6 +142,12 @@ namespace PCArchitecte
             centre.style.paddingLeft = centre.style.paddingRight = 16;
             milieu.Add(centre);
 
+            // Vue de l'interieur d'une piece (mode Comprendre), au-dessus du panneau du bas.
+            panneauInterieur = Panneau();
+            panneauInterieur.style.marginBottom = 10;
+            panneauInterieur.style.display = DisplayStyle.None;
+            centre.Add(panneauInterieur);
+
             aide = Texte("", 14, Palette.TexteDoux);
             aide.pickingMode = PickingMode.Ignore;
             aide.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -207,8 +213,9 @@ namespace PCArchitecte
             texteBudget.text = $"{rapport.prixTotal:N0} €".Replace(',', ' ').Replace(' ', ' ').Replace(' ', ' ');
 
             aide.text = modeComprendre
-                ? "Glisser : tourner la vue  ·  Molette : zoomer  ·  Les grains lumineux montrent ce qui circule"
+                ? "Glisser : tourner la vue  ·  Molette : zoomer  ·  Clic sur une pièce : voir son intérieur"
                 : "Glisser : tourner la vue  ·  Molette : zoomer  ·  Clic sur une pièce ou un repère : la choisir";
+            panneauInterieur.style.display = DisplayStyle.None;
             listeGauche.Clear();
             listeDroite.Clear();
             listeBas.Clear();
@@ -322,6 +329,29 @@ namespace PCArchitecte
             listeBas.Add(LigneCoeurs(etape.coeurs, cpu.coeurs));
             listeBas.Add(LigneJauge("Mémoire vive", etape.ramGo, ram.capaciteGo));
             listeBas.Add(LigneJauge("Mémoire vidéo", etape.vramGo, gpu.vramGo));
+
+            // Ouvrir une piece
+            var ouvrir = Ligne();
+            ouvrir.style.marginTop = 10;
+            ouvrir.style.flexWrap = Wrap.Wrap;
+            var invite = Texte("Voir l'intérieur :", 15, Palette.TexteDoux);
+            invite.style.width = 190;
+            ouvrir.Add(invite);
+            foreach (var e in new[] { Emplacement.Processeur, Emplacement.CarteGraphique, Emplacement.Memoire, Emplacement.Stockage })
+            {
+                var emplacement = e;
+                var bouton = Bouton(Catalogue.Nom(e), () => comprendre.OuvrirInterieur(emplacement));
+                Activer(bouton, comprendre.Interieur == e);
+                bouton.style.marginRight = 8;
+                ouvrir.Add(bouton);
+            }
+            listeBas.Add(ouvrir);
+
+            if (comprendre.Interieur.HasValue)
+            {
+                panneauInterieur.style.display = DisplayStyle.Flex;
+                VueInterieure.Remplir(panneauInterieur, atelier.Config.Obtenir(comprendre.Interieur.Value), etape, comprendre, comprendre.FermerInterieur);
+            }
         }
 
         // Les etiquettes suivent leurs points 3D a chaque image.
@@ -528,7 +558,7 @@ namespace PCArchitecte
             return ligne;
         }
 
-        VisualElement LignePoint(string contenu, Color couleurPoint, Color couleurTexte)
+        internal static VisualElement LignePoint(string contenu, Color couleurPoint, Color couleurTexte)
         {
             var ligne = new VisualElement();
             ligne.style.flexDirection = FlexDirection.Row;
@@ -574,7 +604,7 @@ namespace PCArchitecte
             return carte;
         }
 
-        static VisualElement Ligne()
+        internal static VisualElement Ligne()
         {
             var l = new VisualElement();
             l.style.flexDirection = FlexDirection.Row;
@@ -606,7 +636,7 @@ namespace PCArchitecte
             return l;
         }
 
-        static Label Texte(string contenu, int taille, Color couleur, bool gras = false)
+        internal static Label Texte(string contenu, int taille, Color couleur, bool gras = false)
         {
             var l = new Label(contenu);
             l.style.fontSize = taille;
@@ -618,7 +648,7 @@ namespace PCArchitecte
             return l;
         }
 
-        static Button Bouton(string libelle, Action action)
+        internal static Button Bouton(string libelle, Action action)
         {
             var b = new Button(action) { text = libelle };
             Nettoyer(b);
@@ -661,7 +691,7 @@ namespace PCArchitecte
             b.style.backgroundColor = Color.clear;
         }
 
-        static void Arrondir(VisualElement e, float rayon)
+        internal static void Arrondir(VisualElement e, float rayon)
         {
             e.style.borderTopLeftRadius = e.style.borderTopRightRadius = rayon;
             e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = rayon;

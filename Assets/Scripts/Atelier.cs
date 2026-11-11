@@ -99,7 +99,7 @@ namespace PCArchitecte
         void Update()
         {
             var souris = Mouse.current;
-            if (souris == null || cam == null || Comprendre.Actif) return;
+            if (souris == null || cam == null) return;
             Vector2 pos = souris.position.ReadValue();
 
             if (souris.leftButton.wasPressedThisFrame)
@@ -107,13 +107,16 @@ namespace PCArchitecte
                 appui = pos;
                 appuiValide = !InterfaceAtelier.PointeurSurInterface(pos);
             }
-            // Un clic sans glisser selectionne la piece ou le repere vise.
+            // Un clic sans glisser selectionne la piece ou le repere vise ;
+            // en mode Comprendre, il ouvre la piece pour montrer son interieur.
             if (souris.leftButton.wasReleasedThisFrame && appuiValide && (pos - appui).sqrMagnitude < 36f)
             {
                 if (Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 100f))
                 {
                     var cible = touche.collider.GetComponentInParent<CibleEmplacement>();
-                    if (cible != null) Selectionner(cible.emplacement);
+                    if (cible == null) return;
+                    if (Comprendre.Actif) Comprendre.OuvrirInterieur(cible.emplacement);
+                    else Selectionner(cible.emplacement);
                 }
             }
         }

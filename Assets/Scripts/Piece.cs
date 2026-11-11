@@ -40,6 +40,9 @@ namespace PCArchitecte
 
         public int watts;           // consommation en charge (processeur, carte graphique)
         public int coeurs;
+        public int coeursEconomes;  // processeur : petits coeurs (les autres sont rapides)
+        public int cacheMo;         // processeur : cache partage L3
+        public int coeursGraphiques; // carte graphique : coeurs de calcul
         public int indiceJeu;       // 0 a 100
         public int indiceCalcul;    // 0 a 100
         public int vramGo;
