@@ -29,6 +29,14 @@ namespace PCArchitecte
             Placer();
         }
 
+        // Revient a la vue de face (en quittant l'ecran titre).
+        public void VueDeFace()
+        {
+            lacetVise = 18f;
+            tangageVise = 12f;
+            distanceVisee = 12f;
+        }
+
         void Update()
         {
             var souris = Mouse.current;

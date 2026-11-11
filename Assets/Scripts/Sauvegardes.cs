@@ -11,7 +11,9 @@ namespace PCArchitecte
         public string nom;
         public string date;
         public string objectif;
+        public int budget;
         public List<string> pieces = new List<string>();
+        public List<string> finitions = new List<string>();
     }
 
     // Garde sur le disque les configurations enregistrees, le montage en cours et le volume.
@@ -95,7 +97,11 @@ namespace PCArchitecte
                     var p = Catalogue.Trouver(id);
                     if (p != null) pieces.Add(p);
                 }
-            c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer);
+            var faites = new List<Finition>();
+            if (s.finitions != null)
+                foreach (var nom in s.finitions)
+                    if (Enum.TryParse(nom, out Finition f)) faites.Add(f);
+            c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer, faites, s.budget);
         }
 
         // Premier nom libre du genre « PC gamer 2 ».
@@ -112,7 +118,9 @@ namespace PCArchitecte
         static ConfigurationSauvee Copier(string nom, Configuration c)
         {
             var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString() };
+            s.budget = c.Budget;
             foreach (var p in c.Pieces) s.pieces.Add(p.id);
+            foreach (var f in c.FinitionsFaites) s.finitions.Add(f.ToString());
             return s;
         }
 

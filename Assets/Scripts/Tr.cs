@@ -1,0 +1,42 @@
+using System.Collections.Generic;
+
+namespace PCArchitecte
+{
+    // Textes de l'interface. Le francais est ecrit dans le code et sert de cle ;
+    // les autres langues le remplacent par leur table (voir TextesAnglais).
+    public static class Tr
+    {
+        public static string Langue { get; private set; } = "fr";
+
+        static Dictionary<string, string> table;
+
+        public static void Choisir(string langue)
+        {
+            Langue = langue == "en" ? "en" : "fr";
+            table = Langue == "en" ? TextesAnglais.Table : null;
+        }
+
+        public static string T(string francais, params object[] valeurs)
+        {
+            if (string.IsNullOrEmpty(francais)) return francais;
+            string texte = francais;
+            if (table != null && table.TryGetValue(francais, out var traduit)) texte = traduit;
+            return valeurs.Length == 0 ? texte : string.Format(texte, valeurs);
+        }
+
+        // Nombre avec separateur de milliers selon la langue (espace en francais, virgule en anglais).
+        public static string Nombre(int n)
+        {
+            string s = System.Math.Abs(n).ToString();
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < s.Length; i++)
+            {
+                if (i > 0 && (s.Length - i) % 3 == 0) sb.Append(Langue == "en" ? ',' : ' ');
+                sb.Append(s[i]);
+            }
+            return (n < 0 ? "-" : "") + sb;
+        }
+
+        public static string Prix(int euros) => Nombre(euros) + " €";
+    }
+}

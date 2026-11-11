@@ -54,6 +54,15 @@ namespace PCArchitecte
         public TypeRefroidissement typeRefroidissement;
         public string norme;        // stockage : PCIe 4.0 / 5.0, alimentation : ATX 3.1
 
+        // Boitier : cette carte mere y rentre-t-elle ? (comparaison exacte : « mATX » n'est pas « ATX »)
+        public bool AccepteFormat(string formatCarte)
+        {
+            if (string.IsNullOrEmpty(formatsAcceptes)) return false;
+            foreach (var f in formatsAcceptes.Split(','))
+                if (f.Trim() == formatCarte) return true;
+            return false;
+        }
+
         public string LigneSpecs()
         {
             switch (emplacement)

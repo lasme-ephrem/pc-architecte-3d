@@ -1,0 +1,107 @@
+using UnityEngine;
+
+namespace PCArchitecte
+{
+    // Ce que l'on voit des gestes de montage : cables, vis, pate, levier.
+    // Memes reperes que ModelesPieces (1 unite = 10 cm, carte mere sur la paroi +Z).
+    public static class ModelesFinitions
+    {
+        const float FaceCarte = 0.90f;
+
+        static Vector3 SurCarte(float dx, float dy, float z) => new Vector3(-0.85f + dx, 4.1f + dy, z);
+
+        // Ou cliquer pour faire le geste.
+        public static Vector3 PositionRepere(Finition f, Configuration c)
+        {
+            var s = ModelesPieces.PositionSocket;
+            switch (f)
+            {
+                case Finition.LevierSocket: return s + new Vector3(0.5f, 0.1f, -0.25f);
+                case Finition.PateThermique: return s + new Vector3(-0.45f, 0.4f, -0.3f);
+                case Finition.ClipsMemoire: return SurCarte(0.73f, -0.15f, 0.45f);
+                case Finition.VisStockage: return SurCarte(0.25f, -1.55f, 0.6f);
+                case Finition.VisCarteGraphique: return new Vector3(-1.6f, 2.55f, -0.75f);
+                case Finition.Cable24Broches: return new Vector3(0.6f, 3.1f, 0.5f);
+                case Finition.CableProcesseur: return new Vector3(-1.6f, 4.25f, 0.45f);
+                case Finition.CableCarteGraphique: return new Vector3(PriseCarteGraphique(c), 2.45f, -0.75f);
+                case Finition.CableVentilateurs: return new Vector3(1.3f, 1.05f, 0.45f);
+            }
+            return Vector3.zero;
+        }
+
+        static float PriseCarteGraphique(Configuration c)
+        {
+            var gpu = c.Obtenir(Emplacement.CarteGraphique);
+            float longueur = gpu != null ? gpu.longueurMm / 100f : 3f;
+            return -2.15f + longueur * 0.8f;
+        }
+
+        public static void Construire(Finition f, Configuration c, Transform parent)
+        {
+            var t = Formes.Groupe(parent, Finitions.Nom(f), Vector3.zero).transform;
+            var noir = Formes.Mat(Palette.Ombre, 0.35f);
+            var metal = Formes.Mat(Palette.Aluminium, 0.6f, 0.85f);
+            var or = Formes.Mat(Palette.Or, 0.7f, 0.9f);
+            var s = ModelesPieces.PositionSocket;
+
+            switch (f)
+            {
+                case Finition.LevierSocket:
+                    Formes.Bloc(t, "Levier", s + new Vector3(0.4f, -0.02f, -0.07f), new Vector3(0.03f, 0.66f, 0.03f), metal);
+                    Formes.Bloc(t, "Crochet", s + new Vector3(0.36f, -0.36f, -0.07f), new Vector3(0.1f, 0.03f, 0.03f), metal);
+                    break;
+
+                case Finition.PateThermique:
+                    Formes.Cylindre(t, "Pate thermique", s + new Vector3(0, 0, -0.105f), 0.15f, 0.012f, 2, Formes.Mat(Palette.Texte, 0.2f));
+                    break;
+
+                case Finition.ClipsMemoire:
+                    foreach (float dx in new[] { 0.55f, 0.67f, 0.79f, 0.91f })
+                        foreach (float dy in new[] { -0.21f, -1.69f })
+                            Formes.Bloc(t, "Clip ferme", SurCarte(dx, dy, FaceCarte - 0.07f), new Vector3(0.085f, 0.075f, 0.13f), Formes.Mat(Palette.Valide, 0.4f));
+                    break;
+
+                case Finition.VisStockage:
+                    Formes.Cylindre(t, "Vis", SurCarte(0.12f, -1.55f, FaceCarte - 0.085f), 0.07f, 0.03f, 2, or);
+                    break;
+
+                case Finition.VisCarteGraphique:
+                    foreach (float z in new[] { 0.55f, -0.1f })
+                        Formes.Cylindre(t, "Vis", new Vector3(-2.2f, 2.39f, z), 0.08f, 0.04f, 1, or);
+                    break;
+
+                case Finition.Cable24Broches:
+                    Cable(t, noir, or, 0.1f,
+                        new Vector3(-0.69f, 0.5f, 0.6f), new Vector3(0.78f, 0.55f, 0.9f), new Vector3(0.78f, 3.1f, 0.9f), new Vector3(0.36f, 3.1f, 0.8f));
+                    break;
+
+                case Finition.CableProcesseur:
+                    Cable(t, noir, or, 0.07f,
+                        new Vector3(-1.45f, 0.98f, 0.8f), new Vector3(-2.19f, 1.15f, 0.9f), new Vector3(-2.19f, 4.22f, 0.9f), new Vector3(-1.6f, 4.22f, 0.86f), new Vector3(-1.6f, 4.05f, 0.8f));
+                    break;
+
+                case Finition.CableCarteGraphique:
+                    float x = PriseCarteGraphique(c);
+                    Cable(t, noir, or, 0.09f,
+                        new Vector3(-0.69f, 0.7f, -0.25f), new Vector3(x, 0.95f, -0.62f), new Vector3(x, 2.2f, -0.62f), new Vector3(x, 2.2f, -0.46f));
+                    break;
+
+                case Finition.CableVentilateurs:
+                    Cable(t, noir, or, 0.04f,
+                        new Vector3(2.0f, 1.0f, 0.55f), new Vector3(0.95f, 1.0f, 0.94f), new Vector3(0.45f, 1.25f, 0.9f), new Vector3(0.3f, 1.25f, 0.84f));
+                    break;
+            }
+        }
+
+        // Cable gaine : segments relies par des rotules, une prise doree a l'arrivee.
+        static void Cable(Transform t, Material gaine, Material prise, float diametre, params Vector3[] points)
+        {
+            for (int i = 0; i < points.Length - 1; i++)
+            {
+                Formes.Tube(t, "Cable", points[i], points[i + 1], diametre, gaine);
+                if (i > 0) Formes.Sphere(t, "Coude", points[i], diametre, gaine);
+            }
+            Formes.Sphere(t, "Prise", points[points.Length - 1], diametre * 1.5f, prise);
+        }
+    }
+}

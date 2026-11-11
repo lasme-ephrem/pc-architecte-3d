@@ -19,7 +19,8 @@ namespace PCArchitecte
         public int puissanceConseillee;
         public int prixTotal;
         public int erreurs;
-        public bool complet;
+        public bool complet;       // les huit pieces indispensables sont montees
+        public bool Pret => complet && erreurs == 0;   // le PC demarre
     }
 
     // Verifie la compatibilite des pieces et note la configuration pour l'objectif choisi.
@@ -28,73 +29,124 @@ namespace PCArchitecte
         const int ConsommationDeBase = 80; // carte mere, memoire, SSD, ventilateurs
         const float MargeAlimentation = 1.2f;
 
+        // Pourquoi cette piece ne peut physiquement pas etre montee sur le PC actuel (null si elle rentre).
+        public static string RaisonRefus(Configuration c, Piece p)
+        {
+            if (!c.PeutInstaller(p.emplacement, out string raison)) return raison;
+
+            var boitier = p.emplacement == Emplacement.Boitier ? p : c.Obtenir(Emplacement.Boitier);
+            var carte = p.emplacement == Emplacement.CarteMere ? p : c.Obtenir(Emplacement.CarteMere);
+            var cpu = p.emplacement == Emplacement.Processeur ? p : c.Obtenir(Emplacement.Processeur);
+            var ram = p.emplacement == Emplacement.Memoire ? p : c.Obtenir(Emplacement.Memoire);
+            var gpu = p.emplacement == Emplacement.CarteGraphique ? p : c.Obtenir(Emplacement.CarteGraphique);
+            var refroid = p.emplacement == Emplacement.Refroidissement ? p : c.Obtenir(Emplacement.Refroidissement);
+
+            if (boitier != null && carte != null && !boitier.AccepteFormat(carte.format))
+                return Tr.T("La carte mère au format {0} ne rentre pas dans ce boîtier ({1}).", carte.format, boitier.formatsAcceptes.Replace(",", ", "));
+            if (cpu != null && carte != null && cpu.socket != carte.socket)
+                return Tr.T("Le processeur utilise le socket {0}, la carte mère le socket {1} : il ne s'emboîte pas.", cpu.socket, carte.socket);
+            if (ram != null && carte != null && ram.typeMemoire != carte.typeMemoire)
+                return Tr.T("Barrettes {0} sur une carte mère {1} : le détrompeur n'est pas au même endroit.", ram.typeMemoire, carte.typeMemoire);
+            if (gpu != null && boitier != null && gpu.longueurMm > boitier.longueurGpuMaxMm)
+                return Tr.T("Carte graphique trop longue : {0} mm pour {1} mm disponibles dans ce boîtier.", gpu.longueurMm, boitier.longueurGpuMaxMm);
+            if (refroid != null && boitier != null && refroid.typeRefroidissement == TypeRefroidissement.Watercooling360 && !boitier.accepteRadiateur360)
+                return Tr.T("Ce boîtier n'a pas la place pour un radiateur de 360 mm.");
+            return null;
+        }
+
         public static Rapport Analyser(Configuration c)
         {
             var r = new Rapport();
-            var boitier = c.Obtenir(Emplacement.Boitier);
             var alim = c.Obtenir(Emplacement.Alimentation);
-            var carte = c.Obtenir(Emplacement.CarteMere);
             var cpu = c.Obtenir(Emplacement.Processeur);
             var refroid = c.Obtenir(Emplacement.Refroidissement);
             var ram = c.Obtenir(Emplacement.Memoire);
             var ssd = c.Obtenir(Emplacement.Stockage);
             var gpu = c.Obtenir(Emplacement.CarteGraphique);
 
+            r.complet = true;
             foreach (Emplacement e in System.Enum.GetValues(typeof(Emplacement)))
             {
                 var p = c.Obtenir(e);
                 if (p != null) r.prixTotal += p.prix;
+                else if (Catalogue.Indispensable(e)) r.complet = false;
             }
-            r.complet = c.Nombre == System.Enum.GetValues(typeof(Emplacement)).Length;
 
             r.consommation = ConsommationDeBase + (cpu?.watts ?? 0) + (gpu?.watts ?? 0);
             r.puissanceConseillee = Mathf.CeilToInt(r.consommation * MargeAlimentation / 50f) * 50;
 
-            // ---- Compatibilite physique et electrique ----
-            if (carte != null && boitier != null && !boitier.formatsAcceptes.Contains(carte.format))
-                Ajouter(r, Niveau.Erreur, $"La carte mère au format {carte.format} ne rentre pas dans ce boîtier ({boitier.formatsAcceptes.Replace(",", ", ")}).");
+            // ---- Une piece qui ne rentre pas (configuration chargee ou fabriquee a la main)
+            foreach (var p in c.Pieces)
+            {
+                string refus = RaisonRefus(c, p);
+                if (refus != null && !Contient(r, refus)) Ajouter(r, Niveau.Erreur, refus);
+            }
 
-            if (cpu != null && carte != null && cpu.socket != carte.socket)
-                Ajouter(r, Niveau.Erreur, $"Le processeur utilise le socket {cpu.socket}, la carte mère le socket {carte.socket} : il ne s'emboîte pas.");
-
-            if (ram != null && carte != null && ram.typeMemoire != carte.typeMemoire)
-                Ajouter(r, Niveau.Erreur, $"Barrettes {ram.typeMemoire} sur une carte mère {carte.typeMemoire} : le détrompeur n'est pas au même endroit.");
-
-            if (gpu != null && boitier != null && gpu.longueurMm > boitier.longueurGpuMaxMm)
-                Ajouter(r, Niveau.Erreur, $"Carte graphique trop longue : {gpu.longueurMm} mm pour {boitier.longueurGpuMaxMm} mm disponibles.");
-
-            if (refroid != null && boitier != null && refroid.typeRefroidissement == TypeRefroidissement.Watercooling360 && !boitier.accepteRadiateur360)
-                Ajouter(r, Niveau.Erreur, "Ce boîtier n'a pas la place pour un radiateur de 360 mm.");
-
+            // ---- Chaleur et electricite
             if (refroid != null && cpu != null)
             {
                 if (refroid.dissipationW < cpu.watts * 0.8f)
-                    Ajouter(r, Niveau.Erreur, $"Refroidissement insuffisant : {refroid.dissipationW} W évacués pour un processeur de {cpu.watts} W.");
+                    Ajouter(r, Niveau.Erreur, Tr.T("Refroidissement insuffisant : {0} W évacués pour un processeur de {1} W.", refroid.dissipationW, cpu.watts));
                 else if (refroid.dissipationW < cpu.watts)
-                    Ajouter(r, Niveau.Attention, $"Refroidissement juste : le processeur ({cpu.watts} W) chauffera et ralentira en pleine charge.");
+                    Ajouter(r, Niveau.Attention, Tr.T("Refroidissement juste : le processeur ({0} W) chauffera et ralentira en pleine charge.", cpu.watts));
             }
 
             if (alim != null && (cpu != null || gpu != null))
             {
                 if (alim.puissanceW < r.consommation)
-                    Ajouter(r, Niveau.Erreur, $"Alimentation trop faible : {alim.puissanceW} W pour {r.consommation} W consommés. Le PC s'éteindra en charge.");
+                    Ajouter(r, Niveau.Erreur, Tr.T("Alimentation trop faible : {0} W pour {1} W consommés. Le PC s'éteindra en charge.", alim.puissanceW, r.consommation));
                 else if (alim.puissanceW < r.puissanceConseillee)
-                    Ajouter(r, Niveau.Attention, $"Alimentation sans marge : {r.puissanceConseillee} W conseillés pour {r.consommation} W consommés.");
+                    Ajouter(r, Niveau.Attention, Tr.T("Alimentation sans marge : {0} W conseillés pour {1} W consommés.", r.puissanceConseillee, r.consommation));
             }
 
-            // ---- Adequation a l'objectif ----
+            Finir(r, c);
+
+            // ---- Adequation a l'objectif
             if (c.Objectif == Objectif.Gamer) NoterJeu(r, cpu, gpu, ram, ssd);
             else NoterIA(r, cpu, gpu, ram, ssd);
+
+            if (c.Budget > 0 && r.prixTotal > c.Budget)
+                Ajouter(r, Niveau.Attention, Tr.T("Budget dépassé de {0} : {1} pour {2} prévus.", Tr.Prix(r.prixTotal - c.Budget), Tr.Prix(r.prixTotal), Tr.Prix(c.Budget)));
 
             foreach (var m in r.messages) if (m.niveau == Niveau.Erreur) r.erreurs++;
 
             if (!r.complet)
-                Ajouter(r, Niveau.Conseil, $"Montage en cours : {c.Nombre} pièces sur 8.");
+                Ajouter(r, Niveau.Conseil, Tr.T("Montage en cours : il manque encore {0}.", Manquantes(c)));
             else if (r.erreurs == 0)
-                Ajouter(r, Niveau.Ok, "Toutes les pièces sont compatibles : ce PC démarre.");
+                Ajouter(r, Niveau.Ok, Tr.T("Toutes les pièces sont compatibles et branchées : ce PC démarre."));
 
             if (r.erreurs > 0) r.score = Mathf.Min(r.score, 20);
             return r;
+        }
+
+        // Gestes de montage oublies.
+        static void Finir(Rapport r, Configuration c)
+        {
+            if (c.PateOubliee)
+                Ajouter(r, Niveau.Erreur, Tr.T("Pâte thermique oubliée : retire le refroidisseur, dépose la pâte, puis remonte-le. Sinon le processeur surchauffe en quelques secondes."));
+            foreach (var f in Finitions.Toutes)
+            {
+                if (f == Finition.PateThermique || !c.Concerne(f) || c.Faite(f)) continue;
+                switch (f)
+                {
+                    case Finition.LevierSocket:
+                        Ajouter(r, Niveau.Erreur, Tr.T("Le levier du socket est resté ouvert : le processeur n'est pas maintenu sur ses contacts.")); break;
+                    case Finition.ClipsMemoire:
+                        Ajouter(r, Niveau.Erreur, Tr.T("Barrettes mal enclenchées : le PC émet des bips et ne démarre pas.")); break;
+                    case Finition.Cable24Broches:
+                        Ajouter(r, Niveau.Erreur, Tr.T("Le câble 24 broches n'est pas branché : la carte mère ne reçoit aucun courant.")); break;
+                    case Finition.CableProcesseur:
+                        Ajouter(r, Niveau.Erreur, Tr.T("Le câble du processeur n'est pas branché : les ventilateurs tournent, mais rien ne s'affiche.")); break;
+                    case Finition.CableCarteGraphique:
+                        Ajouter(r, Niveau.Erreur, Tr.T("La carte graphique n'a pas son câble d'alimentation : écran noir au démarrage.")); break;
+                    case Finition.VisStockage:
+                        Ajouter(r, Niveau.Attention, Tr.T("Le SSD n'est pas vissé : il se soulève et peut perdre le contact.")); break;
+                    case Finition.VisCarteGraphique:
+                        Ajouter(r, Niveau.Attention, Tr.T("La carte graphique n'est pas vissée : son poids tire sur le port.")); break;
+                    case Finition.CableVentilateurs:
+                        Ajouter(r, Niveau.Attention, Tr.T("Les ventilateurs du boîtier ne sont pas branchés : l'air ne circule pas, tout chauffe davantage.")); break;
+                }
+            }
         }
 
         static void NoterJeu(Rapport r, Piece cpu, Piece gpu, Piece ram, Piece ssd)
@@ -103,13 +155,13 @@ namespace PCArchitecte
             r.score = Mathf.RoundToInt(0.6f * (gpu?.indiceJeu ?? 0) + 0.3f * (cpu?.indiceJeu ?? 0) + 0.1f * noteRam);
 
             if (gpu != null && cpu != null && cpu.indiceJeu < gpu.indiceJeu - 15)
-                Ajouter(r, Niveau.Attention, "Goulot d'étranglement : le processeur ne suit pas la carte graphique, qui attendra ses instructions.");
+                Ajouter(r, Niveau.Attention, Tr.T("Goulot d'étranglement : le processeur ne suit pas la carte graphique, qui attendra ses instructions."));
             if (gpu != null && gpu.indiceJeu < 50)
-                Ajouter(r, Niveau.Conseil, "Carte graphique d'entrée de gamme : confortable en 1080p, limitée au-delà.");
+                Ajouter(r, Niveau.Conseil, Tr.T("Carte graphique d'entrée de gamme : confortable en 1080p, limitée au-delà."));
             if (ram != null && ram.capaciteGo > 64)
-                Ajouter(r, Niveau.Conseil, "Plus de 64 Go de mémoire n'apporte rien en jeu : ce budget serait mieux placé dans la carte graphique.");
+                Ajouter(r, Niveau.Conseil, Tr.T("Plus de 64 Go de mémoire n'apporte rien en jeu : ce budget serait mieux placé dans la carte graphique."));
             if (ssd != null && ssd.capaciteGo < 2000)
-                Ajouter(r, Niveau.Conseil, "1 To se remplit vite : les gros jeux dépassent 100 Go chacun.");
+                Ajouter(r, Niveau.Conseil, Tr.T("1 To se remplit vite : les gros jeux dépassent 100 Go chacun."));
         }
 
         static void NoterIA(Rapport r, Piece cpu, Piece gpu, Piece ram, Piece ssd)
@@ -120,13 +172,27 @@ namespace PCArchitecte
             r.score = Mathf.RoundToInt(0.55f * noteVram + 0.2f * noteRam + 0.15f * (cpu?.indiceCalcul ?? 0) + 0.1f * noteSsd);
 
             if (gpu != null && gpu.vramGo < 24)
-                Ajouter(r, Niveau.Attention, $"{gpu.vramGo} Go de mémoire vidéo : les grands modèles de langage n'y tiendront pas en entier et tourneront lentement.");
+                Ajouter(r, Niveau.Attention, Tr.T("{0} Go de mémoire vidéo : les grands modèles de langage n'y tiendront pas en entier et tourneront lentement.", gpu.vramGo));
             if (gpu != null && gpu.marque != "Nvidia")
-                Ajouter(r, Niveau.Conseil, "La plupart des outils d'IA sont d'abord optimisés pour les cartes Nvidia (CUDA) : plus de réglages à prévoir avec une autre marque.");
+                Ajouter(r, Niveau.Conseil, Tr.T("La plupart des outils d'IA sont d'abord optimisés pour les cartes Nvidia (CUDA) : plus de réglages à prévoir avec une autre marque."));
             if (gpu != null && ram != null && ram.capaciteGo < gpu.vramGo * 2)
-                Ajouter(r, Niveau.Attention, $"Mémoire vive trop juste : vise au moins le double de la mémoire vidéo ({gpu.vramGo * 2} Go) pour préparer les modèles.");
+                Ajouter(r, Niveau.Attention, Tr.T("Mémoire vive trop juste : vise au moins le double de la mémoire vidéo ({0} Go) pour préparer les modèles.", gpu.vramGo * 2));
             if (ssd != null && ssd.capaciteGo < 2000)
-                Ajouter(r, Niveau.Conseil, "Stockage serré : chaque modèle pèse de 5 à 80 Go, prévois 2 To ou plus.");
+                Ajouter(r, Niveau.Conseil, Tr.T("Stockage serré : chaque modèle pèse de 5 à 80 Go, prévois 2 To ou plus."));
+        }
+
+        static string Manquantes(Configuration c)
+        {
+            var noms = new List<string>();
+            foreach (Emplacement e in System.Enum.GetValues(typeof(Emplacement)))
+                if (Catalogue.Indispensable(e) && c.Obtenir(e) == null) noms.Add(Catalogue.Nom(e).ToLower());
+            return string.Join(", ", noms);
+        }
+
+        static bool Contient(Rapport r, string texte)
+        {
+            foreach (var m in r.messages) if (m.texte == texte) return true;
+            return false;
         }
 
         static void Ajouter(Rapport r, Niveau n, string texte) => r.messages.Add(new Message { niveau = n, texte = texte });

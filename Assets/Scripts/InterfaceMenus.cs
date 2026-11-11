@@ -86,10 +86,10 @@ namespace PCArchitecte
             gauche.style.width = 540;
             ecranTitre.Add(gauche);
 
-            var nom = InterfaceAtelier.Texte("PC Architecte", 80, Palette.Accent, true);
+            var nom = Ui.Texte("PC Architecte", 80, Palette.Accent, true);
             nom.style.textShadow = new TextShadow { offset = new Vector2(0, 6), blurRadius = 18, color = Palette.Ombre };
             gauche.Add(nom);
-            var accroche = InterfaceAtelier.Texte("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur.", 22, Palette.Alpha(Palette.Texte, 0.85f));
+            var accroche = Ui.Texte("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur.", 22, Palette.Alpha(Palette.Texte, 0.85f));
             accroche.style.whiteSpace = WhiteSpace.Normal;
             accroche.style.marginTop = 6;
             accroche.style.marginBottom = 34;
@@ -99,10 +99,10 @@ namespace PCArchitecte
             boutonsTitre.style.alignItems = Align.FlexStart;
             gauche.Add(boutonsTitre);
 
-            panneauSauvegardes = InterfaceAtelier.Panneau();
+            panneauSauvegardes = Ui.Panneau();
             panneauSauvegardes.style.width = 520;
             panneauSauvegardes.style.maxHeight = Length.Percent(78);
-            panneauSauvegardes.Add(InterfaceAtelier.Texte("Mes configurations", 22, Palette.Texte, true));
+            panneauSauvegardes.Add(Ui.Texte("Mes configurations", 22, Palette.Texte, true));
             var defilement = new ScrollView(ScrollViewMode.Vertical);
             defilement.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             defilement.style.marginTop = 10;
@@ -147,42 +147,42 @@ namespace PCArchitecte
             carte.style.paddingLeft = carte.style.paddingRight = 12;
             carte.style.paddingTop = carte.style.paddingBottom = 10;
             carte.style.marginBottom = 8;
-            InterfaceAtelier.Arrondir(carte, 10);
+            Ui.Arrondir(carte, 10);
 
-            var enTete = InterfaceAtelier.Ligne();
+            var enTete = Ui.Ligne();
             enTete.style.justifyContent = Justify.SpaceBetween;
-            var nom = InterfaceAtelier.Texte(s.nom, 18, Palette.Texte, true);
+            var nom = Ui.Texte(s.nom, 18, Palette.Texte, true);
             nom.style.flexShrink = 1;
             nom.style.whiteSpace = WhiteSpace.Normal;
             enTete.Add(nom);
-            enTete.Add(InterfaceAtelier.Texte($"{rapport.prixTotal} €", 18, Palette.Or, true));
+            enTete.Add(Ui.Texte($"{rapport.prixTotal} €", 18, Palette.Or, true));
             carte.Add(enTete);
 
             string objectif = essai.Objectif == Objectif.Gamer ? "Aptitude au jeu" : "Aptitude à l'IA";
             string etat = !rapport.complet ? $"montage incomplet ({essai.Nombre} sur 8)" : rapport.erreurs > 0 ? "pièces incompatibles" : $"{objectif} : {rapport.score} sur 100";
-            carte.Add(InterfaceAtelier.Texte($"{etat}  ·  enregistrée le {s.date}", 14,
+            carte.Add(Ui.Texte($"{etat}  ·  enregistrée le {s.date}", 14,
                 rapport.complet && rapport.erreurs == 0 ? Palette.Valide : Palette.Attention));
 
             var gpu = essai.Obtenir(Emplacement.CarteGraphique);
             var cpu = essai.Obtenir(Emplacement.Processeur);
             if (cpu != null || gpu != null)
             {
-                var resume = InterfaceAtelier.Texte((cpu != null ? cpu.nom : "sans processeur") + "  ·  " + (gpu != null ? gpu.nom : "sans carte graphique"), 14, Palette.TexteDoux);
+                var resume = Ui.Texte((cpu != null ? cpu.nom : "sans processeur") + "  ·  " + (gpu != null ? gpu.nom : "sans carte graphique"), 14, Palette.TexteDoux);
                 resume.style.whiteSpace = WhiteSpace.Normal;
                 resume.style.marginTop = 2;
                 carte.Add(resume);
             }
 
-            var actions = InterfaceAtelier.Ligne();
+            var actions = Ui.Ligne();
             actions.style.marginTop = 8;
-            var charger = InterfaceAtelier.Bouton("Ouvrir", () =>
+            var charger = Ui.Bouton("Ouvrir", () =>
             {
                 Sauvegardes.Appliquer(s, atelier.Config);
                 atelier.AllerA(EtatJeu.Atelier);
             });
-            InterfaceAtelier.Activer(charger, true);
+            Ui.Activer(charger, true);
             actions.Add(charger);
-            var supprimer = InterfaceAtelier.Bouton("Supprimer", () =>
+            var supprimer = Ui.Bouton("Supprimer", () =>
             {
                 Sauvegardes.Supprimer(s);
                 RemplirTitre();
@@ -200,20 +200,20 @@ namespace PCArchitecte
             ecranPause.style.alignItems = Align.Center;
             ecranPause.style.justifyContent = Justify.Center;
 
-            var panneau = InterfaceAtelier.Panneau();
+            var panneau = Ui.Panneau();
             panneau.style.width = 560;
             panneau.style.paddingLeft = panneau.style.paddingRight = 28;
             panneau.style.paddingTop = panneau.style.paddingBottom = 24;
             ecranPause.Add(panneau);
 
-            panneau.Add(InterfaceAtelier.Texte("Menu", 34, Palette.Texte, true));
+            panneau.Add(Ui.Texte("Menu", 34, Palette.Texte, true));
             var reprendre = GrosBouton("Reprendre", () => atelier.AllerA(EtatJeu.Atelier), true);
             reprendre.style.marginTop = 14;
             panneau.Add(reprendre);
 
             // Enregistrer la configuration
             panneau.Add(Intertitre("Enregistrer cette configuration"));
-            blocEnregistrer = InterfaceAtelier.Ligne();
+            blocEnregistrer = Ui.Ligne();
             champNom = new TextField();
             champNom.maxLength = 40;
             champNom.style.flexGrow = 1;
@@ -229,19 +229,19 @@ namespace PCArchitecte
                 saisie.style.borderLeftColor = saisie.style.borderRightColor = saisie.style.borderTopColor = saisie.style.borderBottomColor = Palette.Panneau;
                 saisie.style.paddingLeft = saisie.style.paddingRight = 10;
                 saisie.style.paddingTop = saisie.style.paddingBottom = 7;
-                InterfaceAtelier.Arrondir(saisie, 8);
+                Ui.Arrondir(saisie, 8);
             }
             blocEnregistrer.Add(champNom);
-            var enregistrer = InterfaceAtelier.Bouton("Enregistrer", () =>
+            var enregistrer = Ui.Bouton("Enregistrer", () =>
             {
                 string nom = string.IsNullOrWhiteSpace(champNom.value) ? Sauvegardes.NomPropose(atelier.Config) : champNom.value.Trim();
                 Sauvegardes.Enregistrer(nom, atelier.Config);
                 RemplirPause($"« {nom} » est enregistrée. Tu la retrouveras sur l'écran titre.");
             });
-            InterfaceAtelier.Activer(enregistrer, true);
+            Ui.Activer(enregistrer, true);
             blocEnregistrer.Add(enregistrer);
             panneau.Add(blocEnregistrer);
-            messagePause = InterfaceAtelier.Texte("", 15, Palette.Valide);
+            messagePause = Ui.Texte("", 15, Palette.Valide);
             messagePause.style.whiteSpace = WhiteSpace.Normal;
             messagePause.style.marginTop = 6;
             panneau.Add(messagePause);
@@ -257,11 +257,11 @@ namespace PCArchitecte
             });
             panneau.Add(volume);
 
-            var titre = InterfaceAtelier.Bouton("Retour à l'écran titre", () => atelier.AllerA(EtatJeu.Titre));
+            var titre = Ui.Bouton("Retour à l'écran titre", () => atelier.AllerA(EtatJeu.Titre));
             titre.style.marginTop = 22;
             titre.style.alignSelf = Align.FlexStart;
             panneau.Add(titre);
-            var rappel = InterfaceAtelier.Texte("Ton montage en cours est gardé automatiquement.", 14, Palette.TexteDoux);
+            var rappel = Ui.Texte("Ton montage en cours est gardé automatiquement.", 14, Palette.TexteDoux);
             rappel.style.marginTop = 6;
             panneau.Add(rappel);
         }
@@ -288,7 +288,7 @@ namespace PCArchitecte
 
         static Label Intertitre(string contenu)
         {
-            var l = InterfaceAtelier.Texte(contenu, 16, Palette.TexteDoux, true);
+            var l = Ui.Texte(contenu, 16, Palette.TexteDoux, true);
             l.style.marginTop = 22;
             l.style.marginBottom = 8;
             return l;
@@ -296,8 +296,8 @@ namespace PCArchitecte
 
         static Button GrosBouton(string libelle, System.Action action, bool plein)
         {
-            var b = InterfaceAtelier.Bouton(libelle, action);
-            InterfaceAtelier.Activer(b, plein);
+            var b = Ui.Bouton(libelle, action);
+            Ui.Activer(b, plein);
             b.style.fontSize = 20;
             b.style.paddingLeft = b.style.paddingRight = 26;
             b.style.paddingTop = b.style.paddingBottom = 13;

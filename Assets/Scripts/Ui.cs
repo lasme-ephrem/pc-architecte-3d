@@ -1,0 +1,289 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace PCArchitecte
+{
+    // Briques de style de l'interface : tout element visible passe par ici,
+    // pour que couleurs, arrondis et tailles restent ceux de la palette.
+    public static class Ui
+    {
+        public static readonly Color Fond = Palette.Alpha(Palette.Ombre, 0.93f);
+        public static readonly Color FondCarte = Palette.Alpha(Palette.Etabli, 0.95f);
+        public static readonly Color FondSurvol = Palette.Panneau;
+
+        public static VisualElement Panneau()
+        {
+            var p = new VisualElement();
+            p.style.backgroundColor = Fond;
+            p.style.paddingLeft = p.style.paddingRight = 16;
+            p.style.paddingTop = p.style.paddingBottom = 14;
+            Arrondir(p, 14);
+            return p;
+        }
+
+        public static VisualElement Carte(Color lisere)
+        {
+            var carte = new VisualElement();
+            carte.style.backgroundColor = FondCarte;
+            carte.style.paddingLeft = carte.style.paddingRight = 12;
+            carte.style.paddingTop = carte.style.paddingBottom = 10;
+            carte.style.marginBottom = 8;
+            Arrondir(carte, 10);
+            carte.style.borderLeftWidth = 4;
+            carte.style.borderLeftColor = lisere;
+            return carte;
+        }
+
+        public static VisualElement Ligne()
+        {
+            var l = new VisualElement();
+            l.style.flexDirection = FlexDirection.Row;
+            l.style.alignItems = Align.Center;
+            return l;
+        }
+
+        public static VisualElement Colonne()
+        {
+            var c = new VisualElement();
+            c.style.flexShrink = 1;
+            return c;
+        }
+
+        // Ajoute un rail a la ligne et renvoie sa partie remplie.
+        public static VisualElement Jauge(VisualElement ligne, int hauteur = 12)
+        {
+            var rail = new VisualElement();
+            rail.style.flexGrow = 1;
+            rail.style.height = hauteur;
+            rail.style.backgroundColor = Palette.Etabli;
+            Arrondir(rail, hauteur / 2);
+            ligne.Add(rail);
+            var remplissage = new VisualElement();
+            remplissage.style.height = hauteur;
+            Arrondir(remplissage, hauteur / 2);
+            rail.Add(remplissage);
+            return remplissage;
+        }
+
+        // Ligne « nom  [jauge]  valeur ».
+        public static VisualElement LigneJauge(string nom, float part, Color couleur, string valeur, Color? couleurValeur = null, int largeurNom = 190, int largeurValeur = 150)
+        {
+            var ligne = Ligne();
+            ligne.style.marginTop = 6;
+            var etiquette = Texte(nom, 15, Palette.TexteDoux);
+            etiquette.style.width = largeurNom;
+            ligne.Add(etiquette);
+            var remplissage = Jauge(ligne);
+            remplissage.style.width = Length.Percent(Mathf.Clamp01(part) * 100f);
+            remplissage.style.backgroundColor = couleur;
+            var v = Texte(valeur, 15, couleurValeur ?? Palette.Texte, true);
+            v.style.width = largeurValeur;
+            v.style.unityTextAlign = TextAnchor.MiddleRight;
+            ligne.Add(v);
+            return ligne;
+        }
+
+        public static VisualElement LignePoint(string contenu, Color couleurPoint, Color couleurTexte)
+        {
+            var ligne = new VisualElement();
+            ligne.style.flexDirection = FlexDirection.Row;
+            ligne.style.alignItems = Align.FlexStart;
+            ligne.style.marginTop = 4;
+            var point = new VisualElement();
+            point.style.width = point.style.height = 10;
+            point.style.marginTop = 5;
+            point.style.marginRight = 8;
+            point.style.flexShrink = 0;
+            Arrondir(point, 5);
+            point.style.backgroundColor = couleurPoint;
+            ligne.Add(point);
+            var texte = Texte(contenu, 15, couleurTexte);
+            texte.style.whiteSpace = WhiteSpace.Normal;
+            texte.style.flexShrink = 1;
+            ligne.Add(texte);
+            return ligne;
+        }
+
+        public static Label Avertissement(string contenu, Color couleur)
+        {
+            var l = Texte(contenu, 15, couleur, true);
+            l.style.whiteSpace = WhiteSpace.Normal;
+            l.style.marginBottom = 8;
+            return l;
+        }
+
+        public static Label Texte(string contenu, int taille, Color couleur, bool gras = false)
+        {
+            var l = new Label(contenu);
+            l.style.fontSize = taille;
+            l.style.color = couleur;
+            l.style.unityTextAlign = TextAnchor.UpperLeft;
+            l.style.unityFontStyleAndWeight = gras ? FontStyle.Bold : FontStyle.Normal;
+            l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
+            l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;
+            return l;
+        }
+
+        public static Label Paragraphe(string contenu, int taille, Color couleur, bool gras = false)
+        {
+            var l = Texte(contenu, taille, couleur, gras);
+            l.style.whiteSpace = WhiteSpace.Normal;
+            l.style.flexShrink = 1;
+            return l;
+        }
+
+        public static Button Bouton(string libelle, Action action, bool plein = false)
+        {
+            var b = new Button(action) { text = libelle };
+            Nettoyer(b);
+            b.style.fontSize = 15;
+            b.style.unityFontStyleAndWeight = FontStyle.Bold;
+            b.style.paddingLeft = b.style.paddingRight = 16;
+            b.style.paddingTop = b.style.paddingBottom = 8;
+            Arrondir(b, 8);
+            Activer(b, plein);
+            SuivreFocus(b);
+            return b;
+        }
+
+        public static Button PetitBouton(string libelle, Action action, bool plein = false)
+        {
+            var b = Bouton(libelle, action, plein);
+            b.style.fontSize = 13;
+            b.style.paddingLeft = b.style.paddingRight = 10;
+            b.style.paddingTop = b.style.paddingBottom = 5;
+            return b;
+        }
+
+        // Bouton "plein" (actif) ou "discret".
+        public static void Activer(Button b, bool actif)
+        {
+            Color repos = actif ? Palette.Accent : Palette.Panneau;
+            b.style.backgroundColor = repos;
+            b.style.color = actif ? Palette.Ombre : Palette.Texte;
+            b.UnregisterCallback<MouseEnterEvent>(SurvolEntree);
+            b.UnregisterCallback<MouseLeaveEvent>(SurvolSortie);
+            b.userData = repos;
+            b.RegisterCallback<MouseEnterEvent>(SurvolEntree);
+            b.RegisterCallback<MouseLeaveEvent>(SurvolSortie);
+        }
+
+        static void SurvolEntree(MouseEnterEvent evt)
+        {
+            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = Color.Lerp(c, Color.white, 0.18f);
+        }
+
+        static void SurvolSortie(MouseLeaveEvent evt)
+        {
+            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = c;
+        }
+
+        // Contour visible quand l'element a le focus du clavier.
+        public static void SuivreFocus(VisualElement e)
+        {
+            e.focusable = true;
+            e.style.borderLeftWidth = e.style.borderRightWidth = e.style.borderTopWidth = e.style.borderBottomWidth = 2;
+            e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor = Color.clear;
+            e.RegisterCallback<FocusInEvent>(_ => Contour(e, Palette.Texte));
+            e.RegisterCallback<FocusOutEvent>(_ => Contour(e, Color.clear));
+        }
+
+        static void Contour(VisualElement e, Color c)
+        {
+            e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor = c;
+        }
+
+        public static void Nettoyer(Button b)
+        {
+            b.style.borderLeftWidth = b.style.borderRightWidth = b.style.borderTopWidth = b.style.borderBottomWidth = 0;
+            b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = 0;
+            b.style.backgroundColor = Color.clear;
+        }
+
+        public static void Arrondir(VisualElement e, float rayon)
+        {
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius = rayon;
+            e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = rayon;
+        }
+
+        public static void Marges(VisualElement e, float haut, float droite, float bas, float gauche)
+        {
+            e.style.marginTop = haut;
+            e.style.marginRight = droite;
+            e.style.marginBottom = bas;
+            e.style.marginLeft = gauche;
+        }
+
+        // Ligne cliquable « (pastille numero) titre / detail », utilisee pour les etapes et les scenarios.
+        public static Button LigneNumerotee(string numero, string titre, string detail, bool choisi, Color couleurPastille, Color couleurDetail, Action clic)
+        {
+            var ligne = new Button(clic);
+            Nettoyer(ligne);
+            ligne.style.flexDirection = FlexDirection.Row;
+            ligne.style.alignItems = Align.Center;
+            ligne.style.justifyContent = Justify.FlexStart;
+            ligne.style.paddingRight = 10;
+            ligne.style.paddingTop = ligne.style.paddingBottom = 7;
+            ligne.style.marginBottom = 3;
+            Arrondir(ligne, 8);
+            Color repos = choisi ? Palette.Panneau : Color.clear;
+            ligne.style.backgroundColor = repos;
+            ligne.style.borderLeftWidth = choisi ? 4 : 0;
+            ligne.style.paddingLeft = choisi ? 6 : 10;
+            ligne.style.borderLeftColor = Palette.Accent;
+            ligne.RegisterCallback<MouseEnterEvent>(_ => ligne.style.backgroundColor = FondSurvol);
+            ligne.RegisterCallback<MouseLeaveEvent>(_ => ligne.style.backgroundColor = repos);
+            ligne.RegisterCallback<FocusInEvent>(_ => ligne.style.backgroundColor = FondSurvol);
+            ligne.RegisterCallback<FocusOutEvent>(_ => ligne.style.backgroundColor = repos);
+
+            var pastille = new VisualElement();
+            pastille.pickingMode = PickingMode.Ignore;
+            pastille.style.width = pastille.style.height = 26;
+            pastille.style.flexShrink = 0;
+            Arrondir(pastille, 13);
+            pastille.style.backgroundColor = couleurPastille;
+            pastille.style.alignItems = Align.Center;
+            pastille.style.justifyContent = Justify.Center;
+            pastille.style.marginRight = 10;
+            bool sombre = couleurPastille == Palette.Etabli;
+            var chiffre = Texte(numero, 14, sombre ? Palette.TexteDoux : Palette.Ombre, true);
+            chiffre.style.unityTextAlign = TextAnchor.MiddleCenter;
+            chiffre.pickingMode = PickingMode.Ignore;
+            pastille.Add(chiffre);
+            ligne.Add(pastille);
+
+            var textes = new VisualElement();
+            textes.pickingMode = PickingMode.Ignore;
+            textes.style.flexShrink = 1;
+            textes.style.alignItems = Align.FlexStart;
+            var nom = Texte(titre, 16, Palette.Texte, true);
+            nom.pickingMode = PickingMode.Ignore;
+            textes.Add(nom);
+            if (!string.IsNullOrEmpty(detail))
+            {
+                var sous = Paragraphe(detail, 13, couleurDetail);
+                sous.pickingMode = PickingMode.Ignore;
+                textes.Add(sous);
+            }
+            ligne.Add(textes);
+            return ligne;
+        }
+
+        // Rangee d'onglets : renvoie la ligne, l'onglet actif est plein.
+        public static VisualElement Onglets(string[] noms, int actif, Action<int> choisir)
+        {
+            var ligne = Ligne();
+            ligne.style.flexWrap = Wrap.Wrap;
+            for (int i = 0; i < noms.Length; i++)
+            {
+                int index = i;
+                var b = PetitBouton(noms[i], () => choisir(index), i == actif);
+                b.style.marginRight = 6;
+                b.style.marginBottom = 4;
+                ligne.Add(b);
+            }
+            return ligne;
+        }
+    }
+}

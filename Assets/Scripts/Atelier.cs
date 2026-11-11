@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 namespace PCArchitecte
 {
     // Chef d'orchestre : garde la configuration, construit le decor et les pieces 3D,
-    // et gere la selection d'un emplacement au clic.
+    // et gere les gestes de la souris dans la vue 3D (choisir, glisser une piece, faire une finition).
     public class Atelier : MonoBehaviour
     {
         [SerializeField] Material matiereBase;
@@ -17,21 +17,26 @@ namespace PCArchitecte
         public Comprendre Comprendre { get; private set; }
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
         public event Action EtatChange;
+        public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
+        public Piece PieceGlissee { get; private set; }
 
-        Transform racinePieces;
-        Transform racineReperes;
+        Transform racinePieces, racineReperes, racineFinitions, racineFantome;
         Sons sons;
         Camera cam;
         CameraOrbite orbite;
         Vector2 appui;
         bool appuiValide;
+        GameObject fantome;
+        Vector3 centreFantome;
 
         void Awake()
         {
             Formes.Initialiser(matiereBase, matiereLumineuse);
             Decor.Construire(transform);
             racinePieces = Formes.Groupe(transform, "Pieces", Vector3.zero).transform;
+            racineFinitions = Formes.Groupe(transform, "Finitions", Vector3.zero).transform;
             racineReperes = Formes.Groupe(transform, "Reperes", Vector3.zero).transform;
+            racineFantome = Formes.Groupe(transform, "Piece glissee", Vector3.zero).transform;
             sons = GetComponent<Sons>();
             Comprendre = gameObject.AddComponent<Comprendre>();
             Comprendre.Change += ReconstruireReperes;
@@ -51,15 +56,22 @@ namespace PCArchitecte
         public void AllerA(EtatJeu etat)
         {
             if (Etat == etat) return;
+            AnnulerGlisser();
             Etat = etat;
             Time.timeScale = etat == EtatJeu.Pause ? 0f : 1f;
             if (etat == EtatJeu.Titre) Comprendre.Activer(false);
-            if (orbite) orbite.orbiteAuto = etat == EtatJeu.Titre;
+            if (orbite)
+            {
+                if (orbite.orbiteAuto && etat != EtatJeu.Titre) orbite.VueDeFace();
+                orbite.orbiteAuto = etat == EtatJeu.Titre;
+            }
             if (sons) sons.Jouer(Sons.Type.Selection);
             EtatChange?.Invoke();
         }
 
         void OnDestroy() => Time.timeScale = 1f;
+
+        public void Dire(string texte, Niveau niveau = Niveau.Conseil) => Message?.Invoke(texte, niveau);
 
         public void Selectionner(Emplacement e)
         {
@@ -70,21 +82,38 @@ namespace PCArchitecte
             SelectionChangee?.Invoke();
         }
 
-        public void Installer(Piece p)
+        // Monte la piece si elle rentre ; sinon explique pourquoi.
+        public bool Installer(Piece p)
         {
-            if (!Config.PeutInstaller(p.emplacement, out _))
+            string refus = Diagnostic.RaisonRefus(Config, p);
+            if (refus != null)
             {
                 if (sons) sons.Jouer(Sons.Type.Erreur);
-                return;
+                Dire(refus, Niveau.Erreur);
+                return false;
             }
             Config.Installer(p);
-            if (sons) sons.Jouer(Diagnostic.Analyser(Config).erreurs > 0 ? Sons.Type.Erreur : Sons.Type.Pose);
+            if (Selection != p.emplacement) Selectionner(p.emplacement);
+            if (sons) sons.Jouer(Sons.Type.Pose);
+            return true;
         }
 
         public void Retirer(Emplacement e)
         {
             Config.Retirer(e);
             if (sons) sons.Jouer(Sons.Type.Retrait);
+        }
+
+        public void Faire(Finition f)
+        {
+            if (!Config.Faire(f))
+            {
+                if (f == Finition.PateThermique && Config.PateOubliee)
+                    Dire(Tr.T("Trop tard pour la pâte : le refroidisseur est déjà posé. Retire-le d'abord."), Niveau.Attention);
+                return;
+            }
+            if (sons) sons.Jouer(Sons.Type.Pose);
+            Dire(Finitions.Role(f), Niveau.Ok);
         }
 
         void SurChangement(Emplacement? pose) => Reconstruire(pose);
@@ -100,10 +129,14 @@ namespace PCArchitecte
                 go.AddComponent<CibleEmplacement>().emplacement = e;
                 if (pose == e) go.AddComponent<ArriveePiece>();
             }
+            foreach (Transform enfant in racineFinitions) Destroy(enfant.gameObject);
+            foreach (var f in Finitions.Toutes)
+                if (Config.Faite(f) && Config.Concerne(f)) ModelesFinitions.Construire(f, Config, racineFinitions);
             ReconstruireReperes();
         }
 
-        // Un repere lumineux par emplacement libre et accessible ; celui de la selection est plus gros.
+        // Reperes lumineux : un losange par emplacement libre (bleu = selection, dore = autres),
+        // une petite sphere verte par geste de finition a faire.
         void ReconstruireReperes()
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
@@ -118,6 +151,73 @@ namespace PCArchitecte
                 repere.AddComponent<CibleEmplacement>().emplacement = e;
                 repere.AddComponent<Flottement>();
             }
+            foreach (var f in Finitions.Toutes)
+            {
+                if (!Config.Disponible(f)) continue;
+                var geste = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                geste.name = "Geste " + Finitions.Nom(f);
+                geste.transform.SetParent(racineReperes, false);
+                geste.transform.localPosition = ModelesFinitions.PositionRepere(f, Config);
+                geste.transform.localScale = Vector3.one * 0.2f;
+                geste.GetComponent<Renderer>().sharedMaterial = Formes.Lumineux(Palette.Valide, 2.5f);
+                geste.AddComponent<CibleFinition>().finition = f;
+                geste.AddComponent<Flottement>().vitesseRotation = 0f;
+            }
+        }
+
+        // ------------------------------------------------------------ glisser une piece
+
+        // Appele par le catalogue quand on attrape une carte de piece.
+        public void CommencerGlisser(Piece p)
+        {
+            if (Etat != EtatJeu.Atelier || Comprendre.Actif || p == null) return;
+            AnnulerGlisser();
+            PieceGlissee = p;
+            fantome = ModelesPieces.Construire(p, Config, racineFantome);
+            foreach (var c in fantome.GetComponentsInChildren<Collider>()) Destroy(c);
+            foreach (var l in fantome.GetComponentsInChildren<Light>()) Destroy(l.gameObject);
+            var bornes = new Bounds();
+            bool premier = true;
+            foreach (var r in fantome.GetComponentsInChildren<Renderer>())
+            {
+                if (premier) bornes = r.bounds; else bornes.Encapsulate(r.bounds);
+                premier = false;
+            }
+            centreFantome = bornes.center;
+            // Les grosses pieces sont reduites pour ne pas masquer la vue pendant le trajet.
+            float echelle = Mathf.Clamp(1.6f / Mathf.Max(0.5f, bornes.size.magnitude), 0.35f, 1f);
+            fantome.transform.localScale = Vector3.one * echelle;
+            if (Selection != p.emplacement) Selectionner(p.emplacement);
+            SuivreSouris();
+        }
+
+        void AnnulerGlisser()
+        {
+            if (fantome) Destroy(fantome);
+            fantome = null;
+            PieceGlissee = null;
+        }
+
+        void SuivreSouris()
+        {
+            var souris = Mouse.current;
+            if (fantome == null || souris == null || cam == null) return;
+            // La piece suit le pointeur dans un plan situe juste devant l'ouverture du boitier.
+            var rayon = cam.ScreenPointToRay(souris.position.ReadValue());
+            var plan = new Plane(Vector3.back, new Vector3(0, 0, -1.6f));
+            if (!plan.Raycast(rayon, out float d)) return;
+            Vector3 point = rayon.GetPoint(d);
+            fantome.transform.position = point - centreFantome * fantome.transform.localScale.x;
+        }
+
+        // Fin du glisser : la piece est montee si elle est lachee sur la vue 3D.
+        public void Deposer(Vector2 pos)
+        {
+            var piece = PieceGlissee;
+            AnnulerGlisser();
+            // Relachee sur un panneau : on la repose dans le catalogue, sans rien dire.
+            if (piece == null || InterfaceAtelier.PointeurSurInterface(pos)) return;
+            Installer(piece);
         }
 
         void Update()
@@ -126,23 +226,38 @@ namespace PCArchitecte
             if (souris == null || cam == null || Etat != EtatJeu.Atelier) return;
             Vector2 pos = souris.position.ReadValue();
 
+            if (PieceGlissee != null)
+            {
+                SuivreSouris();
+                if (!souris.leftButton.isPressed) Deposer(pos);
+                return;
+            }
+
             if (souris.leftButton.wasPressedThisFrame)
             {
                 appui = pos;
                 appuiValide = !InterfaceAtelier.PointeurSurInterface(pos);
             }
-            // Un clic sans glisser selectionne la piece ou le repere vise ;
+            // Un clic sans glisser agit sur ce qui est vise : geste de finition, piece ou repere ;
             // en mode Comprendre, il ouvre la piece pour montrer son interieur.
             if (souris.leftButton.wasReleasedThisFrame && appuiValide && (pos - appui).sqrMagnitude < 36f)
+                Cliquer(pos);
+        }
+
+        // Agit sur ce qui se trouve sous ce point de l'ecran.
+        public void Cliquer(Vector2 pos)
+        {
+            if (!Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 100f)) return;
+            var geste = touche.collider.GetComponentInParent<CibleFinition>();
+            if (geste != null)
             {
-                if (Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 100f))
-                {
-                    var cible = touche.collider.GetComponentInParent<CibleEmplacement>();
-                    if (cible == null) return;
-                    if (Comprendre.Actif) Comprendre.OuvrirInterieur(cible.emplacement);
-                    else Selectionner(cible.emplacement);
-                }
+                Faire(geste.finition);
+                return;
             }
+            var cible = touche.collider.GetComponentInParent<CibleEmplacement>();
+            if (cible == null) return;
+            if (Comprendre.Actif) Comprendre.OuvrirInterieur(cible.emplacement);
+            else Selectionner(cible.emplacement);
         }
     }
 }

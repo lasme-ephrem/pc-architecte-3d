@@ -94,14 +94,14 @@ namespace PCArchitecte
 
         string TrouverBlocage()
         {
-            var manque = new List<string>();
-            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
-                if (atelier.Config.Obtenir(e) == null) manque.Add(Catalogue.Nom(e).ToLower());
-            if (manque.Count > 0)
-                return "Ce PC ne peut pas encore s'allumer. Il manque : " + string.Join(", ", manque) + ".";
-            if (Diagnostic.Analyser(atelier.Config).erreurs > 0)
-                return "Ce PC ne démarre pas : des pièces sont incompatibles. Retourne au montage et corrige ce que signale le diagnostic.";
-            return null;
+            var rapport = Diagnostic.Analyser(atelier.Config);
+            if (rapport.Pret) return null;
+            // On cite le premier obstacle, le diagnostic du montage donne le detail.
+            foreach (var m in rapport.messages)
+                if (m.niveau == Niveau.Erreur) return Tr.T("Ce PC ne démarre pas. ") + m.texte;
+            foreach (var m in rapport.messages)
+                if (m.niveau == Niveau.Conseil) return Tr.T("Ce PC ne peut pas encore s'allumer. ") + m.texte;
+            return Tr.T("Ce PC ne peut pas encore s'allumer.");
         }
 
         public void OuvrirInterieur(Emplacement e)

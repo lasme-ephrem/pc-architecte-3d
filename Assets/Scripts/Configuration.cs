@@ -3,12 +3,14 @@ using System.Collections.Generic;
 
 namespace PCArchitecte
 {
-    // Etat du montage : une piece au plus par emplacement.
+    // Etat du montage : une piece au plus par emplacement, et les finitions deja faites.
     public class Configuration
     {
         readonly Dictionary<Emplacement, Piece> pieces = new Dictionary<Emplacement, Piece>();
+        readonly HashSet<Finition> finitions = new HashSet<Finition>();
 
         public Objectif Objectif { get; private set; } = Objectif.Gamer;
+        public int Budget { get; private set; }   // 0 = pas de budget fixe
 
         // L'argument est l'emplacement qui vient de recevoir une piece (null sinon).
         public event Action<Emplacement?> Changee;
@@ -27,24 +29,7 @@ namespace PCArchitecte
             }
         }
 
-        public void Vider()
-        {
-            pieces.Clear();
-            Changee?.Invoke(null);
-        }
-
-        // Remplace tout le montage d'un coup (chargement d'une sauvegarde).
-        // Les pieces sans leur support (un processeur sans carte mere) sont ignorees.
-        public void Remplacer(IEnumerable<Piece> nouvelles, Objectif objectif)
-        {
-            pieces.Clear();
-            Objectif = objectif;
-            var parEmplacement = new Dictionary<Emplacement, Piece>();
-            foreach (var p in nouvelles) parEmplacement[p.emplacement] = p;
-            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
-                if (parEmplacement.TryGetValue(e, out var p) && PeutInstaller(e, out _)) pieces[e] = p;
-            Changee?.Invoke(null);
-        }
+        public IEnumerable<Finition> FinitionsFaites => finitions;
 
         // La piece qui doit deja etre en place avant de monter celle-ci.
         public static Emplacement? Prerequis(Emplacement e)
@@ -70,7 +55,7 @@ namespace PCArchitecte
             var pre = Prerequis(e);
             if (pre.HasValue && Obtenir(pre.Value) == null)
             {
-                raison = $"Installe d'abord : {Catalogue.Nom(pre.Value).ToLower()}.";
+                raison = Tr.T("Installe d'abord : {0}.", Catalogue.Nom(pre.Value).ToLower());
                 return false;
             }
             raison = null;
@@ -80,6 +65,9 @@ namespace PCArchitecte
         public bool Installer(Piece p)
         {
             if (p == null || !PeutInstaller(p.emplacement, out _)) return false;
+            bool remplace = pieces.ContainsKey(p.emplacement);
+            // Poser un premier refroidisseur ne retire pas la pate ; en changer, si.
+            if (remplace || p.emplacement != Emplacement.Refroidissement) OublierFinitions(p.emplacement);
             pieces[p.emplacement] = p;
             Changee?.Invoke(p.emplacement);
             return true;
@@ -96,9 +84,35 @@ namespace PCArchitecte
         void RetirerEnCascade(Emplacement e)
         {
             pieces.Remove(e);
+            OublierFinitions(e);
             foreach (Emplacement autre in Enum.GetValues(typeof(Emplacement)))
                 if (Prerequis(autre) == e && pieces.ContainsKey(autre))
                     RetirerEnCascade(autre);
+        }
+
+        public void Vider()
+        {
+            pieces.Clear();
+            finitions.Clear();
+            Changee?.Invoke(null);
+        }
+
+        // Remplace tout le montage d'un coup (chargement d'une sauvegarde).
+        // Les pieces sans leur support (un processeur sans carte mere) sont ignorees.
+        public void Remplacer(IEnumerable<Piece> nouvelles, Objectif objectif, IEnumerable<Finition> faites = null, int budget = 0)
+        {
+            pieces.Clear();
+            finitions.Clear();
+            Objectif = objectif;
+            Budget = budget;
+            var parEmplacement = new Dictionary<Emplacement, Piece>();
+            foreach (var p in nouvelles) parEmplacement[p.emplacement] = p;
+            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+                if (parEmplacement.TryGetValue(e, out var p) && PeutInstaller(e, out _)) pieces[e] = p;
+            if (faites != null)
+                foreach (var f in faites)
+                    if (Concerne(f)) finitions.Add(f);
+            Changee?.Invoke(null);
         }
 
         public void DefinirObjectif(Objectif o)
@@ -106,6 +120,74 @@ namespace PCArchitecte
             if (Objectif == o) return;
             Objectif = o;
             Changee?.Invoke(null);
+        }
+
+        public void DefinirBudget(int euros)
+        {
+            if (Budget == euros) return;
+            Budget = Math.Max(0, euros);
+            Changee?.Invoke(null);
+        }
+
+        // ------------------------------------------------------------ finitions
+
+        public bool Faite(Finition f) => finitions.Contains(f);
+
+        // Vrai si les pieces que ce geste relie sont toutes montees.
+        public bool Concerne(Finition f)
+        {
+            foreach (var e in Finitions.Requis(f))
+                if (!pieces.ContainsKey(e)) return false;
+            return true;
+        }
+
+        // Vrai si on peut faire ce geste maintenant.
+        public bool Disponible(Finition f)
+        {
+            if (Faite(f) || !Concerne(f)) return false;
+            // La pate se met avant le refroidisseur : une fois celui-ci pose, c'est trop tard.
+            if (f == Finition.PateThermique && pieces.ContainsKey(Emplacement.Refroidissement)) return false;
+            return true;
+        }
+
+        public bool PateOubliee => pieces.ContainsKey(Emplacement.Refroidissement) && !Faite(Finition.PateThermique);
+
+        public bool Faire(Finition f)
+        {
+            if (!Disponible(f)) return false;
+            finitions.Add(f);
+            Changee?.Invoke(null);
+            return true;
+        }
+
+        // Termine tous les gestes possibles (configurations d'exemple, essais).
+        public void FaireToutes()
+        {
+            foreach (var f in Finitions.Toutes)
+                if (Concerne(f)) finitions.Add(f);
+            Changee?.Invoke(null);
+        }
+
+        // Combien de gestes restent a faire sur les pieces deja montees.
+        public int FinitionsRestantes
+        {
+            get
+            {
+                int n = 0;
+                foreach (var f in Finitions.Toutes)
+                    if (Concerne(f) && !Faite(f)) n++;
+                return n;
+            }
+        }
+
+        void OublierFinitions(Emplacement e)
+        {
+            foreach (var f in Finitions.Toutes)
+            {
+                bool liee = Array.IndexOf(Finitions.Requis(f), e) >= 0
+                            || (f == Finition.PateThermique && e == Emplacement.Refroidissement);
+                if (liee) finitions.Remove(f);
+            }
         }
     }
 }

@@ -11,6 +11,9 @@ namespace PCArchitecte
     {
         const int PointsCarteGraphique = 240;
 
+        // Les pieces qui ont une vue interieure, dans l'ordre des boutons.
+        public static readonly Emplacement[] Pieces = { Emplacement.Processeur, Emplacement.CarteGraphique, Emplacement.Memoire, Emplacement.Stockage };
+
         public static bool Existe(Emplacement e) =>
             e == Emplacement.Processeur || e == Emplacement.Memoire || e == Emplacement.Stockage || e == Emplacement.CarteGraphique;
 
@@ -18,13 +21,13 @@ namespace PCArchitecte
         {
             conteneur.Clear();
 
-            var enTete = InterfaceAtelier.Ligne();
+            var enTete = Ui.Ligne();
             enTete.style.justifyContent = Justify.SpaceBetween;
-            var titre = InterfaceAtelier.Texte("À l'intérieur : " + piece.nom, 20, Palette.Accent, true);
+            var titre = Ui.Texte("À l'intérieur : " + piece.nom, 20, Palette.Accent, true);
             titre.style.flexShrink = 1;
             titre.style.whiteSpace = WhiteSpace.Normal;
             enTete.Add(titre);
-            enTete.Add(InterfaceAtelier.Bouton("Fermer", fermer));
+            enTete.Add(Ui.Bouton("Fermer", fermer));
             conteneur.Add(enTete);
 
             var corps = new VisualElement();
@@ -38,7 +41,7 @@ namespace PCArchitecte
             schema.style.marginRight = 16;
             schema.style.paddingLeft = schema.style.paddingRight = schema.style.paddingTop = schema.style.paddingBottom = 10;
             schema.style.backgroundColor = Palette.Etabli;
-            InterfaceAtelier.Arrondir(schema, 10);
+            Ui.Arrondir(schema, 10);
             corps.Add(schema);
 
             var notes = new VisualElement();
@@ -73,12 +76,12 @@ namespace PCArchitecte
             var rail = new VisualElement();
             rail.style.height = 18;
             rail.style.backgroundColor = Palette.Ombre;
-            InterfaceAtelier.Arrondir(rail, 4);
+            Ui.Arrondir(rail, 4);
             var cache = new VisualElement();
             cache.style.height = 18;
             cache.style.width = Length.Percent(Mathf.Clamp01(cpu.cacheMo / 128f) * 100f);
             cache.style.backgroundColor = Palette.Or;
-            InterfaceAtelier.Arrondir(cache, 4);
+            Ui.Arrondir(cache, 4);
             rail.Add(cache);
             schema.Add(rail);
 
@@ -239,7 +242,7 @@ namespace PCArchitecte
             c.style.width = c.style.height = taille;
             c.style.marginRight = c.style.marginBottom = marge;
             c.style.backgroundColor = couleur;
-            InterfaceAtelier.Arrondir(c, Mathf.Max(2, taille / 8));
+            Ui.Arrondir(c, Mathf.Max(2, taille / 8));
             return c;
         }
 
@@ -248,20 +251,20 @@ namespace PCArchitecte
             var rail = new VisualElement();
             rail.style.height = 18;
             rail.style.backgroundColor = Palette.Ombre;
-            InterfaceAtelier.Arrondir(rail, 4);
+            Ui.Arrondir(rail, 4);
             float part = capacite <= 0 ? 0 : demande / capacite;
             var plein = new VisualElement();
             plein.style.height = 18;
             plein.style.width = Length.Percent(Mathf.Clamp01(part) * 100f);
             plein.style.backgroundColor = part > 1.001f ? Palette.Erreur : part > 0.85f ? Palette.Attention : Palette.Valide;
-            InterfaceAtelier.Arrondir(plein, 4);
+            Ui.Arrondir(plein, 4);
             rail.Add(plein);
             return rail;
         }
 
         static Label Legende(string contenu)
         {
-            var l = InterfaceAtelier.Texte(contenu, 13, Palette.TexteDoux, true);
+            var l = Ui.Texte(contenu, 13, Palette.TexteDoux, true);
             l.style.marginBottom = 4;
             return l;
         }
@@ -269,6 +272,6 @@ namespace PCArchitecte
         static VisualElement Note(string contenu) => Note(contenu, Palette.Accent);
 
         static VisualElement Note(string contenu, Color couleur) =>
-            InterfaceAtelier.LignePoint(contenu, couleur, couleur == Palette.Erreur ? Palette.Erreur : Palette.Texte);
+            Ui.LignePoint(contenu, couleur, couleur == Palette.Erreur ? Palette.Erreur : Palette.Texte);
     }
 }

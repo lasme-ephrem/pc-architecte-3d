@@ -89,6 +89,9 @@ namespace PCArchitecte
 
         public static Piece Trouver(string id) => Pieces.FirstOrDefault(p => p.id == id);
 
+        // Les pieces sans lesquelles un PC ne demarre pas.
+        public static bool Indispensable(Emplacement e) => e <= Emplacement.CarteGraphique;
+
         public static string Nom(Emplacement e)
         {
             switch (e)
