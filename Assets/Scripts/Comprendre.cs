@@ -18,6 +18,7 @@ namespace PCArchitecte
         public int IndexEtape { get; private set; }
         public bool LectureAuto { get; private set; }
         public Emplacement? Interieur { get; private set; }   // piece dont on regarde l'interieur
+        public Quiz Quiz { get; private set; }               // quiz ouvert (null sinon)
         public event Action Change;
 
         public Scenario ScenarioCourant => Scenarios.Count > 0 ? Scenarios[IndexScenario] : null;
@@ -78,6 +79,7 @@ namespace PCArchitecte
             Nettoyer();
             LectureAuto = false;
             Interieur = null;
+            Quiz = null;
             if (actif)
             {
                 Blocage = TrouverBlocage();
@@ -112,6 +114,8 @@ namespace PCArchitecte
             if (e == Emplacement.Refroidissement) e = Emplacement.Processeur;
             if (!VueInterieure.Existe(e)) return;
             Interieur = Interieur == e ? (Emplacement?)null : e;
+            Quiz = null;
+            if (Interieur.HasValue && Sauvegardes.MarquerInterieurVu(e) >= VueInterieure.Pieces.Length) Succes.Debloquer("explorateur", atelier);
             if (sons) sons.Jouer(Sons.Type.Selection);
             Change?.Invoke();
         }
@@ -123,11 +127,50 @@ namespace PCArchitecte
             Change?.Invoke();
         }
 
+        // ---- Quiz de fin de scenario
+
+        public void OuvrirQuiz()
+        {
+            if (!Actif || Blocage != null) return;
+            Interieur = null;
+            LectureAuto = false;
+            Quiz = new Quiz(IndexScenario);
+            Change?.Invoke();
+        }
+
+        public void RepondreQuiz(int choix)
+        {
+            if (Quiz == null) return;
+            Quiz.Repondre(choix);
+            if (sons) sons.Jouer(choix == Quiz.Courante.bonne ? Sons.Type.Pose : Sons.Type.Erreur);
+            Change?.Invoke();
+        }
+
+        public void QuestionSuivante()
+        {
+            if (Quiz == null) return;
+            Quiz.Suivante();
+            if (Quiz.Termine)
+            {
+                Sauvegardes.NoterQuiz(Quiz.scenario, Quiz.bonnes);
+                if (Quiz.bonnes == Quiz.questions.Count) Succes.Debloquer("savant", atelier);
+            }
+            Change?.Invoke();
+        }
+
+        public void FermerQuiz()
+        {
+            if (Quiz == null) return;
+            Quiz = null;
+            Change?.Invoke();
+        }
+
         public void ChoisirScenario(int index)
         {
             if (Blocage != null || index < 0 || index >= Scenarios.Count) return;
             IndexScenario = index;
             IndexEtape = 0;
+            Quiz = null;
             AllerA();
         }
 
@@ -135,6 +178,9 @@ namespace PCArchitecte
         {
             if (ScenarioCourant == null || index < 0 || index >= ScenarioCourant.etapes.Count) return;
             IndexEtape = index;
+            // Arriver a la derniere etape, c'est avoir suivi le scenario.
+            if (index == ScenarioCourant.etapes.Count - 1 && Sauvegardes.MarquerScenarioVu(IndexScenario) >= Scenarios.Count)
+                Succes.Debloquer("curieux", atelier);
             AllerA();
         }
 

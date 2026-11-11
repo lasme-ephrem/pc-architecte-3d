@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PCArchitecte
+{
+    // Une condition d'un defi. « etoile » dit a partir de combien d'etoiles elle compte (1, 2 ou 3).
+    public struct Critere
+    {
+        public int etoile;
+        public string texte;
+        public bool rempli;
+    }
+
+    public class Defi
+    {
+        public string id;
+        public string titre;
+        public string consigne;
+        public Objectif objectif;
+        public int budget;                 // 0 = libre
+        public string[] depart;            // pieces deja montees au debut (null = etabli vide)
+        public Finition[] oublis;          // gestes volontairement non faits dans le montage de depart
+        public Func<Bilan, List<Critere>> criteres;
+    }
+
+    // Tout ce qu'un defi peut regarder pour juger le montage.
+    public class Bilan
+    {
+        public Configuration config;
+        public Rapport rapport;
+        public Mesures mesures;
+        public bool testReussi;            // le PC a passe le test du banc d'essai pendant ce defi
+        public int prixDepart;             // prix du montage fourni au debut
+
+        public Piece Piece(Emplacement e) => config.Obtenir(e);
+        public bool Monte(string id) { foreach (var p in config.Pieces) if (p.id == id) return true; return false; }
+        public int ImagesAventure => mesures.jeux.Count > 1 ? mesures.jeux[1].imagesAffichees : 0;
+        public LigneIA Modele(int index) => index < mesures.ia.Count ? mesures.ia[index] : default;
+    }
+
+    // Les douze defis du jeu, du plus simple au plus exigeant.
+    public static class Defis
+    {
+        static List<Defi> liste;
+
+        public static List<Defi> Liste
+        {
+            get
+            {
+                if (liste == null) Construire();
+                return liste;
+            }
+        }
+
+        // A appeler quand la langue change : titres et consignes sont traduits a la construction.
+        public static void Oublier() => liste = null;
+
+        public static Defi Trouver(string id) => Liste.Find(d => d.id == id);
+
+        // Etoiles obtenues : le plus haut niveau dont toutes les conditions (et celles d'avant) sont remplies.
+        public static int Etoiles(List<Critere> criteres)
+        {
+            int etoiles = 0;
+            for (int niveau = 1; niveau <= 3; niveau++)
+            {
+                foreach (var c in criteres)
+                    if (c.etoile == niveau && !c.rempli) return etoiles;
+                etoiles = niveau;
+            }
+            return etoiles;
+        }
+
+        // Un defi s'ouvre quand le precedent a au moins une etoile ; les trois premiers sont toujours ouverts.
+        public static bool Ouvert(int index) => index < 3 || Sauvegardes.Etoiles(Liste[index - 1].id) > 0;
+
+        static Critere C(int etoile, string texte, bool rempli) => new Critere { etoile = etoile, texte = texte, rempli = rempli };
+
+        static void Construire()
+        {
+            liste = new List<Defi>
+            {
+                new Defi { id = "premier-pc", titre = Tr.T("Mon premier PC"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Monte un PC complet qui démarre. Toutes les pièces sont permises : l'important est de ne rien oublier."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre"), b.rapport.Pret),
+                        C(2, Tr.T("Il coûte 1 500 € au plus"), b.rapport.Pret && b.rapport.prixTotal <= 1500),
+                        C(3, Tr.T("Il coûte 1 000 € au plus"), b.rapport.Pret && b.rapport.prixTotal <= 1000) } },
+
+                new Defi { id = "gamer-1200", titre = Tr.T("Gamer à 1 200 €"), objectif = Objectif.Gamer, budget = 1200,
+                    consigne = Tr.T("Un ami veut jouer sans se ruiner. Tire le meilleur d'un budget de 1 200 €."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre et respecte le budget"), b.rapport.Pret && b.rapport.prixTotal <= 1200),
+                        C(2, Tr.T("Aptitude au jeu de 48 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 1200 && b.rapport.score >= 48),
+                        C(3, Tr.T("Aptitude au jeu de 52 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 1200 && b.rapport.score >= 52) } },
+
+                new Defi { id = "panne", titre = Tr.T("La panne mystère"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Ce PC vient d'être monté et refuse de démarrer. Allume-le, observe le symptôme, et répare sans rien racheter."),
+                    depart = new[] { "boitier-moyen", "alim-850", "cm-x870e", "cpu-9800x3d", "refroid-double", "ram-32", "ssd-2", "gpu-5080" },
+                    oublis = new[] { Finition.CableProcesseur, Finition.ClipsMemoire },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre"), b.rapport.Pret),
+                        C(2, Tr.T("Aucune pièce n'a été changée"), b.rapport.Pret && b.rapport.prixTotal == b.prixDepart),
+                        C(3, Tr.T("Il a passé le test du banc d'essai"), b.testReussi) } },
+
+                new Defi { id = "silence", titre = Tr.T("Silence !"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Un PC pour jouer dans une chambre : on ne doit presque pas l'entendre, même en pleine partie."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre et reste à 38 dB au plus"), b.rapport.Pret && b.mesures.bruitDb <= 38f),
+                        C(2, Tr.T("Il reste à 36 dB au plus"), b.rapport.Pret && b.mesures.bruitDb <= 36f),
+                        C(3, Tr.T("36 dB au plus avec une aptitude au jeu de 70 ou plus"), b.rapport.Pret && b.mesures.bruitDb <= 36f && b.rapport.score >= 70) } },
+
+                new Defi { id = "mise-a-niveau", titre = Tr.T("La mise à niveau"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Ce PC d'entrée de gamme a deux ans. Avec 600 € de plus, pas un de plus, rends-lui sa jeunesse. Revendre une pièce ne rapporte rien."),
+                    depart = new[] { "boitier-moyen", "alim-550", "cm-b650", "cpu-7600", "refroid-tour", "ram-16", "ssd-500", "gpu-5060" },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre, le surcoût ne dépasse pas 600 €, aptitude au jeu de 55 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= b.prixDepart + 600 && b.rapport.score >= 55),
+                        C(2, Tr.T("Aptitude au jeu de 60 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= b.prixDepart + 600 && b.rapport.score >= 60),
+                        C(3, Tr.T("Aptitude au jeu de 66 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= b.prixDepart + 600 && b.rapport.score >= 66) } },
+
+                new Defi { id = "ia-serree", titre = Tr.T("L'IA à prix serré"), objectif = Objectif.IA, budget = 2500,
+                    consigne = Tr.T("Une étudiante veut faire tourner un modèle de langage chez elle. Elle a 2 500 € : chaque Go de mémoire vidéo compte."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre, respecte le budget et charge le modèle moyen (20 Go)"), b.rapport.Pret && b.rapport.prixTotal <= 2500 && b.Modele(1).seCharge),
+                        C(2, Tr.T("Le modèle moyen tient en entier dans la mémoire vidéo"), b.rapport.Pret && b.rapport.prixTotal <= 2500 && b.Modele(1).toutEnMemoireVideo),
+                        C(3, Tr.T("Aptitude à l'IA de 60 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 2500 && b.rapport.score >= 60) } },
+
+                new Defi { id = "4k", titre = Tr.T("La 4K fluide"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("L'écran 32 pouces 4K 144 Hz est déjà sur l'établi. Construis le PC capable de le nourrir."),
+                    depart = new[] { "ecran-32-4k" },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre sur l'écran 4K et affiche 45 images par seconde en aventure"), b.rapport.Pret && b.Monte("ecran-32-4k") && b.ImagesAventure >= 45),
+                        C(2, Tr.T("Il atteint 55 images par seconde"), b.rapport.Pret && b.Monte("ecran-32-4k") && b.ImagesAventure >= 55),
+                        C(3, Tr.T("60 images par seconde pour 4 600 € au plus, écran compris"), b.rapport.Pret && b.Monte("ecran-32-4k") && b.ImagesAventure >= 60 && b.rapport.prixTotal <= 4600) } },
+
+                new Defi { id = "petit", titre = Tr.T("Petit mais costaud"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Tout doit tenir dans la mini-tour compacte : ventirad bas, carte graphique courte, peu d'air. Jusqu'où peut-on aller ?"),
+                    depart = new[] { "boitier-mini" },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre dans la mini-tour compacte"), b.rapport.Pret && b.Monte("boitier-mini")),
+                        C(2, Tr.T("Aptitude au jeu de 65 ou plus"), b.rapport.Pret && b.Monte("boitier-mini") && b.rapport.score >= 65),
+                        C(3, Tr.T("Aptitude de 80 ou plus, processeur sous 85 °C"), b.rapport.Pret && b.Monte("boitier-mini") && b.rapport.score >= 80 && b.mesures.temperatureProcesseur < 85f) } },
+
+                new Defi { id = "au-frais", titre = Tr.T("Au frais"), objectif = Objectif.IA,
+                    consigne = Tr.T("Ce PC de calcul étouffe : son gros processeur a un petit ventirad dans un boîtier fermé. Sauve-le sans changer le processeur."),
+                    depart = new[] { "boitier-silence", "alim-850", "cm-z890", "cpu-285k", "refroid-tour", "ram-64", "ssd-2", "gpu-5070ti" },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre avec le même processeur"), b.rapport.Pret && b.Monte("cpu-285k")),
+                        C(2, Tr.T("Le processeur reste sous 80 °C en charge"), b.rapport.Pret && b.Monte("cpu-285k") && b.mesures.temperatureProcesseur < 80f),
+                        C(3, Tr.T("Sous 75 °C et à 38 dB au plus"), b.rapport.Pret && b.Monte("cpu-285k") && b.mesures.temperatureProcesseur < 75f && b.mesures.bruitDb <= 38f) } },
+
+                new Defi { id = "station-ia", titre = Tr.T("La station de travail"), objectif = Objectif.IA,
+                    consigne = Tr.T("Un laboratoire veut faire tourner de grands modèles sur place. Le budget est libre, pas la physique."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre et charge le grand modèle (40 Go)"), b.rapport.Pret && b.Modele(2).seCharge),
+                        C(2, Tr.T("Aptitude à l'IA de 85 ou plus"), b.rapport.Pret && b.rapport.score >= 85),
+                        C(3, Tr.T("Le très grand modèle (70 Go) écrit à 2,5 jetons par seconde ou plus"), b.rapport.Pret && b.Modele(3).seCharge && b.Modele(3).jetonsParSeconde >= 2.5f) } },
+
+                new Defi { id = "electricite", titre = Tr.T("La facture d'électricité"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Jouer oui, mais pas à n'importe quel prix à la prise. Construis un PC sobre."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre avec une aptitude au jeu de 55 ou plus"), b.rapport.Pret && b.rapport.score >= 55),
+                        C(2, Tr.T("Il coûte 150 € d'électricité par an au plus"), b.rapport.Pret && b.rapport.score >= 55 && b.mesures.coutAnnuel <= 150f),
+                        C(3, Tr.T("135 € par an au plus, avec une aptitude de 58 ou plus"), b.rapport.Pret && b.rapport.score >= 58 && b.mesures.coutAnnuel <= 135f) } },
+
+                new Defi { id = "parfait", titre = Tr.T("Le PC sans reproche"), objectif = Objectif.Gamer, budget = 3000,
+                    consigne = Tr.T("3 000 €, et pas une seule remarque du diagnostic : puissant, frais, discret, bien alimenté."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre, respecte le budget, aptitude au jeu de 75 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 3000 && b.rapport.score >= 75),
+                        C(2, Tr.T("Aptitude de 80 ou plus et moins de 38 dB"), b.rapport.Pret && b.rapport.prixTotal <= 3000 && b.rapport.score >= 80 && b.mesures.bruitDb <= 38f),
+                        C(3, Tr.T("Aucune remarque « Attention » dans le diagnostic"), b.rapport.Pret && b.rapport.prixTotal <= 3000 && b.rapport.score >= 80 && SansReserve(b.rapport)) } },
+            };
+        }
+
+        static bool SansReserve(Rapport r)
+        {
+            foreach (var m in r.messages) if (m.niveau == Niveau.Attention || m.niveau == Niveau.Erreur) return false;
+            return true;
+        }
+
+        // Charge dans la configuration le montage de depart d'un defi et renvoie son prix.
+        public static int Preparer(Defi d, Configuration c)
+        {
+            var pieces = new List<Piece>();
+            if (d.depart != null)
+                foreach (var id in d.depart)
+                {
+                    var p = Catalogue.Trouver(id);
+                    if (p != null) pieces.Add(p);
+                    else Debug.LogError($"[PC Architecte] Le défi « {d.id} » cite une pièce inconnue : {id}.");
+                }
+            var faites = new List<Finition>();
+            c.Remplacer(pieces, d.objectif, null, d.budget);
+            foreach (var f in Finitions.Toutes)
+                if (c.Concerne(f) && (d.oublis == null || Array.IndexOf(d.oublis, f) < 0)) faites.Add(f);
+            c.Remplacer(pieces, d.objectif, faites, d.budget);
+            int prix = 0;
+            foreach (var p in pieces) prix += p.prix;
+            return prix;
+        }
+    }
+}

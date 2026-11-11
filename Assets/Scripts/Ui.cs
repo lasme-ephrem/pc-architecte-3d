@@ -270,6 +270,42 @@ namespace PCArchitecte
             return ligne;
         }
 
+        // Etoile a cinq branches, pleine (obtenue) ou creuse (a gagner). Dessinee, pour ne dependre d'aucune police.
+        public static VisualElement Etoile(bool pleine, int taille)
+        {
+            var e = new VisualElement();
+            e.style.width = e.style.height = taille;
+            e.generateVisualContent += ctx =>
+            {
+                var trait = ctx.painter2D;
+                float centre = taille * 0.5f, grand = taille * 0.48f, petit = grand * 0.42f;
+                trait.BeginPath();
+                for (int i = 0; i < 10; i++)
+                {
+                    float angle = (-90f + i * 36f) * Mathf.Deg2Rad;
+                    float rayon = i % 2 == 0 ? grand : petit;
+                    var point = new Vector2(centre + Mathf.Cos(angle) * rayon, centre + Mathf.Sin(angle) * rayon);
+                    if (i == 0) trait.MoveTo(point); else trait.LineTo(point);
+                }
+                trait.ClosePath();
+                trait.fillColor = pleine ? Palette.Or : Palette.Etabli;
+                trait.Fill();
+                trait.strokeColor = pleine ? Palette.Or : Palette.TexteDoux;
+                trait.lineWidth = Mathf.Max(1f, taille / 16f);
+                trait.Stroke();
+            };
+            return e;
+        }
+
+        // Zone qui defile verticalement, sans barre horizontale.
+        public static ScrollView Defilement()
+        {
+            var d = new ScrollView(ScrollViewMode.Vertical);
+            d.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            d.style.flexShrink = 1;
+            return d;
+        }
+
         // Rangee d'onglets : renvoie la ligne, l'onglet actif est plein.
         public static VisualElement Onglets(string[] noms, int actif, Action<int> choisir)
         {

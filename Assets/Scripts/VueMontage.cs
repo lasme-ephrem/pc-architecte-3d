@@ -19,6 +19,7 @@ namespace PCArchitecte
 
             // ---- Gauche : etapes et gestes de finition
             ui.titreGauche.text = Tr.T("Étapes du montage");
+            if (atelier.DefiCourant != null) ui.listeGauche.Add(VueDefi.Carte(ui));
             int numero = 1;
             bool facultatifAnnonce = false;
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))

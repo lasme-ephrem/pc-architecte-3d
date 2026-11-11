@@ -281,10 +281,11 @@ namespace PCArchitecte
             bool modeComprendre = comprendre.Actif;
 
             // Sur l'ecran titre, l'interface de l'atelier s'efface devant la scene.
-            var affichage = atelier.Etat == EtatJeu.Titre ? DisplayStyle.None : DisplayStyle.Flex;
+            bool menu = atelier.Etat == EtatJeu.Titre || atelier.Etat == EtatJeu.Defis;
+            var affichage = menu ? DisplayStyle.None : DisplayStyle.Flex;
             bandeauHaut.style.display = affichage;
             zoneMilieu.style.display = affichage;
-            if (atelier.Etat == EtatJeu.Titre) bulle.style.display = DisplayStyle.None;
+            if (menu) bulle.style.display = DisplayStyle.None;
 
             Ui.Activer(boutonMonter, !modeComprendre);
             Ui.Activer(boutonComprendre, modeComprendre);
@@ -355,7 +356,7 @@ namespace PCArchitecte
         void PlacerEtiquettes()
         {
             if (coucheEtiquettes == null) return;
-            bool visibles = comprendre.Actif && comprendre.Blocage == null && atelier.Etat != EtatJeu.Titre;
+            bool visibles = comprendre.Actif && comprendre.Blocage == null && atelier.Etat != EtatJeu.Titre && atelier.Etat != EtatJeu.Defis;
             coucheEtiquettes.style.display = visibles ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visibles || cam == null || coucheEtiquettes.panel == null) return;
             foreach (var paire in etiquettes)

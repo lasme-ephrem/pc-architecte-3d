@@ -16,16 +16,42 @@ namespace PCArchitecte
         public List<string> finitions = new List<string>();
     }
 
-    // Garde sur le disque les configurations enregistrees, le montage en cours et le volume.
+    [Serializable]
+    public class NoteSauvee
+    {
+        public string id;
+        public int valeur;
+    }
+
+    [Serializable]
+    public class ReglagesSauves
+    {
+        public float volumeSons = 1f;
+        public float volumeMusique = 0.6f;
+        public string langue = "fr";
+        public float tailleTexte = 1f;
+        public int qualite = 2;             // 0 leger, 1 equilibre, 2 beau
+        public bool pleinEcran = true;
+        public bool formesRenforcees;
+        public int couleurEclairage;
+        public bool tutorielVu;
+    }
+
+    // Garde sur le disque les configurations enregistrees, le montage en cours, la progression et les reglages.
     // Un seul fichier JSON dans le dossier de donnees du jeu.
     public static class Sauvegardes
     {
         [Serializable]
         class Fichier
         {
-            public float volume = 1f;
+            public ReglagesSauves reglages = new ReglagesSauves();
             public ConfigurationSauvee enCours = new ConfigurationSauvee();
             public List<ConfigurationSauvee> configurations = new List<ConfigurationSauvee>();
+            public List<NoteSauvee> defis = new List<NoteSauvee>();      // etoiles par defi
+            public List<NoteSauvee> quiz = new List<NoteSauvee>();       // bonnes reponses par scenario
+            public List<string> succes = new List<string>();
+            public List<string> scenariosVus = new List<string>();
+            public List<string> interieursVus = new List<string>();
         }
 
         static Fichier donnees = new Fichier();
@@ -36,17 +62,9 @@ namespace PCArchitecte
 
         public static ConfigurationSauvee EnCours => donnees.enCours;
 
-        public static bool MontageEnCours => donnees.enCours != null && donnees.enCours.pieces != null && donnees.enCours.pieces.Count > 0;
+        public static ReglagesSauves Reglages => donnees.reglages;
 
-        public static float Volume
-        {
-            get => donnees.volume;
-            set
-            {
-                donnees.volume = Mathf.Clamp01(value);
-                Ecrire();
-            }
-        }
+        public static bool MontageEnCours => donnees.enCours != null && donnees.enCours.pieces != null && donnees.enCours.pieces.Count > 0;
 
         public static void Charger()
         {
@@ -61,9 +79,20 @@ namespace PCArchitecte
                 Debug.LogWarning("[PC Architecte] Sauvegardes illisibles, on repart de zéro : " + e.Message);
                 donnees = new Fichier();
             }
+            if (donnees.reglages == null) donnees.reglages = new ReglagesSauves();
             if (donnees.enCours == null) donnees.enCours = new ConfigurationSauvee();
             if (donnees.configurations == null) donnees.configurations = new List<ConfigurationSauvee>();
+            if (donnees.defis == null) donnees.defis = new List<NoteSauvee>();
+            if (donnees.quiz == null) donnees.quiz = new List<NoteSauvee>();
+            if (donnees.succes == null) donnees.succes = new List<string>();
+            if (donnees.scenariosVus == null) donnees.scenariosVus = new List<string>();
+            if (donnees.interieursVus == null) donnees.interieursVus = new List<string>();
         }
+
+        // A appeler apres avoir modifie Reglages.
+        public static void EnregistrerReglages() => Ecrire();
+
+        // ------------------------------------------------------------ montages
 
         // Appele a chaque changement : on retrouve son montage en revenant dans le jeu.
         public static void EnregistrerEnCours(Configuration c)
@@ -107,7 +136,7 @@ namespace PCArchitecte
         // Premier nom libre du genre « PC gamer 2 ».
         public static string NomPropose(Configuration c)
         {
-            string racine = c.Objectif == Objectif.Gamer ? "PC gamer" : "PC pour l'IA";
+            string racine = c.Objectif == Objectif.Gamer ? Tr.T("PC gamer") : Tr.T("PC pour l'IA");
             for (int i = 1; ; i++)
             {
                 string nom = racine + " " + i;
@@ -115,13 +144,85 @@ namespace PCArchitecte
             }
         }
 
-        static ConfigurationSauvee Copier(string nom, Configuration c)
+        public static ConfigurationSauvee Copier(string nom, Configuration c)
         {
-            var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString() };
-            s.budget = c.Budget;
+            var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString(), budget = c.Budget };
             foreach (var p in c.Pieces) s.pieces.Add(p.id);
             foreach (var f in c.FinitionsFaites) s.finitions.Add(f.ToString());
             return s;
+        }
+
+        // ------------------------------------------------------------ progression
+
+        static int Note(List<NoteSauvee> liste, string id)
+        {
+            var n = liste.Find(x => x.id == id);
+            return n != null ? n.valeur : 0;
+        }
+
+        // Garde la meilleure note obtenue.
+        static void Noter(List<NoteSauvee> liste, string id, int valeur)
+        {
+            var n = liste.Find(x => x.id == id);
+            if (n == null) liste.Add(new NoteSauvee { id = id, valeur = valeur });
+            else if (valeur > n.valeur) n.valeur = valeur;
+            else return;
+            Ecrire();
+        }
+
+        public static int Etoiles(string defi) => Note(donnees.defis, defi);
+
+        public static void NoterDefi(string defi, int etoiles) => Noter(donnees.defis, defi, etoiles);
+
+        public static int TotalEtoiles
+        {
+            get
+            {
+                int total = 0;
+                foreach (var n in donnees.defis) total += n.valeur;
+                return total;
+            }
+        }
+
+        // -1 si le quiz n'a jamais ete fait.
+        public static int NoteQuiz(int scenario) => donnees.quiz.Exists(x => x.id == scenario.ToString()) ? Note(donnees.quiz, scenario.ToString()) : -1;
+
+        public static void NoterQuiz(int scenario, int bonnes)
+        {
+            if (!donnees.quiz.Exists(x => x.id == scenario.ToString()))
+            {
+                donnees.quiz.Add(new NoteSauvee { id = scenario.ToString(), valeur = bonnes });
+                Ecrire();
+            }
+            else Noter(donnees.quiz, scenario.ToString(), bonnes);
+        }
+
+        public static bool SuccesObtenu(string id) => donnees.succes.Contains(id);
+
+        // Vrai si le succes vient d'etre obtenu (faux s'il l'etait deja).
+        public static bool AjouterSucces(string id)
+        {
+            if (donnees.succes.Contains(id)) return false;
+            donnees.succes.Add(id);
+            Ecrire();
+            return true;
+        }
+
+        public static int NombreSucces => donnees.succes.Count;
+
+        // Retient qu'un scenario a ete suivi jusqu'au bout ; renvoie combien l'ont ete.
+        public static int MarquerScenarioVu(int index) => Marquer(donnees.scenariosVus, index.ToString());
+
+        public static int MarquerInterieurVu(Emplacement e) => Marquer(donnees.interieursVus, e.ToString());
+
+        static int Marquer(List<string> liste, string cle)
+        {
+            if (!liste.Contains(cle))
+            {
+                liste.Add(cle);
+                Ecrire();
+            }
+            return liste.Count;
         }
 
         static void Ecrire()

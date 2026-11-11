@@ -20,6 +20,9 @@ namespace PCArchitecte
         public event Action EtatChange;
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
         public Piece PieceGlissee { get; private set; }
+        public Defi DefiCourant { get; private set; }
+        int prixDepartDefi;
+        bool testReussiDefi;
 
         // L'ecran de l'atelier, utilise tant que le joueur n'en a pas choisi un.
         public static readonly Piece EcranPrete = new Piece { id = "ecran-atelier", nom = "Vieil écran de l'atelier", emplacement = Emplacement.Ecran,
@@ -50,11 +53,13 @@ namespace PCArchitecte
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
             if (orbite) orbite.orbiteAuto = true;
             Sauvegardes.Charger();
-            AudioListener.volume = Sauvegardes.Volume;
+            AudioListener.volume = Sauvegardes.Reglages.volumeSons;
             // Le dernier montage sert de decor a l'ecran titre.
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
             // Le montage en cours est garde a chaque changement.
-            Config.Changee += _ => Sauvegardes.EnregistrerEnCours(Config);
+            // (sauf pendant un defi, dont le montage ne doit pas ecraser celui du joueur)
+            Config.Changee += _ => { if (DefiCourant == null) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.Changee += _ => Succes.VerifierMontage(this);
             Config.Changee += SurChangement;
             Reconstruire(null);
         }
@@ -63,9 +68,23 @@ namespace PCArchitecte
         {
             if (Etat == etat) return;
             AnnulerGlisser();
+            // Quitter un defi pour les menus rend au joueur son propre montage.
+            if (DefiCourant != null && (etat == EtatJeu.Titre || etat == EtatJeu.Defis))
+            {
+                DefiCourant = null;
+                Banc.Eteindre();
+                Comprendre.Activer(false);
+                if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
+                else Config.Vider();
+            }
             Etat = etat;
             Time.timeScale = etat == EtatJeu.Pause ? 0f : 1f;
-            if (etat == EtatJeu.Titre) Comprendre.Activer(false);
+            // Les menus se montrent devant un atelier au repos.
+            if (etat == EtatJeu.Titre || etat == EtatJeu.Defis)
+            {
+                Comprendre.Activer(false);
+                Banc.Eteindre();
+            }
             if (orbite)
             {
                 if (orbite.orbiteAuto && etat != EtatJeu.Titre) orbite.VueDeFace();
@@ -76,6 +95,51 @@ namespace PCArchitecte
         }
 
         void OnDestroy() => Time.timeScale = 1f;
+
+        // ------------------------------------------------------------ defis
+
+        public void CommencerDefi(Defi defi)
+        {
+            Banc.Eteindre();
+            Comprendre.Activer(false);
+            DefiCourant = defi;
+            testReussiDefi = false;
+            prixDepartDefi = Defis.Preparer(defi, Config);
+            Selection = Emplacement.Boitier;
+            if (Etat == EtatJeu.Atelier) EtatChange?.Invoke(); else AllerA(EtatJeu.Atelier);
+            SelectionChangee?.Invoke();
+        }
+
+        // Ce que le defi en cours peut juger.
+        public Bilan BilanDefi() => new Bilan
+        {
+            config = Config, rapport = Diagnostic.Analyser(Config), mesures = Mesures.Calculer(Config),
+            testReussi = testReussiDefi, prixDepart = prixDepartDefi
+        };
+
+        // Appele par le banc d'essai quand le test de performance va jusqu'au bout.
+        public void SignalerTestReussi()
+        {
+            testReussiDefi = true;
+            Succes.Debloquer("premier-demarrage", this);
+        }
+
+        public void ValiderDefi()
+        {
+            if (DefiCourant == null) return;
+            int etoiles = Defis.Etoiles(DefiCourant.criteres(BilanDefi()));
+            if (etoiles == 0) return;
+            Sauvegardes.NoterDefi(DefiCourant.id, etoiles);
+            Succes.VerifierDefis(this);
+            AllerA(EtatJeu.Fin);
+        }
+
+        // Provisoire : remplace par le vrai tutoriel.
+        public void CommencerTutoriel()
+        {
+            Config.Vider();
+            AllerA(EtatJeu.Atelier);
+        }
 
         public void Dire(string texte, Niveau niveau = Niveau.Conseil) => Message?.Invoke(texte, niveau);
 

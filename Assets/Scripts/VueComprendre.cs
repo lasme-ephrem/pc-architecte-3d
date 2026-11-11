@@ -65,6 +65,19 @@ namespace PCArchitecte
             commandes.Add(auto);
             ui.outilsDroite.Add(commandes);
 
+            // Quiz du scenario : propose une fois arrive a la derniere etape, ou si deja tente.
+            int meilleure = Sauvegardes.NoteQuiz(comprendre.IndexScenario);
+            if (derniere || meilleure >= 0)
+            {
+                var ligneQuiz = Ui.Ligne();
+                ligneQuiz.style.marginBottom = 10;
+                var quiz = Ui.Bouton(Tr.T("Faire le quiz"), comprendre.OuvrirQuiz, derniere && meilleure < 3);
+                quiz.style.marginRight = 10;
+                ligneQuiz.Add(quiz);
+                if (meilleure >= 0) ligneQuiz.Add(Ui.Texte(Tr.T("Meilleur résultat : {0} sur 3", meilleure), 14, meilleure >= 3 ? Palette.Valide : Palette.TexteDoux));
+                ui.outilsDroite.Add(ligneQuiz);
+            }
+
             for (int i = 0; i < scenario.etapes.Count; i++)
                 ui.listeDroite.Add(CarteEtape(ui, i, scenario.etapes[i], i == comprendre.IndexEtape));
 
@@ -93,7 +106,12 @@ namespace PCArchitecte
             }
             ui.listeBas.Add(ouvrir);
 
-            if (comprendre.Interieur.HasValue)
+            if (comprendre.Quiz != null)
+            {
+                ui.panneauFlottant.style.display = DisplayStyle.Flex;
+                VueDefi.Quiz(ui.panneauFlottant, comprendre);
+            }
+            else if (comprendre.Interieur.HasValue)
             {
                 ui.panneauFlottant.style.display = DisplayStyle.Flex;
                 VueInterieure.Remplir(ui.panneauFlottant, atelier.Config.Obtenir(comprendre.Interieur.Value), etape, comprendre, atelier.Config, comprendre.FermerInterieur);

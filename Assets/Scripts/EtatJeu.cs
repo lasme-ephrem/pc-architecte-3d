@@ -1,5 +1,5 @@
 namespace PCArchitecte
 {
-    // Les trois ecrans du jeu : accueil, atelier (monter et comprendre), pause.
-    public enum EtatJeu { Titre, Atelier, Pause }
+    // Les ecrans du jeu : accueil, atelier (monter et comprendre), pause, liste des defis, defi reussi.
+    public enum EtatJeu { Titre, Atelier, Pause, Defis, Fin }
 }

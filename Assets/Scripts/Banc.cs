@@ -210,6 +210,7 @@ namespace PCArchitecte
             Dire(Tr.T("Bureau affiché en {0} secondes. Le PC est prêt.", Mathf.RoundToInt(secondes)), Niveau.Ok);
             if (sons) sons.Jouer(Sons.Type.Selection);
             Etat = EtatBanc.Bureau;
+            Succes.Debloquer("premier-demarrage", atelier);
             deroulement = null;
             Change?.Invoke();
         }
@@ -231,6 +232,7 @@ namespace PCArchitecte
             if (sons) sons.Jouer(Sons.Type.Erreur);
             deroulement = null;
             Change?.Invoke();
+            Succes.Debloquer("panne", atelier);
         }
 
         // ------------------------------------------------------------ test de performance
@@ -288,6 +290,7 @@ namespace PCArchitecte
             }
             EpreuveCourante = -1;
             Etat = EtatBanc.Resultats;
+            atelier.SignalerTestReussi();
             Verdict = FormulerVerdict(c, rapport, mesures, surchauffe);
             deroulement = null;
             if (sons) sons.Jouer(Sons.Type.Pose);
