@@ -68,6 +68,7 @@ namespace PCArchitecte
             Config.Changee += _ => Succes.VerifierMontage(this);
             Config.Changee += SurChangement;
             Reconstruire(null);
+            Debug.Log("PC Architecte " + Application.version + " : atelier pret.");
         }
 
         public void AllerA(EtatJeu etat)
