@@ -71,21 +71,23 @@ namespace PCArchitecte
         {
             switch (role)
             {
-                case "Etabli": return Formes.Mat(Palette.Etabli, 0.25f);
-                case "Bord":
-                case "Panneau": return Formes.Mat(Palette.Panneau, 0.3f);
-                case "Mur": return Formes.Mat(Palette.Murs, 0.1f);
+                case "Etabli": return Formes.Mat(Palette.Bois, 0.38f, 0f, "bois_n", 0.25f, 0.8f, "bois_a");
+                case "Bord": return Formes.Mat(Palette.BoisSombre, 0.3f, 0f, "bois_n", 0.5f, 0.6f, "bois_a");
+                case "Panneau": return Formes.Mat(Palette.Panneau, 0.3f, 0f, "grain_n", 6f, 0.4f);
+                case "Mur": return Formes.Mat(Palette.Murs, 0.12f, 0f, "mur_n", 0.35f, 0.7f);
                 case "MurTrait": return Formes.Mat(Palette.Ombre, 0.1f);
-                case "Tapis": return Formes.Mat(Palette.Tapis, 0.15f);
+                case "Tapis": return Formes.Mat(Palette.Tapis, 0.2f, 0f, "grain_n", 5f, 0.6f);
                 case "TapisTrait": return Formes.Mat(Color.Lerp(Palette.Tapis, Palette.Texte, 0.18f), 0.15f);
-                case "Sombre": return Formes.Mat(Palette.Graphite, 0.4f, 0.3f);
-                case "Noir": return Formes.Mat(Palette.Ombre, 0.3f);
+                case "Sombre": return Formes.Mat(Palette.Graphite, 0.4f, 0.3f, "grain_n", 8f, 0.4f);
+                case "Noir": return Formes.Mat(Palette.Ombre, 0.3f, 0f, "grain_n", 8f, 0.4f);
                 case "Pale": return Formes.Mat(Palette.Panneau, 0.5f, 0.1f);
-                case "Metal": return Formes.Mat(Palette.Aluminium, 0.6f, 0.85f);
+                case "Metal": return Formes.Mat(Palette.Aluminium, 0.62f, 0.95f, "metal_brosse_n", 2f, 0.5f);
                 case "Or": return Formes.Mat(Palette.Or, 0.6f, 0.8f);
-                case "Accent": return Formes.Mat(Palette.Accent, 0.4f);
-                case "Clair": return Formes.Mat(Palette.Texte, 0.35f);
+                case "Accent": return Formes.Mat(Palette.Accent, 0.45f, 0f, "grain_n", 8f, 0.3f);
+                case "Clair": return Formes.Mat(Palette.Texte, 0.4f);
                 case "Circuit": return Formes.Mat(Palette.CarteMere, 0.3f);
+                case "Carton": return Formes.Mat(Palette.Carton, 0.12f, 0f, "grain_n", 3f, 0.5f);
+                case "Etiquette": return Formes.Mat(Palette.Papier, 0.25f);
                 case "LueurAccent": return Formes.Lumineux(Palette.Accent, 1.2f);
                 case "LueurVert": return Formes.Lumineux(Palette.Valide, 0.8f);
                 case "LueurLampe": return Formes.Lumineux(Palette.LumiereCle, 4f);

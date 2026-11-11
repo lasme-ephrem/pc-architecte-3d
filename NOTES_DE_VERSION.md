@@ -1,5 +1,20 @@
 # Notes de version
 
+## 1.1.0 (11 novembre 2026)
+
+Passe « réalisme » : le jeu garde ses règles, l'image change.
+
+- Matières : aluminium brossé, peinture et plastique à grain, circuit imprimé avec ses pistes, établi en bois, mur crépi.
+- Pièces plus détaillées : pales de ventilateur courbes, grille et étiquette de l'alimentation, condensateurs, puces, vis et sérigraphie de la carte mère, contacts dorés et caloducs de la carte graphique, étiquettes des disques.
+- Lumière : reflets de l'atelier sur le métal et le verre, ombres de contact plus marquées dans les recoins.
+- Vitre latérale en verre fumé : elle se referme toute seule quand le PC est complet, fixé et branché, et s'efface en mode Comprendre.
+- Câbles à gaine tressée, en courbes souples, avec leur prise.
+- Gestes animés : la vis tourne et s'enfonce, le levier se rabat, les clips se referment, la pâte se dépose, le câble se déroule.
+- Léger flou d'arrière-plan (qualité « Belle » seulement).
+- Atelier : carton de pièce, sachet antistatique.
+- Correction : dans la liste des étapes, les gestes écrits sur deux lignes ne se chevauchent plus.
+- Contrôle : `"PC Architecte.exe" -capture image.png` monte un PC de démonstration, écrit une image de l'écran et quitte, sans toucher aux sauvegardes.
+
 ## 1.0.1 (11 novembre 2026)
 
 - Les cubes flottants des emplacements libres sont remplacés par des étiquettes au nom de la pièce attendue.

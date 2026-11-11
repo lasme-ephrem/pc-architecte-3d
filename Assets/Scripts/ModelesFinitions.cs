@@ -106,15 +106,16 @@ namespace PCArchitecte
             }
         }
 
-        // Cable gaine : segments relies par des rotules, une prise doree a l'arrivee.
+        // Cable a gaine tressee, en courbes douces, avec une prise noire a contacts dores a l'arrivee.
         static void Cable(Transform t, Material gaine, Material prise, float diametre, params Vector3[] points)
         {
-            for (int i = 0; i < points.Length - 1; i++)
-            {
-                Formes.Tube(t, "Cable", points[i], points[i + 1], diametre, gaine);
-                if (i > 0) Formes.Sphere(t, "Coude", points[i], diametre, gaine);
-            }
-            Formes.Sphere(t, "Prise", points[points.Length - 1], diametre * 1.5f, prise);
+            Formes.Cable(t, "Cable", points, diametre, Formes.Mat(Palette.Ombre, 0.35f, 0f, "tresse_n", 1f, 1.2f));
+            Vector3 fin = points[points.Length - 1], sens = (fin - points[points.Length - 2]).normalized;
+            var corps = Formes.Bloc(t, "Prise", fin, new Vector3(diametre * 2.1f, diametre * 1.4f, diametre * 1.6f), Formes.Mat(Palette.Ombre, 0.4f));
+            corps.transform.localRotation = Quaternion.LookRotation(sens);
+            Object.Destroy(corps.GetComponent<Collider>());
+            var contacts = Formes.Bloc(corps.transform, "Contacts", new Vector3(0f, 0f, 0.5f), new Vector3(0.8f, 0.5f, 0.12f), prise);
+            Object.Destroy(contacts.GetComponent<Collider>());
         }
     }
 }

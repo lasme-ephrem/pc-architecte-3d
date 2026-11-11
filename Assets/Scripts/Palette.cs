@@ -14,6 +14,10 @@ namespace PCArchitecte
         public static readonly Color Graphite = Hex("#20262E");
         public static readonly Color Or = Hex("#E0B14A");
         public static readonly Color Ombre = Hex("#121821");
+        public static readonly Color Bois = Hex("#6E5238");
+        public static readonly Color BoisSombre = Hex("#3E3026");
+        public static readonly Color Carton = Hex("#9A7B55");
+        public static readonly Color Papier = Hex("#D9DEE4");
         public static readonly Color Accent = Hex("#3EC8FF");
         public static readonly Color Valide = Hex("#5BE08A");
         public static readonly Color Attention = Hex("#F2B134");

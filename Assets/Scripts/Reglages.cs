@@ -51,6 +51,7 @@ namespace PCArchitecte
                 rendu.renderScale = niveau == 0 ? 0.8f : 1f;
                 rendu.shadowDistance = niveau == 0 ? 0f : niveau == 1 ? 25f : 50f;
             }
+            Ambiance.AppliquerQualite(niveau);
             var cam = Camera.main;
             if (cam == null) return;
             var donnees = cam.GetUniversalAdditionalCameraData();

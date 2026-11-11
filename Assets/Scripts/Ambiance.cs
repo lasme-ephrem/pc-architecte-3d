@@ -1,0 +1,90 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace PCArchitecte
+{
+    // Ce qui rend l'image plus vraie : les reflets (une sonde qui photographie l'atelier),
+    // deux grands panneaux lumineux derriere la camera qui se refletent dans le metal et le verre,
+    // et le flou d'arriere-plan qui detache le PC du mur.
+    public class Ambiance : MonoBehaviour
+    {
+        static Ambiance instance;
+        ReflectionProbe sonde;
+        DepthOfField flou;
+        Camera cam;
+        float prochainReflet = -1f;
+        static readonly Vector3 Cible = new Vector3(-0.5f, 1.9f, 0f);
+
+        void Awake()
+        {
+            instance = this;
+            cam = Camera.main;
+
+            // Panneaux lumineux de studio : jamais dans le champ (ils sont derriere la camera), seulement dans les reflets.
+            Panneau("Panneau froid", new Vector3(-7f, 9f, -17f), new Vector3(12f, 7f, 0.2f), Color.Lerp(Palette.CielAmbiant, Color.white, 0.5f), 2.2f);
+            Panneau("Panneau chaud", new Vector3(10f, 5f, -15f), new Vector3(5f, 6f, 0.2f), Palette.LumiereCle, 1.6f);
+            Panneau("Plafond", new Vector3(0f, 14f, -4f), new Vector3(16f, 0.2f, 10f), Palette.HorizonAmbiant, 0.9f);
+
+            var objet = new GameObject("Sonde de reflets");
+            objet.transform.SetParent(transform, false);
+            objet.transform.position = new Vector3(0f, 2.6f, -2.6f);
+            sonde = objet.AddComponent<ReflectionProbe>();
+            sonde.mode = ReflectionProbeMode.Realtime;
+            sonde.refreshMode = ReflectionProbeRefreshMode.ViaScripting;
+            sonde.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+            sonde.size = new Vector3(44f, 30f, 44f);
+            sonde.boxProjection = false;
+            sonde.hdr = true;
+            sonde.clearFlags = ReflectionProbeClearFlags.SolidColor;
+            sonde.backgroundColor = Palette.Ombre;
+            sonde.nearClipPlane = 0.3f;
+            sonde.farClipPlane = 60f;
+            sonde.intensity = 1f;
+
+            var volume = FindFirstObjectByType<Volume>();
+            if (volume != null) volume.profile.TryGet(out flou);
+            AppliquerQualite(Mathf.Clamp(Sauvegardes.Reglages.qualite, 0, 2));
+            Rafraichir();
+        }
+
+        void Panneau(string nom, Vector3 position, Vector3 taille, Color couleur, float intensite)
+        {
+            var p = Formes.Bloc(transform, nom, position, taille, Formes.Lumineux(couleur, intensite));
+            Destroy(p.GetComponent<Collider>());
+            var rendu = p.GetComponent<Renderer>();
+            rendu.shadowCastingMode = ShadowCastingMode.Off;
+            rendu.receiveShadows = false;
+        }
+
+        // Les reflets sont refaits un instant apres un changement, quand la piece a fini d'arriver.
+        public static void Rafraichir()
+        {
+            if (instance != null) instance.prochainReflet = Time.unscaledTime + 0.7f;
+        }
+
+        public static void AppliquerQualite(int niveau)
+        {
+            if (instance == null) return;
+            instance.sonde.resolution = niveau == 0 ? 64 : niveau == 1 ? 128 : 256;
+            if (instance.flou != null) instance.flou.active = niveau == 2;
+            Rafraichir();
+        }
+
+        void Update()
+        {
+            if (prochainReflet >= 0f && Time.unscaledTime >= prochainReflet)
+            {
+                prochainReflet = -1f;
+                sonde.RenderProbe();
+            }
+            // Le flou commence derriere le PC, quelle que soit la distance de la camera.
+            if (flou != null && flou.active && cam != null)
+            {
+                float d = Vector3.Distance(cam.transform.position, Cible);
+                flou.gaussianStart.value = d + 3.2f;
+                flou.gaussianEnd.value = d + 11f;
+            }
+        }
+    }
+}

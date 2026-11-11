@@ -9,6 +9,11 @@ namespace PCArchitecte
         static Material baseMate;
         static Material baseLumineuse;
         static Material baseSilhouette;
+        static Material baseRelief;
+        static Material baseVerre;
+        static readonly int BumpMap = Shader.PropertyToID("_BumpMap");
+        static readonly int BumpScale = Shader.PropertyToID("_BumpScale");
+        static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -26,15 +31,35 @@ namespace PCArchitecte
             cache.Clear();
         }
 
-        public static Material Mat(Color c, float lisse = 0.35f, float metal = 0f)
+        // relief : nom d'une texture de Resources/Textures qui donne son grain a la surface ;
+        // image : texture de couleur, teintee par c ; echelle : nombre de motifs par unite (10 cm).
+        public static Material Mat(Color c, float lisse = 0.35f, float metal = 0f, string relief = null, float echelle = 1f, float force = 1f, string image = null)
         {
-            string cle = $"m{ColorUtility.ToHtmlStringRGB(c)}-{lisse:0.00}-{metal:0.00}";
+            string cle = $"m{ColorUtility.ToHtmlStringRGB(c)}-{lisse:0.00}-{metal:0.00}-{relief}-{echelle:0.0}-{force:0.00}-{image}";
             if (cache.TryGetValue(cle, out var m)) return m;
-            m = new Material(baseMate) { name = cle };
+            if (relief != null && baseRelief == null) baseRelief = Resources.Load<Material>("BaseRelief");
+            m = new Material(relief != null && baseRelief != null ? baseRelief : baseMate) { name = cle };
             m.SetColor(BaseColor, c);
             m.SetFloat(Smoothness, lisse);
             m.SetFloat(Metallic, metal);
+            if (relief != null && baseRelief != null)
+            {
+                m.SetTexture(BumpMap, Resources.Load<Texture2D>("Textures/" + relief));
+                m.SetFloat(BumpScale, force);
+            }
+            if (image != null) m.SetTexture(BaseMap, Resources.Load<Texture2D>("Textures/" + image));
+            m.SetTextureScale(BaseMap, Vector2.one * echelle);
             cache[cle] = m;
+            return m;
+        }
+
+        // Verre trempe fume de la vitre laterale : presque transparent, tres brillant.
+        public static Material Verre()
+        {
+            if (cache.TryGetValue("verre", out var m)) return m;
+            if (baseVerre == null) baseVerre = Resources.Load<Material>("Verre");
+            m = new Material(baseVerre) { name = "verre" };
+            cache["verre"] = m;
             return m;
         }
 
@@ -114,6 +139,70 @@ namespace PCArchitecte
         {
             var go = Cylindre(parent, nom, (a + b) * 0.5f, diametre, Vector3.Distance(a, b), 1, m);
             go.transform.localRotation = Quaternion.FromToRotation(Vector3.up, (b - a).normalized);
+            return go;
+        }
+
+        // Cable souple qui passe par les points donnes, en courbes douces. Sa matiere porte la tresse de la gaine.
+        public static GameObject Cable(Transform parent, string nom, Vector3[] points, float diametre, Material m)
+        {
+            const int cotes = 10, parTroncon = 10;
+            var centres = new List<Vector3>();
+            int n = points.Length;
+            for (int i = 0; i < n - 1; i++)
+            {
+                Vector3 p1 = points[i], p2 = points[i + 1];
+                // Tangentes raccourcies : la courbe arrondit les coudes sans deborder.
+                Vector3 t1 = (p2 - points[Mathf.Max(i - 1, 0)]) * 0.35f, t2 = (points[Mathf.Min(i + 2, n - 1)] - p1) * 0.35f;
+                for (int k = 0; k < parTroncon; k++)
+                {
+                    float t = k / (float)parTroncon, t2c = t * t, t3 = t2c * t;
+                    centres.Add((2 * t3 - 3 * t2c + 1) * p1 + (t3 - 2 * t2c + t) * t1 + (-2 * t3 + 3 * t2c) * p2 + (t3 - t2c) * t2);
+                }
+            }
+            centres.Add(points[n - 1]);
+
+            var sommets = new List<Vector3>();
+            var normales = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var triangles = new List<int>();
+            float rayon = diametre * 0.5f, longueur = 0f;
+            Vector3 normale = Vector3.up;
+            for (int i = 0; i < centres.Count; i++)
+            {
+                Vector3 tangente = (centres[Mathf.Min(i + 1, centres.Count - 1)] - centres[Mathf.Max(i - 1, 0)]).normalized;
+                if (i == 0 && Mathf.Abs(Vector3.Dot(normale, tangente)) > 0.9f) normale = Vector3.right;
+                normale = (normale - tangente * Vector3.Dot(normale, tangente)).normalized;
+                Vector3 binormale = Vector3.Cross(tangente, normale);
+                if (i > 0) longueur += Vector3.Distance(centres[i], centres[i - 1]);
+                for (int j = 0; j <= cotes; j++)
+                {
+                    float a = 2 * Mathf.PI * j / cotes;
+                    Vector3 direction = Mathf.Cos(a) * normale + Mathf.Sin(a) * binormale;
+                    sommets.Add(centres[i] + direction * rayon);
+                    normales.Add(direction);
+                    uv.Add(new Vector2(j / (float)cotes * 2f, longueur / (diametre * 2.5f)));
+                }
+                if (i == 0) continue;
+                int b = (i - 1) * (cotes + 1), h = i * (cotes + 1);
+                for (int j = 0; j < cotes; j++)
+                {
+                    triangles.Add(b + j); triangles.Add(h + j); triangles.Add(b + j + 1);
+                    triangles.Add(b + j + 1); triangles.Add(h + j); triangles.Add(h + j + 1);
+                }
+            }
+
+            var maillage = new Mesh { name = nom };
+            maillage.SetVertices(sommets);
+            maillage.SetNormals(normales);
+            maillage.SetUVs(0, uv);
+            maillage.SetTriangles(triangles, 0);
+            maillage.RecalculateTangents();
+            maillage.RecalculateBounds();
+            var go = new GameObject(nom, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = maillage;
+            go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            go.AddComponent<Cable>().Preparer(maillage, triangles.ToArray(), cotes * 6);
             return go;
         }
     }

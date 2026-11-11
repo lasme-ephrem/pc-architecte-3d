@@ -46,6 +46,7 @@ Tout est gardé tout seul dans un seul fichier : `%USERPROFILE%\AppData\LocalLow
 ## Ce qu'il faut savoir
 
 - Les prix, les températures, les images par seconde et les vitesses d'IA sont des **ordres de grandeur** choisis pour apprendre, pas des relevés.
+- Le réglage **Qualité de l'image** allège l'image sur une machine modeste : « Légère » coupe les ombres et les effets, « Belle » ajoute le flou d'arrière-plan.
 - Les pièces portent des noms génériques proches du marché de 2026 ; ce ne sont pas des fiches de produits réels.
 
 ## Pour modifier le jeu
@@ -53,7 +54,8 @@ Tout est gardé tout seul dans un seul fichier : `%USERPROFILE%\AppData\LocalLow
 | Dossier | Contenu |
 |---|---|
 | `Assets/Scripts` | Tout le code du jeu. `Catalogue.cs` pour les pièces, `Diagnostic.cs` pour les règles, `Mesures.cs` pour les calculs, `Defis.cs` pour les défis. |
-| `Assets/Resources/Modeles` | Les 50 modèles 3D, fabriqués par `Outils/generer_modeles.py` avec Blender. |
+| `Assets/Resources/Modeles` | Les 53 modèles 3D, fabriqués par `Outils/generer_modeles.py` avec Blender. |
+| `Assets/Resources/Textures` | Les textures de matière (grain, métal brossé, circuit, bois...), fabriquées par le menu **PC Architecte > Fabriquer les textures**. |
 | `Assets/Editor/Tests` | 40 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
 | `Outils/traductions/anglais.tsv` | Les textes anglais. Après un changement : `python Outils/generer_anglais.py`. `python Outils/extraire_textes.py` liste les textes sans traduction. |
 

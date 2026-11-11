@@ -149,6 +149,16 @@ class Maillage:
     def objet(self, nom):
         """Transforme le maillage en objet Blender."""
         bmesh.ops.recalc_face_normals(self.bm, faces=list(self.bm.faces))
+        # Coordonnees de texture : chaque face est projetee a plat selon sa direction dominante,
+        # a l'echelle du monde (1 unite = 1 motif). Unity y pose le grain du metal, du bois, du circuit.
+        self.bm.normal_update()
+        uv = self.bm.loops.layers.uv.new("UV")
+        for f in self.bm.faces:
+            n = f.normal
+            axe = max(range(3), key=lambda i: abs(n[i]))
+            u, v = ((1, 2), (0, 2), (0, 1))[axe]
+            for boucle in f.loops:
+                boucle[uv].uv = (boucle.vert.co[u], boucle.vert.co[v])
         maillage = bpy.data.meshes.new(nom)
         self.bm.to_mesh(maillage)
         self.bm.free()
@@ -174,15 +184,27 @@ class Modele(Maillage):
         rotor = Maillage()
         zero = (0, 0, 0)
         rotor.cylindre(zero, rayon * 0.3, epaisseur * 0.8, axe, moyeu)
+        # Pale courbe : trois troncons de plus en plus larges, de plus en plus couches vers le bout.
         for k in range(pales):
-            m = (AXES[axe] @ Matrix.Rotation(2 * math.pi * k / pales, 4, "Z")
-                 @ Matrix.Translation((rayon * 0.58, 0, 0))
-                 @ Matrix.Rotation(math.radians(30), 4, "X")
-                 @ Matrix.Diagonal((rayon * 0.62, rayon * 0.36, 0.012, 1)))
-            rotor.boite(None, None, "Pale", matrice=m)
-        if lueur:
-            decalage = {"x": (-1, 0, 0), "y": (0, -1, 0), "z": (0, 0, -1)}[axe]
-            rotor.cylindre(tuple(d * epaisseur * 0.42 for d in decalage), rayon * 0.2, 0.02, axe, lueur)
+            for position, corde, balayage, pas in ((0.38, 0.26, 0, 38), (0.58, 0.36, 9, 30), (0.78, 0.42, 20, 23)):
+                m = (AXES[axe] @ Matrix.Rotation(2 * math.pi * k / pales + math.radians(balayage), 4, "Z")
+                     @ Matrix.Translation((rayon * position, 0, 0))
+                     @ Matrix.Rotation(math.radians(pas), 4, "X")
+                     @ Matrix.Diagonal((rayon * 0.24, rayon * corde, 0.012, 1)))
+                rotor.boite(None, None, "Pale", matrice=m)
+        decalage = {"x": (-1, 0, 0), "y": (0, -1, 0), "z": (0, 0, -1)}[axe]
+        rotor.cylindre(tuple(d * epaisseur * 0.42 for d in decalage), rayon * 0.2, 0.02, axe, lueur or "Etiquette")
+        # Bras qui tiennent le moteur, derriere les pales
+        i = "xyz".index(axe)
+        autres = [n for n in range(3) if n != i]
+        dos = list(centre)
+        dos[i] += epaisseur * 0.4
+        for sa, sb in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            bout = list(dos)
+            bout[autres[0]] += sa * rayon * 0.66
+            bout[autres[1]] += sb * rayon * 0.66
+            self.tube(tuple(dos), tuple(bout), 0.02, cadre, 6)
+        self.cylindre(tuple(dos), rayon * 0.26, 0.03, axe, cadre, 16)
         self.rotors.append((rotor, centre, axe))
 
     def ventilateur_carre(self, centre, rayon, axe, epaisseur, lueur=None):
@@ -260,6 +282,17 @@ def boitier(m, hauteur, plein=False):
     for x in (-1.9, 1.9):
         for z in (-0.75, 0.75):
             m.cylindre((x, 0.03, z), 0.2, 0.06, "y", "Noir")
+    # Dessus, cote facade : bouton de marche et prises
+    dessus = SOL + h + 0.045
+    m.cylindre((LARGEUR / 2 - 0.3, dessus, -0.82), 0.07, 0.02, "y", "Metal", 20)
+    m.anneau((LARGEUR / 2 - 0.3, dessus, -0.82), 0.095, 0.07, 0.012, "y", "LueurAccent", 20)
+    for k in range(2):
+        m.boite((LARGEUR / 2 - 0.6 - k * 0.22, dessus, -0.82), (0.14, 0.012, 0.06), "Noir", 0)
+    m.cylindre((LARGEUR / 2 - 1.05, dessus, -0.82), 0.035, 0.012, "y", "Noir", 12)
+    # Vis a main des panneaux, a l'arriere
+    for y in (SOL + 0.5, SOL + h - 0.5):
+        for z in (-0.9, 0.9):
+            m.cylindre((-LARGEUR / 2 - 0.07, y, z), 0.06, 0.06, "x", "Metal", 14)
 
 
 def alimentation(m):
@@ -269,6 +302,21 @@ def alimentation(m):
     m.cylindre((c[0], c[1] - 0.04, avant - 0.005), 0.34, 0.012, "z", "Noir")
     m.ventilateur((c[0], c[1] - 0.04, avant - 0.03), 0.33, "z", 0.04, pales=7)
     m.boite((c[0], c[1] + 0.33, avant - 0.008), (1.0, 0.07, 0.012), "LueurOr", 0)
+    # Grille en fil devant le ventilateur
+    for rayon in (0.33, 0.24, 0.15, 0.06):
+        m.anneau((c[0], c[1] - 0.04, avant - 0.06), rayon, rayon - 0.012, 0.012, "z", "Metal", 28)
+    for k in range(4):
+        a = math.pi * k / 4
+        dx, dy = 0.33 * math.cos(a), 0.33 * math.sin(a)
+        m.tube((c[0] - dx, c[1] - 0.04 - dy, avant - 0.06), (c[0] + dx, c[1] - 0.04 + dy, avant - 0.06), 0.008, "Metal", 6)
+    for sx in (-0.68, 0.68):
+        for sy in (-0.33, 0.33):
+            m.cylindre((c[0] + sx, c[1] + sy, avant - 0.008), 0.03, 0.016, "z", "Metal", 10)
+    # Etiquette des caracteristiques, sur le dessus
+    m.boite((c[0], c[1] + 0.402, c[2]), (0.95, 0.004, 0.85), "Etiquette", 0)
+    for k in range(5):
+        m.boite((c[0] - 0.1, c[1] + 0.405, c[2] - 0.3 + k * 0.13), (0.6 - (k % 2) * 0.15, 0.003, 0.03), "Noir", 0)
+    m.boite((c[0] + 0.33, c[1] + 0.405, c[2] + 0.28), (0.18, 0.003, 0.18), "Noir", 0)
     # Prises des cables modulaires
     for ligne in range(2):
         for colonne in range(4):
@@ -324,6 +372,32 @@ def carte_mere(m, atx):
     m.boite(sur_carte(0.5, -2.02, z - 0.102), (0.4, 0.03, 0.006), "LueurAccent", 0)
     m.cylindre(sur_carte(0.02, -2.2, z - 0.015), 0.1, 0.03, "z", "Metal", 20)
     m.boite(sur_carte(1.13, -2.1, z - 0.06), (0.12, 0.45, 0.12), "Noir", 0.008)
+    # Condensateurs de la partie audio (dores) et autour de l'etage d'alimentation
+    for i in range(3):
+        m.cylindre(sur_carte(-1.14 + i * 0.09, -2.32, z - 0.045), 0.032, 0.09, "z", "Or", 10)
+    for i in range(4):
+        m.cylindre(sur_carte(0.28 + i * 0.1, -0.2, z - 0.045), 0.034, 0.09, "z", "Noir", 10)
+        m.cylindre(sur_carte(0.28 + i * 0.1, -0.2, z - 0.092), 0.028, 0.004, "z", "Metal", 10)
+    # Puces et rangees de petits composants
+    for dx, dy, t in ((0.2, -0.62, 0.16), (0.98, -0.3, 0.13), (-0.62, -2.05, 0.18), (0.92, -1.72, 0.14), (0.2, -1.3, 0.11)):
+        m.boite(sur_carte(dx, dy, z - 0.012), (t, t, 0.024), "Noir", 0.004)
+    for i in range(7):
+        m.boite(sur_carte(0.24 + i * 0.055, -0.44, z - 0.007), (0.03, 0.05, 0.014), "Pale", 0)
+        m.boite(sur_carte(0.95, -1.35 - i * 0.045, z - 0.007), (0.05, 0.025, 0.014), "Pale", 0)
+    # Prises des ventilateurs
+    for dx, dy in ((0.3, -0.06), (0.52, -0.06), (1.12, -0.42)):
+        m.boite(sur_carte(dx, dy, z - 0.04), (0.09, 0.04, 0.08), "Pale", 0.004)
+    # Contacts dores au fond du port de la carte graphique
+    m.boite(sur_carte(-0.35, -1.85, z - 0.112), (1.0, 0.02, 0.004), "Or", 0)
+    # Serigraphie : cadre blanc autour du socket, reperes pres des fentes
+    for dx, dy, tx, ty in ((0, 0.43, 0.9, 0.008), (0, -0.43, 0.9, 0.008), (0.45, 0, 0.008, 0.86), (-0.45, 0, 0.008, 0.86)):
+        m.boite(sur_carte(sx + dx, sy + dy, z - 0.002), (tx, ty, 0.003), "Etiquette", 0)
+    m.boite(sur_carte(0.73, -1.75, z - 0.002), (0.42, 0.012, 0.003), "Etiquette", 0)
+    m.boite(sur_carte(0.6, -2.4, z - 0.002), (0.5, 0.05, 0.003), "Etiquette", 0)
+    # Vis de fixation de la carte
+    for dx in (-1.14, 0.0, 1.14):
+        for dy in (-0.08, -haut / 2, -haut + 0.08):
+            m.cylindre(sur_carte(dx, dy, z - 0.012), 0.05, 0.024, "z", "Metal", 12)
     if atx:
         # Ports d'extension libres sous la carte graphique : c'est la que se branche une carte reseau
         m.boite(sur_carte(-0.75, -2.3, z - 0.04), (0.3, 0.07, 0.08), "Sombre", 0.008)
@@ -421,7 +495,8 @@ def ssd(m):
     m.boite((x, y, z), (0.8, 0.22, 0.02), "Circuit", 0)
     m.boite((x - 0.03, y, z - 0.02), (0.7, 0.21, 0.02), "Sombre", 0.004)
     m.ailettes((x - 0.03, y, z - 0.045), (0.7, 0.2, 0.03), "y", 6, "Metal")
-    m.boite((x - 0.03, y, z - 0.062), (0.4, 0.04, 0.004), "LueurOr", 0)
+    m.boite((x - 0.03, y, z - 0.062), (0.4, 0.05, 0.004), "Etiquette", 0)
+    m.boite((x + 0.37, y, z - 0.012), (0.03, 0.2, 0.004), "Or", 0)
 
 
 def carte_graphique(m, longueur_mm):
@@ -440,6 +515,13 @@ def carte_graphique(m, longueur_mm):
     m.ailettes((cx, 2.08, avant - 0.005), (longueur * 0.82, 0.16, 0.03), "x", int(longueur * 11), "Metal")
     m.boite((cx - longueur * 0.1, 1.86, avant - 0.008), (longueur * 0.55, 0.07, 0.016), "Lueur", 0)
     m.boite((cx + longueur * 0.3, 2.2, avant - 0.015), (0.22, 0.1, 0.05), "Noir", 0.008)
+    m.boite((cx - longueur * 0.2, 2.18, cz + 0.655), (longueur * 0.5, 0.02, 0.02), "Or", 0)
+    for k in range(3):
+        m.cylindre((cx, 1.98 + k * 0.07, avant + 0.03), 0.02, longueur * 0.84, "x", "Or", 8)
+    for y in (2.245, 1.765):
+        m.boite((cx, y, avant - 0.004), (longueur * 0.97, 0.012, 0.012), "Metal", 0)
+    for z in (-0.5, 0.5):
+        m.cylindre((gauche - 0.045, 2.33, cz + z), 0.035, 0.012, "x", "Sombre", 10)
     # Ventilateurs sous la carte
     nombre = 3 if longueur > 2.8 else 2
     rayon = min(0.5, longueur / nombre / 2 - 0.05)
@@ -455,15 +537,22 @@ def disque_dur(m):
     for z in (-0.78, 0.78):
         m.boite((c[0], c[1], c[2] + z), (1.2, 0.36, 0.03), "Sombre", 0.006)
     m.boite(c, (1.02, 0.26, 1.47), "Metal", 0.02)
-    m.boite((c[0], c[1] + 0.132, c[2]), (0.7, 0.004, 0.9), "LueurOr", 0)
-    m.cylindre((c[0], c[1] + 0.133, c[2] - 0.2), 0.16, 0.006, "y", "Sombre", 20)
+    m.boite((c[0], c[1] + 0.132, c[2]), (0.7, 0.004, 0.9), "Etiquette", 0)
+    for k in range(4):
+        m.boite((c[0] - 0.05, c[1] + 0.135, c[2] + 0.1 + k * 0.09), (0.5 - (k % 2) * 0.12, 0.003, 0.025), "Noir", 0)
+    m.cylindre((c[0], c[1] + 0.134, c[2] - 0.22), 0.16, 0.006, "y", "Sombre", 20)
+    for sx in (-0.44, 0.44):
+        for sz in (-0.66, 0.66):
+            m.cylindre((c[0] + sx, c[1] + 0.131, c[2] + sz), 0.03, 0.006, "y", "Sombre", 8)
     m.boite((c[0] - 0.515, c[1] - 0.04, c[2] + 0.2), (0.01, 0.1, 0.5), "Noir", 0)
 
 
 def ssd_sata(m):
     c = (1.3, SOL + 0.04 + 0.05, 0.25)
     m.boite(c, (0.7, 0.07, 1.0), "Sombre", 0.012)
-    m.boite((c[0], c[1] + 0.037, c[2]), (0.45, 0.004, 0.6), "LueurOr", 0)
+    m.boite((c[0], c[1] + 0.037, c[2]), (0.45, 0.004, 0.6), "Etiquette", 0)
+    for k in range(3):
+        m.boite((c[0] - 0.04, c[1] + 0.04, c[2] - 0.12 + k * 0.1), (0.3 - k * 0.05, 0.003, 0.025), "Noir", 0)
     m.boite((c[0] - 0.355, c[1], c[2] + 0.1), (0.01, 0.04, 0.4), "Noir", 0)
 
 
@@ -501,6 +590,23 @@ def ecran(m, pouces):
     m.boite((x, y, z + 0.07), (largeur + 0.1, hauteur + 0.1, 0.1), "Sombre", 0.03)
     m.boite((x, y, z), (largeur, hauteur, 0.03), "Dalle", 0)
     m.boite((x, y - hauteur / 2 - 0.02, z - 0.01), (0.3, 0.02, 0.02), "LueurAccent", 0)
+
+
+def vitre(m, hauteur):
+    """Panneau lateral en verre trempe, pose devant l'ouverture du boitier."""
+    h, z = hauteur, -1.03
+    milieu = SOL + h / 2
+    m.boite((0, milieu, z), (LARGEUR - 0.06, h - 0.06, 0.03), "Verre", 0.008)
+    # Bordure noire serigraphiee derriere le verre
+    for y in (SOL + 0.1, SOL + h - 0.1):
+        m.boite((0, y, z + 0.018), (LARGEUR - 0.06, 0.14, 0.004), "Noir", 0)
+    for x in (-LARGEUR / 2 + 0.1, LARGEUR / 2 - 0.1):
+        m.boite((x, milieu, z + 0.018), (0.14, h - 0.34, 0.004), "Noir", 0)
+    # Quatre vis a main
+    for x in (-LARGEUR / 2 + 0.1, LARGEUR / 2 - 0.1):
+        for y in (SOL + 0.1, SOL + h - 0.1):
+            m.cylindre((x, y, z - 0.035), 0.055, 0.05, "z", "Metal", 16)
+            m.cylindre((x, y, z - 0.062), 0.03, 0.006, "z", "Sombre", 12)
 
 
 def decor(m):
@@ -592,6 +698,13 @@ def decor(m):
     m.cylindre((-7.3, 0.602, 1.4), 0.24, 0.01, "y", "Noir", 24)
     m.anneau((-6.98, 0.3, 1.4), 0.2, 0.14, 0.07, "z", "Clair", 20)
 
+    # Carton de piece pose au fond, sachet antistatique devant
+    m.boite((7.7, 0.45, 2.7), (1.7, 0.9, 1.3), "Carton", 0.02)
+    m.boite((7.7, 0.902, 2.7), (1.7, 0.004, 0.16), "Clair", 0)
+    m.boite((7.7, 0.5, 2.048), (0.5, 0.3, 0.004), "Etiquette", 0)
+    m.boite((2.7, 0.006, -2.95), (0.9, 0.012, 0.6), "Metal", 0.004)
+    m.boite((2.7, 0.013, -2.95), (0.3, 0.003, 0.2), "Etiquette", 0)
+
     # Clavier et souris devant l'ecran
     m.boite((-4.9, 0.06, 0.75), (2.9, 0.1, 0.95), "Sombre", 0.03)
     for rang in range(5):
@@ -630,6 +743,7 @@ for h in HAUTEURS_BOITIER:
         MODELES[f"refroid-aio{radiateur}-{cle}"] = (watercooling, (radiateur, h))
     for nombre in (2, 3):
         MODELES[f"ventilos-{nombre}-{cle}"] = (ventilateurs_haut, (nombre, h))
+    MODELES["vitre-" + cle] = (vitre, (h,))
 for longueur in (220, 240, 250, 270, 300, 305, 320, 330, 340):
     MODELES[f"gpu-{longueur}"] = (carte_graphique, (longueur,))
 for pouces in (24, 27, 32, 34):

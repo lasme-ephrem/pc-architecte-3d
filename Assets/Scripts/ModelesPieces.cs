@@ -82,21 +82,42 @@ namespace PCArchitecte
             return racine;
         }
 
+        // Vitre laterale du boitier : posee quand le montage est termine. On ne clique pas dessus.
+        public static GameObject ConstruireVitre(Piece boitier, Transform parent)
+        {
+            var modele = Resources.Load<GameObject>("Modeles/vitre-" + Mathf.RoundToInt(boitier.hauteur * 10f));
+            if (modele == null) return null;
+            var vitre = Object.Instantiate(modele, parent);
+            vitre.name = "Vitre laterale";
+            vitre.transform.localPosition = Vector3.zero;
+            foreach (var rendu in vitre.GetComponentsInChildren<MeshRenderer>())
+            {
+                var materiaux = rendu.sharedMaterials;
+                for (int i = 0; i < materiaux.Length; i++)
+                    materiaux[i] = Matiere(materiaux[i] != null ? materiaux[i].name : "", boitier);
+                rendu.sharedMaterials = materiaux;
+                rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return vitre;
+        }
+
         // Traduit le role d'un materiau du modele en couleur de la palette.
         static Material Matiere(string role, Piece p)
         {
             switch (role)
             {
-                case "Coque": return Formes.Mat(p.teinte, 0.55f, 0.6f);
-                case "Interieur": return Formes.Mat(Palette.Panneau, 0.3f, 0.2f);
-                case "Sombre": return Formes.Mat(Palette.Graphite, 0.45f, 0.35f);
-                case "Noir": return Formes.Mat(Palette.Ombre, 0.3f);
-                case "Pale": return Formes.Mat(Palette.Panneau, 0.5f, 0.1f);
-                case "Metal": return Formes.Mat(Palette.Aluminium, 0.6f, 0.85f);
-                case "Or": return Formes.Mat(Palette.Or, 0.7f, 0.9f);
-                case "Circuit": return Formes.Mat(Palette.CarteMere, 0.3f);
-                case "Teinte": return Formes.Mat(p.teinte, 0.75f, 0.9f);
-                case "Dalle": return Formes.Mat(Palette.Ombre, 0.7f);
+                case "Coque": return Formes.Mat(p.teinte, 0.5f, 0.55f, "grain_n", 6f, 0.35f);
+                case "Interieur": return Formes.Mat(Palette.Panneau, 0.3f, 0.2f, "grain_n", 6f, 0.3f);
+                case "Sombre": return Formes.Mat(Palette.Graphite, 0.45f, 0.3f, "grain_n", 8f, 0.4f);
+                case "Noir": return Formes.Mat(Palette.Ombre, 0.3f, 0f, "grain_n", 8f, 0.4f);
+                case "Pale": return Formes.Mat(Palette.Panneau, 0.55f, 0.1f);
+                case "Metal": return Formes.Mat(Palette.Aluminium, 0.62f, 0.95f, "metal_brosse_n", 2f, 0.5f);
+                case "Or": return Formes.Mat(Palette.Or, 0.78f, 1f);
+                case "Circuit": return Formes.Mat(Color.Lerp(Palette.CarteMere, Color.white, 0.12f), 0.5f, 0.1f, "circuit_n", 1.2f, 0.8f, "circuit_a");
+                case "Teinte": return Formes.Mat(p.teinte, 0.72f, 0.95f, "metal_brosse_n", 3f, 0.35f);
+                case "Dalle": return Formes.Mat(Palette.Ombre, 0.88f);
+                case "Etiquette": return Formes.Mat(Palette.Papier, 0.25f);
+                case "Verre": return Formes.Verre();
                 case "Lueur": return Formes.Lumineux(p.teinte, 2.2f);
                 case "LueurAccent": return Formes.Lumineux(Formes.CouleurEclairage, 2f);
                 case "LueurOr": return Formes.Lumineux(Palette.Or, 1.2f);

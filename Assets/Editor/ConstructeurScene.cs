@@ -37,6 +37,66 @@ namespace PCArchitecte.Outils
             AssetDatabase.SaveAssets();
         }
 
+        // Matiere a relief : sert de base a toutes les surfaces qui ont un grain.
+        // Rangee dans Resources avec un relief deja pose, pour que cette variante du shader soit gardee dans l'executable.
+        public static void MatiereRelief()
+        {
+            var m = Actif("Assets/Resources/BaseRelief.mat", () => new Material(Shader.Find("Universal Render Pipeline/Lit")));
+            m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/grain_n.png"));
+            m.EnableKeyword("_NORMALMAP");
+            EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+        }
+
+        // Verre fume : transparent, mais ses reflets restent francs.
+        public static void MatiereVerre()
+        {
+            var m = Actif("Assets/Resources/Verre.mat", () => new Material(Shader.Find("Universal Render Pipeline/Lit")));
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_BlendModePreserveSpecular", 1f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Smoothness", 0.96f);
+            m.SetFloat("_Metallic", 0f);
+            m.SetColor("_BaseColor", new Color(0.05f, 0.07f, 0.09f, 0.16f));
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            m.SetShaderPassEnabled("DepthOnly", false);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+        }
+
+        // Flou d'arriere-plan (regle en jeu par Ambiance) et ombres de contact plus marquees dans les recoins.
+        public static void ReglerRendu()
+        {
+            var profil = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/AtelierProfil.asset");
+            var flou = Reglage<DepthOfField>(profil);
+            flou.mode.Override(DepthOfFieldMode.Gaussian);
+            flou.gaussianStart.Override(16f);
+            flou.gaussianEnd.Override(24f);
+            flou.gaussianMaxRadius.Override(1f);
+            flou.highQualitySampling.Override(true);
+            EditorUtility.SetDirty(profil);
+
+            var rendu = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>("Assets/Settings/PC_Renderer.asset");
+            foreach (var effet in rendu.rendererFeatures)
+            {
+                if (effet == null || effet.name != "ScreenSpaceAmbientOcclusion") continue;
+                var so = new SerializedObject(effet);
+                so.FindProperty("m_Settings.Intensity").floatValue = 1.3f;
+                so.FindProperty("m_Settings.Radius").floatValue = 0.45f;
+                so.FindProperty("m_Settings.DirectLightingStrength").floatValue = 0.35f;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(effet);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("PC Architecte/Reconstruire la scene")]
         public static void Construire()
         {
@@ -54,6 +114,9 @@ namespace PCArchitecte.Outils
             lumineuse.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(lumineuse);
             MatiereSilhouette();
+            GenerateurTextures.Fabriquer();
+            MatiereRelief();
+            MatiereVerre();
 
             // ---- Camera
             var camGo = new GameObject("Camera", typeof(Camera), typeof(AudioListener), typeof(CameraOrbite));
@@ -121,6 +184,7 @@ namespace PCArchitecte.Outils
             // ---- Qualite : niveau le plus eleve (cible PC de bureau)
             QualitySettings.SetQualityLevel(QualitySettings.names.Length - 1, true);
 
+            ReglerRendu();
             EditorSceneManager.SaveScene(scene, CheminScene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(CheminScene, true) };
             AssetDatabase.SaveAssets();

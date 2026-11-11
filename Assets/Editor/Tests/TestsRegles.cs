@@ -76,6 +76,13 @@ namespace PCArchitecte.Tests
             }
             Assert.IsEmpty(manquants.Distinct().ToList());
             Assert.NotNull(Resources.Load<GameObject>("Modeles/decor"));
+            // Chaque boitier a sa vitre laterale, et les matieres speciales sont la.
+            foreach (var boitier in Catalogue.Pour(Emplacement.Boitier))
+                Assert.NotNull(Resources.Load<GameObject>("Modeles/vitre-" + Mathf.RoundToInt(boitier.hauteur * 10f)), boitier.id);
+            foreach (var matiere in new[] { "BaseRelief", "Verre", "Silhouette" })
+                Assert.NotNull(Resources.Load<Material>(matiere), matiere);
+            foreach (var texture in new[] { "grain_n", "metal_brosse_n", "mur_n", "tresse_n", "circuit_n", "circuit_a", "bois_n", "bois_a" })
+                Assert.NotNull(Resources.Load<Texture2D>("Textures/" + texture), texture);
         }
 
         // ------------------------------------------------------------ montage

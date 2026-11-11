@@ -32,7 +32,8 @@ namespace PCArchitecte
         public static readonly Piece EcranPrete = new Piece { id = "ecran-atelier", nom = "Vieil écran de l'atelier", emplacement = Emplacement.Ecran,
             pouces = 24, definition = "1080p", hertz = 60, teinte = Palette.Graphite };
 
-        Transform racinePieces, racineReperes, racineFinitions, racineFantome;
+        Transform racinePieces, racineReperes, racineFinitions, racineFantome, racineVitre;
+        bool vitrePosee;
         Sons sons;
         Camera cam;
         CameraOrbite orbite;
@@ -50,6 +51,8 @@ namespace PCArchitecte
             racineFinitions = Formes.Groupe(transform, "Finitions", Vector3.zero).transform;
             racineReperes = Formes.Groupe(transform, "Reperes", Vector3.zero).transform;
             racineFantome = Formes.Groupe(transform, "Piece glissee", Vector3.zero).transform;
+            racineVitre = Formes.Groupe(transform, "Vitre", Vector3.zero).transform;
+            gameObject.AddComponent<Ambiance>();
             sons = GetComponent<Sons>();
             Comprendre = gameObject.AddComponent<Comprendre>();
             Comprendre.Change += ReconstruireReperes;
@@ -65,11 +68,36 @@ namespace PCArchitecte
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
             // Le montage en cours est garde a chaque changement.
             // (sauf pendant un defi, dont le montage ne doit pas ecraser celui du joueur)
-            Config.Changee += _ => { if (DefiCourant == null) Sauvegardes.EnregistrerEnCours(Config); };
-            Config.Changee += _ => Succes.VerifierMontage(this);
+            Config.Changee += _ => { if (DefiCourant == null && !controle) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.Changee += _ => { if (!controle) Succes.VerifierMontage(this); };
             Config.Changee += SurChangement;
             Reconstruire(null);
             Debug.Log("PC Architecte " + Application.version + " : atelier pret.");
+            // Controle de l'executable : « PC Architecte.exe -capture image.png » monte un PC de demonstration,
+            // ecrit une image de l'ecran et quitte, sans toucher aux sauvegardes.
+            string[] arguments = System.Environment.GetCommandLineArgs();
+            int rang = System.Array.IndexOf(arguments, "-capture");
+            if (rang >= 0 && rang + 1 < arguments.Length) StartCoroutine(CaptureDeControle(arguments[rang + 1]));
+        }
+
+        bool controle;
+
+        System.Collections.IEnumerator CaptureDeControle(string chemin)
+        {
+            controle = true;
+            yield return null;
+            AllerA(EtatJeu.Atelier);
+            Config.Vider();
+            foreach (var id in "boitier-moyen alim-850 cm-x870e cpu-9800x3d ram-32 ssd-2 gpu-5080".Split(' '))
+                Config.Installer(Catalogue.Trouver(id));
+            Config.FaireToutes();
+            Config.Installer(Catalogue.Trouver("refroid-double"));
+            Config.FaireToutes();
+            yield return new WaitForSecondsRealtime(4f);
+            ScreenCapture.CaptureScreenshot(chemin);
+            yield return new WaitForSecondsRealtime(1.5f);
+            Debug.Log("Capture de controle ecrite : " + chemin);
+            Application.Quit();
         }
 
         public void AllerA(EtatJeu etat)
@@ -227,6 +255,14 @@ namespace PCArchitecte
             }
             if (sons) sons.Jouer(Sons.Type.Pose);
             Dire(Finitions.Role(f), Niveau.Ok);
+            // Le geste qui vient d'etre fait est joue : c'est le dernier groupe construit a ce nom.
+            string nom = Finitions.Nom(f);
+            for (int i = racineFinitions.childCount - 1; i >= 0; i--)
+                if (racineFinitions.GetChild(i).name == nom)
+                {
+                    racineFinitions.GetChild(i).gameObject.AddComponent<AnimationGeste>().finition = f;
+                    break;
+                }
         }
 
         void SurChangement(Emplacement? pose) => Reconstruire(pose);
@@ -248,7 +284,30 @@ namespace PCArchitecte
             foreach (Transform enfant in racineFinitions) Destroy(enfant.gameObject);
             foreach (var f in Finitions.Toutes)
                 if (Config.Faite(f) && Config.Concerne(f)) ModelesFinitions.Construire(f, Config, racineFinitions);
+            ReconstruireVitre(pose);
+            Ambiance.Rafraichir();
             ReconstruireReperes();
+        }
+
+        // La vitre laterale se referme sur le boitier quand le PC est complet, fixe et branche.
+        // Elle s'ecarte un instant quand on ajoute encore une piece.
+        void ReconstruireVitre(Emplacement? pose)
+        {
+            foreach (Transform enfant in racineVitre) Destroy(enfant.gameObject);
+            var boitier = Config.Obtenir(Emplacement.Boitier);
+            bool prete = boitier != null && Diagnostic.Analyser(Config).Pret;
+            if (prete)
+            {
+                var vitre = ModelesPieces.ConstruireVitre(boitier, racineVitre);
+                if (vitre != null && (!vitrePosee || pose != null))
+                {
+                    var arrivee = vitre.AddComponent<ArriveePiece>();
+                    arrivee.decalage = new Vector3(0f, 0.15f, -1.8f);
+                    arrivee.duree = 0.6f;
+                    arrivee.retard = pose != null ? 0.55f : 0.25f;
+                }
+            }
+            vitrePosee = prete;
         }
 
         // Un emplacement est libre quand il est vide et que ce qu'il lui faut est deja monte.
@@ -263,6 +322,8 @@ namespace PCArchitecte
         void ReconstruireReperes()
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
+            // En mode Comprendre, la vitre s'efface pour laisser voir les flux.
+            racineVitre.gameObject.SetActive(Comprendre == null || !Comprendre.Actif);
             if (Comprendre != null && Comprendre.Actif) return;
             if (Etat != EtatJeu.Atelier && Etat != EtatJeu.Pause) return;   // pas de reperes derriere les menus
             // L'ecran prete occupe deja la place de l'ecran : pas de silhouette par-dessus.

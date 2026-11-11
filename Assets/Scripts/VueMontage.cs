@@ -173,6 +173,7 @@ namespace PCArchitecte
             ligne.style.justifyContent = Justify.FlexStart;
             ligne.style.marginLeft = 46;
             ligne.style.marginBottom = 3;
+            ligne.style.flexShrink = 0;   // une liste trop longue defile, ses lignes ne s'ecrasent pas
             ligne.style.paddingLeft = ligne.style.paddingRight = 8;
             ligne.style.paddingTop = ligne.style.paddingBottom = 4;
             Ui.Arrondir(ligne, 6);
@@ -208,6 +209,9 @@ namespace PCArchitecte
             string suffixe = faite ? "" : manquee ? Tr.T(" : oubliée") : Tr.T(" : à faire");
             var texte = Ui.Paragraphe(Finitions.Nom(f) + suffixe, 13, faite ? Palette.TexteDoux : manquee ? Palette.Erreur : Palette.Texte, !faite);
             texte.pickingMode = PickingMode.Ignore;
+            // La largeur est fixee avant la mesure : un texte sur deux lignes agrandit bien sa ligne.
+            texte.style.flexGrow = 1;
+            texte.style.flexBasis = 0;
             ligne.Add(texte);
             return ligne;
         }

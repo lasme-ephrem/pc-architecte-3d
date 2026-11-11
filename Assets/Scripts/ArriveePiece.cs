@@ -7,6 +7,7 @@ namespace PCArchitecte
     {
         public float duree = 0.45f;
         public Vector3 decalage = new Vector3(0, 0.3f, -2.6f);
+        public float retard;
         float temps;
 
         void Start() => Appliquer(0);
@@ -14,7 +15,7 @@ namespace PCArchitecte
         void Update()
         {
             temps += Time.deltaTime;
-            float t = Mathf.Clamp01(temps / duree);
+            float t = Mathf.Clamp01((temps - retard) / duree);
             Appliquer(t);
             if (t >= 1f) Destroy(this);
         }
