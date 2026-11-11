@@ -94,6 +94,15 @@ namespace PCArchitecte
                     RetirerEnCascade(autre);
         }
 
+        // Copie independante (pour essayer un changement sans toucher au montage).
+        public Configuration Cloner()
+        {
+            var copie = new Configuration { Objectif = Objectif, Budget = Budget };
+            foreach (var paire in pieces) copie.pieces[paire.Key] = paire.Value;
+            foreach (var f in finitions) copie.finitions.Add(f);
+            return copie;
+        }
+
         public void Vider()
         {
             pieces.Clear();

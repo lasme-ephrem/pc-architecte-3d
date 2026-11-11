@@ -127,6 +127,14 @@ namespace PCArchitecte
             if (c.Objectif == Objectif.Gamer) NoterJeu(r, cpu, gpu, ram, ssd);
             else NoterIA(r, cpu, gpu, ram, ssd);
 
+            // ---- Chaleur estimee
+            if (cpu != null && refroid != null && c.Faite(Finition.PateThermique))
+            {
+                var mesures = Mesures.Calculer(c);
+                if (mesures.temperatureProcesseur >= 95f && refroid.dissipationW >= cpu.watts)
+                    Ajouter(r, Niveau.Attention, Tr.T("Le processeur atteint {0} °C : le boîtier manque d'air, il ralentira pour se protéger.", Mathf.RoundToInt(mesures.temperatureProcesseur)));
+            }
+
             if (c.Budget > 0 && r.prixTotal > c.Budget)
                 Ajouter(r, Niveau.Attention, Tr.T("Budget dépassé de {0} : {1} pour {2} prévus.", Tr.Prix(r.prixTotal - c.Budget), Tr.Prix(r.prixTotal), Tr.Prix(c.Budget)));
 
@@ -139,6 +147,17 @@ namespace PCArchitecte
 
             if (r.erreurs > 0) r.score = Mathf.Min(r.score, 20);
             return r;
+        }
+
+        // Note de 0 a 100 pour l'objectif choisi, sans regarder si le PC demarre.
+        public static int Note(Configuration c)
+        {
+            var r = new Rapport();
+            if (c.Objectif == Objectif.Gamer)
+                NoterJeu(r, c.Obtenir(Emplacement.Processeur), c.Obtenir(Emplacement.CarteGraphique), c.Obtenir(Emplacement.Memoire), c.Obtenir(Emplacement.Stockage));
+            else
+                NoterIA(r, c.Obtenir(Emplacement.Processeur), c.Obtenir(Emplacement.CarteGraphique), c.Obtenir(Emplacement.Memoire), c.Obtenir(Emplacement.Stockage));
+            return r.score;
         }
 
         // Gestes de montage oublies.

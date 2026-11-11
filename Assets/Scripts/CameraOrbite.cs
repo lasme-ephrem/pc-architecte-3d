@@ -6,8 +6,8 @@ namespace PCArchitecte
     // Camera qui tourne autour du PC : glisser pour tourner, molette pour zoomer.
     public class CameraOrbite : MonoBehaviour
     {
-        public Vector3 cible = new Vector3(0.2f, 1.8f, 0);
-        public float distance = 12f;
+        public Vector3 cible = new Vector3(-0.5f, 1.9f, 0);
+        public float distance = 13f;
         public float distanceMin = 4f;
         public float distanceMax = 15f;
         public float lacet = 18f;     // degres, 0 = face a l'ouverture du boitier
@@ -34,7 +34,7 @@ namespace PCArchitecte
         {
             lacetVise = 18f;
             tangageVise = 12f;
-            distanceVisee = 12f;
+            distanceVisee = 13f;
         }
 
         void Update()
