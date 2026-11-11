@@ -158,7 +158,8 @@ namespace PCArchitecte
                     {
                         case TypeRefroidissement.DoubleTour: return "refroid-double";
                         case TypeRefroidissement.BasProfil: return "refroid-bas";
-                        case TypeRefroidissement.Watercooling: return "refroid-aio" + radiateurMm + "-" + h;
+                        // Le modele a ecran n'existe qu'en 360 mm.
+                        case TypeRefroidissement.Watercooling: return "refroid-aio" + radiateurMm + (ecranPompe && radiateurMm == 360 ? "e" : "") + "-" + h;
                     }
                     return "refroid-tour";
                 case Emplacement.Memoire: return barrettes >= 4 ? "ram-4" : "ram-2";

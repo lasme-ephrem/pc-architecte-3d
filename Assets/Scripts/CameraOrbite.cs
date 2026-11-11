@@ -20,6 +20,15 @@ namespace PCArchitecte
 
         float lacetVise, tangageVise, distanceVisee;
         bool glisse;
+        // Regard porte un instant sur un geste : la camera s'en approche, puis revient d'elle-meme.
+        Vector3 pointRegarde;
+        float finRegard, partRegard;
+
+        public void Regarder(Vector3 point, float duree)
+        {
+            pointRegarde = point;
+            finRegard = Time.unscaledTime + duree;
+        }
 
         void Awake()
         {
@@ -114,6 +123,9 @@ namespace PCArchitecte
                 if (Mathf.Abs(zoom) > 0.05f) distanceVisee = Mathf.Clamp(distanceVisee - zoom * 6f * dt, distanceMin, distanceMax);
             }
 
+            // Si le joueur prend la camera en main, le regard automatique lui rend aussitot la main.
+            if (glisse) finRegard = 0f;
+            partRegard = Mathf.Lerp(partRegard, !orbiteAuto && Time.unscaledTime < finRegard ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
             float k = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);
             lacet = Mathf.Lerp(lacet, lacetVise, k);
             tangage = Mathf.Lerp(tangage, tangageVise, k);
@@ -125,8 +137,9 @@ namespace PCArchitecte
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
             // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
-            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 0.55f : cible;
-            transform.position = visee - rotation * Vector3.forward * distance;
+            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 0.55f : Vector3.Lerp(cible, pointRegarde, partRegard * 0.75f);
+            float recul = distance * (1f - 0.42f * partRegard);
+            transform.position = visee - rotation * Vector3.forward * recul;
             transform.rotation = rotation;
         }
     }

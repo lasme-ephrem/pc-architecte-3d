@@ -364,6 +364,18 @@ namespace PCArchitecte
             }
             if (sons) sons.Jouer(Sons.Type.Pose);
             Dire(Finitions.Role(f), Niveau.Ok);
+            // Ranger les cables : chacun se redeploie sur son nouveau trajet, derriere le plateau.
+            if (f == Finition.RangerCables)
+            {
+                foreach (var cable in Finitions.Cables)
+                {
+                    string nomCable = Finitions.Nom(cable);
+                    foreach (Transform enfant in racineFinitions)
+                        if (enfant.name == nomCable && enfant.GetComponent<AnimationGeste>() == null)
+                            enfant.gameObject.AddComponent<AnimationGeste>().finition = Finition.RangerCables;
+                }
+                return;
+            }
             // Le geste qui vient d'etre fait est joue : c'est le dernier groupe construit a ce nom.
             string nom = Finitions.Nom(f);
             for (int i = racineFinitions.childCount - 1; i >= 0; i--)
@@ -391,7 +403,7 @@ namespace PCArchitecte
                     var support = Formes.Groupe(racinePieces, "Seconde carte graphique", new Vector3(0f, -ModelesPieces.EcartSecondeCarte, 0f));
                     go.transform.SetParent(support.transform, false);
                 }
-                if (pose == e) go.AddComponent<ArriveePiece>();
+                if (pose == e) go.AddComponent<ArriveePiece>().Pour(e);
             }
             // Sans ecran choisi, l'atelier prete son vieil ecran : on peut cliquer dessus pour en choisir un.
             if (Config.Obtenir(Emplacement.Ecran) == null)
@@ -399,6 +411,15 @@ namespace PCArchitecte
             foreach (Transform enfant in racineFinitions) Destroy(enfant.gameObject);
             foreach (var f in Finitions.Toutes)
                 if (Config.Faite(f) && Config.Concerne(f)) ModelesFinitions.Construire(f, Config, racineFinitions);
+            // Le refroidisseur qui vient d'etre pose ecrase la noisette de pate.
+            if (pose == Emplacement.Refroidissement && Config.Faite(Finition.PateThermique))
+                foreach (var t in racineFinitions.GetComponentsInChildren<Transform>())
+                    if (t.name == "Pate thermique")
+                    {
+                        var etalement = t.gameObject.AddComponent<EtalementPate>();
+                        etalement.depart = ModelesFinitions.PateNoisette;
+                        etalement.arrivee = ModelesFinitions.PateEtalee;
+                    }
             ReconstruireVitre(pose);
             Ambiance.Rafraichir();
             ReconstruireReperes();

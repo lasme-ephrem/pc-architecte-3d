@@ -43,7 +43,8 @@ namespace PCArchitecte
                 case Emplacement.Alimentation: return new Vector3(-1.45f, 0.6f, -0.2f);
                 case Emplacement.CarteMere: return new Vector3(CentreCarteX, 2.8f, 0.5f);
                 case Emplacement.Processeur: return PositionSocket + new Vector3(0, 0, -0.35f);
-                case Emplacement.Refroidissement: return PositionSocket + new Vector3(0, 0, -0.7f);
+                // Au-dessus du socket : l'etiquette ne cache ni le processeur ni la pate qu'on vient d'y deposer.
+                case Emplacement.Refroidissement: return PositionSocket + new Vector3(0, 0.62f, -0.5f);
                 case Emplacement.Memoire: return SurCarte(0.73f, -0.95f, 0.45f);
                 case Emplacement.Stockage: return SurCarte(-0.25f, -1.55f, 0.6f);
                 case Emplacement.CarteGraphique: return new Vector3(-0.6f, 2.0f, -0.1f);
@@ -118,6 +119,7 @@ namespace PCArchitecte
                 case "Interieur": return Formes.Mat(Palette.Panneau, 0.3f, 0.2f, "grain_n", 6f, 0.3f);
                 case "Sombre": return Formes.Mat(Palette.Graphite, 0.45f, 0.3f, "grain_n", 8f, 0.4f);
                 case "Noir": return Formes.Mat(Palette.Ombre, 0.3f, 0f, "grain_n", 8f, 0.4f);
+                case "Tresse": return Formes.Mat(Palette.Ombre, 0.32f, 0f, "tresse_n", 3f, 1.1f);
                 case "Pale": return Formes.Mat(Palette.Panneau, 0.55f, 0.1f);
                 case "Metal": return Formes.Mat(Palette.Aluminium, 0.62f, 0.95f, "metal_brosse_n", 2f, 0.5f);
                 case "Or": return Formes.Mat(Palette.Or, 0.78f, 1f);

@@ -118,6 +118,44 @@ class Maillage:
             if i > 0:
                 self.sphere(points[i], rayon, materiau)
 
+    def tuyau_souple(self, points, rayon, materiau, cotes=14, par_troncon=12):
+        """Tuyau ou cable souple : une courbe lisse qui passe par les points, de section ronde.
+        (La version « tuyau » ci-dessus fait des segments droits : elle ne sert plus qu'aux pieces rigides.)"""
+        pts = [vb(p) for p in points]
+        centres = []
+        n = len(pts)
+        for i in range(n - 1):
+            p0, p1, p2, p3 = pts[max(i - 1, 0)], pts[i], pts[i + 1], pts[min(i + 2, n - 1)]
+            for k in range(par_troncon):
+                t = k / par_troncon
+                t2, t3 = t * t, t * t * t
+                # Courbe de Catmull-Rom : elle passe par chaque point sans faire d'angle.
+                centres.append(0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                                      + (3 * p1 - p0 - 3 * p2 + p3) * t3))
+        centres.append(pts[-1])
+        anneaux = []
+        normale = None
+        for i, c in enumerate(centres):
+            tangente = (centres[min(i + 1, len(centres) - 1)] - centres[max(i - 1, 0)]).normalized()
+            if normale is None:
+                normale = Vector((0, 0, 1))
+                if abs(normale.dot(tangente)) > 0.9:
+                    normale = Vector((1, 0, 0))
+            # Le repere est transporte le long de la courbe : le tuyau ne se vrille pas.
+            normale = (normale - tangente * normale.dot(tangente)).normalized()
+            binormale = tangente.cross(normale)
+            anneaux.append([self.bm.verts.new(c + (math.cos(a) * normale + math.sin(a) * binormale) * rayon)
+                            for a in (2 * math.pi * j / cotes for j in range(cotes))])
+        for i in range(len(anneaux) - 1):
+            p, q = anneaux[i], anneaux[i + 1]
+            for j in range(cotes):
+                k = (j + 1) % cotes
+                f = self.bm.faces.new((p[j], p[k], q[k], q[j]))
+                f.smooth = True
+        self.bm.faces.new(list(reversed(anneaux[0])))
+        self.bm.faces.new(anneaux[-1])
+        self._marquer(materiau)
+
     def anneau(self, centre, r_ext, r_int, epaisseur, axe, materiau, segments=36):
         m = Matrix.Translation(vb(centre)) @ AXES[axe]
         h = epaisseur / 2
@@ -207,19 +245,45 @@ class Modele(Maillage):
         self.cylindre(tuple(dos), rayon * 0.26, 0.03, axe, cadre, 16)
         self.rotors.append((rotor, centre, axe))
 
+    def cadre_ventilateur(self, centre, rayon, axe, epaisseur, materiau="Sombre", segments=56):
+        """Cadre d'un ventilateur de boitier : un carre aux coins arrondis, perce d'un conduit rond."""
+        m = Matrix.Translation(vb(centre)) @ AXES[axe]
+        h = epaisseur / 2
+        demi, r_int, p = rayon * 1.04, rayon * 0.94, 7.0
+        ext_h, ext_b, int_h, int_b = [], [], [], []
+        for i in range(segments):
+            a = 2 * math.pi * i / segments
+            c, s = math.cos(a), math.sin(a)
+            # Superellipse : un carre dont les coins sont arrondis.
+            k = demi / ((abs(c) ** p + abs(s) ** p) ** (1 / p))
+            ext_h.append(self.bm.verts.new(m @ Vector((k * c, k * s, h))))
+            ext_b.append(self.bm.verts.new(m @ Vector((k * c, k * s, -h))))
+            int_h.append(self.bm.verts.new(m @ Vector((r_int * c, r_int * s, h))))
+            int_b.append(self.bm.verts.new(m @ Vector((r_int * c, r_int * s, -h))))
+        for i in range(segments):
+            n = (i + 1) % segments
+            self.bm.faces.new((ext_h[i], ext_h[n], int_h[n], int_h[i]))
+            self.bm.faces.new((ext_b[n], ext_b[i], int_b[i], int_b[n]))
+            f = self.bm.faces.new((ext_h[n], ext_h[i], ext_b[i], ext_b[n]))
+            f.smooth = True
+            f = self.bm.faces.new((int_h[i], int_h[n], int_b[n], int_b[i]))
+            f.smooth = True
+        self._marquer(materiau)
+
     def ventilateur_carre(self, centre, rayon, axe, epaisseur, lueur=None):
-        """Ventilateur dans son cadre a quatre montants."""
+        """Ventilateur dans son cadre carre aux coins arrondis, avec ses quatre trous de vis."""
         self.ventilateur(centre, rayon, axe, epaisseur, lueur=lueur)
+        self.cadre_ventilateur(centre, rayon, axe, epaisseur)
         i = "xyz".index(axe)
         autres = [k for k in range(3) if k != i]
         for sa in (-1, 1):
             for sb in (-1, 1):
-                c = list(centre)
-                c[autres[0]] += sa * rayon * 0.93
-                c[autres[1]] += sb * rayon * 0.93
-                t = [rayon * 0.2] * 3
-                t[i] = epaisseur
-                self.boite(tuple(c), tuple(t), "Sombre", 0.01)
+                for face in (-1, 1):
+                    c = list(centre)
+                    c[autres[0]] += sa * rayon * 0.88
+                    c[autres[1]] += sb * rayon * 0.88
+                    c[i] += face * epaisseur * 0.5
+                    self.cylindre(tuple(c), rayon * 0.055, 0.008, axe, "Noir", 10)
 
     def exporter(self, dossier):
         racine = self.objet(self.nom)
@@ -277,8 +341,8 @@ def boitier(m, hauteur, plein=False):
         m.boite((0.68, y, 0.955), (0.2, 0.7, 0.02), "Noir", 0.008)
     # Ventilateurs : l'air frais entre par l'avant, l'air chaud sort par l'arriere
     for i in range(3 if h > 4.5 else 2):
-        m.ventilateur((LARGEUR / 2 - 0.18, SOL + 0.9 + i * 1.3, 0), 0.58, "x", 0.25, lueur="LueurAccent")
-    m.ventilateur((-LARGEUR / 2 + 0.18, HAUT_CARTE - 0.75, -0.15), 0.55, "x", 0.25)
+        m.ventilateur_carre((LARGEUR / 2 - 0.18, SOL + 0.9 + i * 1.3, 0), 0.58, "x", 0.25, lueur="LueurAccent")
+    m.ventilateur_carre((-LARGEUR / 2 + 0.18, HAUT_CARTE - 0.75, -0.15), 0.55, "x", 0.25)
     for x in (-1.9, 1.9):
         for z in (-0.75, 0.75):
             m.cylindre((x, 0.03, z), 0.2, 0.06, "y", "Noir")
@@ -446,13 +510,48 @@ def ventirad(m, sorte):
         m.ventilateur_carre((x + 0.28, y, zc), 0.58, "x", 0.26)
 
 
-def watercooling(m, radiateur_mm, hauteur_boitier):
+# Segments allumes de chaque chiffre d'un afficheur (a en haut, puis dans le sens des aiguilles, g au milieu).
+SEGMENTS = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd",
+            "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abfgcd"}
+
+
+def chiffre(m, c, cx, cy, z, largeur, hauteur, trait, materiau):
+    """Un chiffre d'afficheur a sept segments, pose a plat face a la camera."""
+    for s in SEGMENTS[c]:
+        if s in "agd":
+            dy = {"a": hauteur / 2, "g": 0, "d": -hauteur / 2}[s]
+            m.boite((cx, cy + dy, z), (largeur, trait, 0.004), materiau, 0)
+        else:
+            dx = largeur / 2 if s in "bc" else -largeur / 2
+            dy = hauteur / 4 if s in "bf" else -hauteur / 4
+            m.boite((cx + dx, cy + dy, z), (trait, hauteur / 2, 0.004), materiau, 0)
+
+
+def watercooling(m, radiateur_mm, hauteur_boitier, ecran=False):
     x, y = SOCKET
-    pompe = (x, y, FACE_CARTE - 0.32)
+    zp = FACE_CARTE - 0.34   # centre du bloc de pompe
+    # Plaque froide en cuivre, tenue par un etrier en croix a quatre vis
     m.boite((x, y, FACE_CARTE - 0.12), (0.5, 0.5, 0.06), "Or", 0.01)
-    m.cylindre(pompe, 0.31, 0.36, "z", "Sombre")
-    m.anneau((x, y, pompe[2] - 0.185), 0.26, 0.19, 0.02, "z", "LueurAccent")
-    m.cylindre((x, y, pompe[2] - 0.185), 0.19, 0.012, "z", "Noir")
+    m.boite((x, y, FACE_CARTE - 0.165), (0.78, 0.11, 0.03), "Metal", 0.01)
+    m.boite((x, y, FACE_CARTE - 0.165), (0.11, 0.78, 0.03), "Metal", 0.01)
+    for dx, dy in ((0.34, 0), (-0.34, 0), (0, 0.34), (0, -0.34)):
+        m.cylindre((x + dx, y + dy, FACE_CARTE - 0.19), 0.04, 0.05, "z", "Metal", 12)
+    # Bloc de pompe : un cylindre epais, coiffe d'un capot
+    m.cylindre((x, y, zp), 0.33, 0.3, "z", "Sombre", 44)
+    m.cylindre((x, y, zp - 0.16), 0.3, 0.03, "z", "Noir", 44)
+    face = zp - 0.178
+    if ecran:
+        # Petit ecran rond : la temperature du liquide en chiffres lumineux, cerclee d'un anneau
+        m.cylindre((x, y, face), 0.27, 0.008, "z", "Noir", 44)
+        m.anneau((x, y, face - 0.004), 0.265, 0.245, 0.006, "z", "LueurAccent", 44)
+        chiffre(m, "3", x - 0.085, y + 0.01, face - 0.007, 0.085, 0.18, 0.022, "LueurAccent")
+        chiffre(m, "6", x + 0.045, y + 0.01, face - 0.007, 0.085, 0.18, 0.022, "LueurAccent")
+        m.anneau((x + 0.15, y + 0.075, face - 0.007), 0.026, 0.014, 0.004, "z", "LueurAccent", 14)
+        for k in range(5):
+            m.boite((x - 0.1 + k * 0.05, y - 0.15, face - 0.007), (0.03, 0.02 + 0.012 * k, 0.004), "LueurAccent", 0)
+    else:
+        m.anneau((x, y, face - 0.004), 0.26, 0.19, 0.016, "z", "LueurAccent", 44)
+        m.cylindre((x, y, face), 0.19, 0.01, "z", "Noir", 32)
     # Radiateur sous le dessus du boitier ; ventilateurs de 120 mm (140 mm pour le 420)
     nombre = 2 if radiateur_mm == 240 else 3
     pas = 1.4 if radiateur_mm == 420 else 1.14
@@ -461,23 +560,33 @@ def watercooling(m, radiateur_mm, hauteur_boitier):
     largeur = 1.4 if radiateur_mm == 420 else 1.16
     ry = SOL + hauteur_boitier - 0.22
     rx = -2.05 + (radiateur_mm / 100.0 + 0.1) / 2 if radiateur_mm == 420 else 0.2 - (3.6 - radiateur_mm / 100.0) / 2
-    m.ailettes((rx, ry, 0), (longueur, 0.24, largeur), "x", int(longueur * 14), "Noir")
+    # Faisceau : des canaux plats ou passe le liquide, et entre eux de fines ailettes
+    m.ailettes((rx, ry, 0), (longueur, 0.2, largeur), "x", int(longueur * 20), "Noir")
+    for k in range(6):
+        z = -largeur / 2 + largeur * (k + 0.5) / 6
+        m.boite((rx, ry, z), (longueur, 0.22, 0.03), "Sombre", 0)
+    # Reservoirs aux deux bouts, aux aretes adoucies, et flancs du cadre
     for cote in (-1, 1):
-        m.boite((rx + cote * (longueur / 2 + 0.09), ry, 0), (0.16, 0.26, largeur + 0.04), "Sombre", 0.02)
+        m.boite((rx + cote * (longueur / 2 + 0.09), ry, 0), (0.18, 0.28, largeur + 0.06), "Sombre", 0.05)
     for bord in (-1, 1):
-        m.boite((rx, ry, bord * (largeur / 2 + 0.01)), (longueur + 0.02, 0.26, 0.03), "Sombre", 0.008)
+        m.boite((rx, ry, bord * (largeur / 2 + 0.02)), (longueur + 0.04, 0.26, 0.035), "Sombre", 0.012)
     for i in range(nombre):
         vx = rx + (i - (nombre - 1) / 2) * pas
         m.ventilateur_carre((vx, ry - 0.27, 0), rayon, "y", 0.25)
-    # Deux tuyaux : le liquide chaud monte au radiateur, le liquide refroidi redescend
+    # Deux tuyaux souples gaines : le liquide chaud monte au radiateur, le liquide refroidi redescend.
+    # Ils sortent du flanc de la pompe par un raccord, font une boucle et rejoignent le reservoir par en dessous.
     bout = rx - longueur / 2 - 0.09
-    for d in (0.0, 0.14):
-        m.cylindre((x + 0.24, y + 0.1 - d, pompe[2]), 0.06, 0.14, "x", "Metal", 12)
-        m.tuyau([(x + 0.3, y + 0.1 - d, pompe[2]),
-                 (x + 0.75 + d, y + 0.3, pompe[2] - 0.25),
-                 (x + 0.6 + d, ry - 0.75, 0.25),
-                 (bout, ry - 0.35, 0.3 - d * 2),
-                 (bout, ry - 0.13, 0.3 - d * 2)], 0.055, "Noir")
+    haut = max(y + 0.35, min(y + 0.75, ry - 0.75))
+    for d in (0.0, 0.17):
+        zr = 0.26 - d * 1.5
+        m.cylindre((x + 0.36, y + 0.12 - d, zp), 0.078, 0.14, "x", "Metal", 18)
+        m.cylindre((bout, ry - 0.2, zr), 0.078, 0.14, "y", "Metal", 18)
+        m.tuyau_souple([(x + 0.42, y + 0.12 - d, zp),
+                        (x + 0.8 + d * 0.6, y + 0.2 - d, zp - 0.16),
+                        (x + 0.92 + d * 0.6, haut, zp - 0.3),
+                        (x + 0.45 + d * 0.4, ry - 0.55, 0.2 - d),
+                        (bout + 0.04, ry - 0.4, zr),
+                        (bout, ry - 0.26, zr)], 0.062, "Tresse")
 
 
 def memoire(m, barrettes):
@@ -800,6 +909,8 @@ for h in HAUTEURS_BOITIER:
     MODELES["boitier-" + cle + "-plein"] = (boitier, (h, True))
     for radiateur in (240, 360, 420):
         MODELES[f"refroid-aio{radiateur}-{cle}"] = (watercooling, (radiateur, h))
+    # Variante a ecran sur la pompe (un seul produit du catalogue : un 360 mm)
+    MODELES[f"refroid-aio360e-{cle}"] = (watercooling, (360, h, True))
     for nombre in (2, 3):
         MODELES[f"ventilos-{nombre}-{cle}"] = (ventilateurs_haut, (nombre, h))
     MODELES["vitre-" + cle] = (vitre, (h,))

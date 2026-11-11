@@ -210,7 +210,7 @@ namespace PCArchitecte
 
             // Etiquettes de la vue eclatee : le nom de chaque piece, pres d'elle.
             coucheEclatee = Couche();
-            racine.Insert(1, coucheEclatee);
+            racine.Insert(2, coucheEclatee);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
                 var l = Ui.Texte(Catalogue.Nom(e), 13, Palette.Texte, true);
@@ -245,7 +245,7 @@ namespace PCArchitecte
             bandeauHaut.style.alignItems = Align.Center;
             bandeauHaut.style.marginBottom = 12;
             bandeauHaut.style.flexShrink = 0;
-            racine.Insert(1, bandeauHaut);
+            racine.Insert(3, bandeauHaut);
 
             var marque = Ui.Ligne();
             var logo = new Image { image = Resources.Load<Texture2D>("Icone"), scaleMode = ScaleMode.ScaleToFit };
@@ -316,7 +316,7 @@ namespace PCArchitecte
             zoneMilieu.style.flexDirection = FlexDirection.Row;
             zoneMilieu.style.flexGrow = 1;
             zoneMilieu.style.flexShrink = 1;
-            racine.Insert(2, zoneMilieu);
+            racine.Insert(4, zoneMilieu);
 
             // Gauche
             var gauche = Ui.Panneau();
@@ -448,7 +448,7 @@ namespace PCArchitecte
             bulle.style.borderLeftWidth = 5;
             Ui.Arrondir(bulle, 12);
             bulle.style.display = DisplayStyle.None;
-            racine.Insert(3, bulle);
+            racine.Insert(5, bulle);
 
             // Guide du premier montage : consigne en cours, en haut de la vue 3D.
             panneauGuide = Ui.Panneau();
@@ -459,7 +459,7 @@ namespace PCArchitecte
             panneauGuide.style.borderLeftWidth = 5;
             panneauGuide.style.borderLeftColor = Palette.Or;
             panneauGuide.style.display = DisplayStyle.None;
-            racine.Insert(4, panneauGuide);
+            racine.Insert(6, panneauGuide);
 
             // Fenetre modale (« Ma configuration », Vue IA...) : un voile sombre, un grand panneau au centre.
             coucheModale = Couche();
@@ -476,7 +476,7 @@ namespace PCArchitecte
             modale.style.maxWidth = Length.Percent(92);
             modale.style.height = Length.Percent(84);
             coucheModale.Add(modale);
-            racine.Insert(5, coucheModale);
+            racine.Insert(7, coucheModale);
             prixAffiche = -1f;
         }
 

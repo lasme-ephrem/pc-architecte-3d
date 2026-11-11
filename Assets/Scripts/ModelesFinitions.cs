@@ -8,6 +8,10 @@ namespace PCArchitecte
     {
         const float FaceCarte = 0.90f;
 
+        // La pate thermique : une noisette sur le processeur nu, un disque fin une fois le refroidisseur pose.
+        public static readonly Vector3 PateNoisette = new Vector3(0.2f, 0.2f, 0.08f);
+        public static readonly Vector3 PateEtalee = new Vector3(0.43f, 0.43f, 0.02f);
+
         static Vector3 SurCarte(float dx, float dy, float z) => new Vector3(-0.85f + dx, 4.1f + dy, z);
 
         // Ou cliquer pour faire le geste.
@@ -66,7 +70,9 @@ namespace PCArchitecte
                     break;
 
                 case Finition.PateThermique:
-                    Formes.Cylindre(t, "Pate thermique", s + new Vector3(0, 0, -0.105f), 0.15f, 0.012f, 2, Formes.Mat(Palette.Texte, 0.2f));
+                    // Une noisette grise posee au centre du capot ; sous le refroidisseur, elle est ecrasee en disque fin.
+                    var pate = Formes.Sphere(t, "Pate thermique", s + new Vector3(0, 0, -0.135f), 1f, Formes.Mat(Color.Lerp(Palette.Aluminium, Palette.Graphite, 0.25f), 0.55f, 0.1f));
+                    pate.transform.localScale = c.Obtenir(Emplacement.Refroidissement) != null ? PateEtalee : PateNoisette;
                     break;
 
                 case Finition.ClipsMemoire:

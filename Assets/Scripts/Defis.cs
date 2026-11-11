@@ -170,6 +170,28 @@ namespace PCArchitecte
                         C(1, Tr.T("Le PC démarre, respecte le budget, aptitude au jeu de 75 ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 3600 && b.rapport.score >= 75),
                         C(2, Tr.T("Aptitude de 80 ou plus et moins de 38 dB"), b.rapport.Pret && b.rapport.prixTotal <= 3600 && b.rapport.score >= 80 && b.mesures.bruitDb <= 38f),
                         C(3, Tr.T("Aucune remarque « Attention » dans le diagnostic"), b.rapport.Pret && b.rapport.prixTotal <= 3600 && b.rapport.score >= 80 && SansReserve(b.rapport)) } },
+
+                // ---- Les trois defis de la version 3 : l'IA locale
+                new Defi { id = "deux-cartes", titre = Tr.T("Deux cartes, un modèle"), objectif = Objectif.IA,
+                    consigne = Tr.T("Aucune carte grand public ne loge seule un très grand modèle. Monte deux cartes graphiques : leur mémoire vidéo s'additionne."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre avec deux cartes graphiques"), b.rapport.Pret && b.config.Obtenir(Emplacement.CarteGraphique2) != null),
+                        C(2, Tr.T("Le grand modèle (40 Go) tient en entier dans la mémoire vidéo"), b.rapport.Pret && b.config.Obtenir(Emplacement.CarteGraphique2) != null && b.Modele(2).toutEnMemoireVideo),
+                        C(3, Tr.T("Le très grand modèle (70 Go) y tient aussi"), b.rapport.Pret && b.config.Obtenir(Emplacement.CarteGraphique2) != null && b.Modele(3).toutEnMemoireVideo) } },
+
+                new Defi { id = "ia-70", titre = Tr.T("Un géant pour 3 500 €"), objectif = Objectif.IA, budget = 3500,
+                    consigne = Tr.T("Faire tourner chez soi un très grand modèle (70 Go) sans se ruiner : ce qui ne tient pas en mémoire vidéo débordera dans la mémoire vive."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre, respecte le budget et charge le très grand modèle"), b.rapport.Pret && b.rapport.prixTotal <= 3500 && b.Modele(3).seCharge),
+                        C(2, Tr.T("Il écrit à 2 jetons par seconde ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 3500 && b.Modele(3).seCharge && b.Modele(3).jetonsParSeconde >= 2f),
+                        C(3, Tr.T("Il écrit à 2,3 jetons par seconde ou plus"), b.rapport.Pret && b.rapport.prixTotal <= 3500 && b.Modele(3).seCharge && b.Modele(3).jetonsParSeconde >= 2.3f) } },
+
+                new Defi { id = "ia-chuchote", titre = Tr.T("L'IA qui chuchote"), objectif = Objectif.IA,
+                    consigne = Tr.T("Un assistant d'IA qui tourne toute la journée dans le salon : il doit rester discret, sans renoncer à la mémoire vidéo."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Le PC démarre, le modèle moyen (20 Go) tient en mémoire vidéo, 38 dB au plus"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 38f),
+                        C(2, Tr.T("37 dB au plus"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 37f),
+                        C(3, Tr.T("36 dB au plus, et le grand modèle (40 Go) se charge"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 36f && b.Modele(2).seCharge) } },
             };
         }
 

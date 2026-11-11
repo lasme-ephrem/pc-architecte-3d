@@ -38,6 +38,10 @@ namespace PCArchitecte.Tests
             { "station-ia", "boitier-grand alim-1200 cm-x870e cpu-9950x refroid-aio420 ram-128 ssd-4 gpu-5090" },
             { "electricite", "boitier-grand-silence alim-850-plat cm-b650-atx cpu-9700x refroid-double-plus ram-32 ssd-2-pcie4 gpu-9060xt" },
             { "parfait", "boitier-silence alim-850-plat cm-b650-atx cpu-9800x3d refroid-aio ram-32 ssd-2-pcie4 gpu-5070ti" },
+            // « @2 » : la piece va dans l'emplacement de la seconde carte graphique.
+            { "deux-cartes", "boitier-grand alim-1600 cm-x870e-creator cpu-9950x refroid-aio420 ram-128 ssd-4 gpu-3090-occasion gpu-pro-5000@2" },
+            { "ia-70", "boitier-moyen-eco alim-850 cm-a620 cpu-9950x refroid-aio ram-64-6400 ssd-500 gpu-3090-occasion" },
+            { "ia-chuchote", "boitier-silence alim-850-plat cm-b650-atx cpu-9700x refroid-tour-silence ram-32 ssd-2-pcie4 gpu-b60" },
         };
 
         static Bilan Juger(Defi d, Configuration c, int prixDepart, bool testReussi) => new Bilan
@@ -48,10 +52,10 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ defis
 
         [Test]
-        public void Defis_DouzeDefisAvecTroisNiveaux()
+        public void Defis_QuinzeDefisAvecTroisNiveaux()
         {
-            Assert.AreEqual(12, Defis.Liste.Count);
-            Assert.AreEqual(12, Defis.Liste.Select(d => d.id).Distinct().Count());
+            Assert.AreEqual(15, Defis.Liste.Count);
+            Assert.AreEqual(15, Defis.Liste.Select(d => d.id).Distinct().Count());
             foreach (var d in Defis.Liste)
             {
                 var c = new Configuration();
@@ -80,12 +84,15 @@ namespace PCArchitecte.Tests
                 var c = new Configuration();
                 int prix = Defis.Preparer(d, c);
                 Piece refroidisseur = null;
-                foreach (var id in Solutions[d.id].Split(' ').Where(x => x.Length > 0))
+                foreach (var mot in Solutions[d.id].Split(' ').Where(x => x.Length > 0))
                 {
+                    bool seconde = mot.EndsWith("@2");
+                    string id = seconde ? mot.Substring(0, mot.Length - 2) : mot;
                     var p = Catalogue.Trouver(id);
                     Assert.NotNull(p, id);
-                    Assert.IsNull(Diagnostic.RaisonRefus(c, p), d.id + " : " + id + " ne rentre pas");
-                    if (p.emplacement == Emplacement.Refroidissement) refroidisseur = p; else c.Installer(p);
+                    Emplacement? ou = seconde ? Emplacement.CarteGraphique2 : (Emplacement?)null;
+                    Assert.IsNull(Diagnostic.RaisonRefus(c, p, ou), d.id + " : " + id + " ne rentre pas");
+                    if (p.emplacement == Emplacement.Refroidissement) refroidisseur = p; else c.Installer(p, ou);
                 }
                 // La pate se met avant le refroidisseur.
                 if (refroidisseur != null) c.Retirer(Emplacement.Refroidissement);
