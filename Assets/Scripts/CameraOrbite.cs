@@ -65,7 +65,7 @@ namespace PCArchitecte
                 // Va-et-vient de 22 degres de part et d'autre, a 4 ou 5 degres par seconde au plus.
                 lacetVise = 12f + 22f * Mathf.Sin(Time.unscaledTime * 0.2f);
                 tangageVise = 14f;
-                distanceVisee = 12.5f;
+                distanceVisee = 13.5f;
             }
             else if (souris != null)
             {
@@ -125,7 +125,7 @@ namespace PCArchitecte
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
             // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
-            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 1.3f : cible;
+            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 0.55f : cible;
             transform.position = visee - rotation * Vector3.forward * distance;
             transform.rotation = rotation;
         }

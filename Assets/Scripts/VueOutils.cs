@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    public enum Outil { Aucun, ComparerMontages, Conseiller, Bios }
+    public enum Outil { Aucun, ComparerMontages, Conseiller, Bios, Recap, VueIA }
 
     // Barre d'outils de l'atelier (sous la vue 3D) et panneaux qu'elle ouvre au centre :
     // conseiller de budget, comparaison de montages, BIOS, reconnaissance des pieces, panne mystere, mise a niveau.
@@ -24,40 +24,77 @@ namespace PCArchitecte
             if (!visible) return;
             bool activite = a.ActiviteEnCours;
 
-            Button Bouton(string nom, Action action, bool actif, bool permis)
+            // Un outil : son pictogramme au-dessus de son nom. L'outil en cours est teinte de bleu.
+            void Outil(string picto, string nom, Action action, bool actif, bool permis)
             {
-                var b = Ui.PetitBouton(nom, action, actif);
-                Ui.Marges(b, 0, 6, 6, 0);
+                var b = new Button(action);
+                Ui.Nettoyer(b);
+                b.style.alignItems = Align.Center;
+                b.style.justifyContent = Justify.Center;
+                b.style.width = 76;
+                Ui.Remplissage(b, 2, 6);
+                Ui.Arrondir(b, 11);
+                Ui.Douceur(b);
+                Color repos = actif ? Palette.Alpha(Palette.Accent, 0.18f) : Color.clear;
+                Color encre = actif ? Palette.Accent : Palette.Texte;
+                b.style.backgroundColor = repos;
+                var dessin = Pictos.Creer(picto, 22, encre);
+                b.Add(dessin);
+                var texte = Ui.Texte(nom, 11, actif ? Palette.Accent : Palette.TexteDoux, true);
+                texte.pickingMode = PickingMode.Ignore;
+                texte.style.marginTop = 3;
+                texte.style.unityTextAlign = TextAnchor.MiddleCenter;
+                b.Add(texte);
+                b.RegisterCallback<MouseEnterEvent>(_ => b.style.backgroundColor = Ui.FondSurvol);
+                b.RegisterCallback<MouseLeaveEvent>(_ => b.style.backgroundColor = repos);
+                Ui.SuivreFocus(b);
                 b.SetEnabled(permis);
                 barre.Add(b);
-                return b;
             }
             void Separation()
             {
                 var s = new VisualElement();
                 s.style.width = 1;
-                s.style.height = 22;
+                s.style.height = 30;
                 s.style.backgroundColor = Ui.Trait;
-                Ui.Marges(s, 4, 12, 10, 6);
+                s.style.marginLeft = s.style.marginRight = 5;
                 barre.Add(s);
             }
 
-            Bouton(Tr.T("Annuler"), a.Historique.Annuler, false, a.Historique.PeutAnnuler && !a.Panne.Actif);
-            Bouton(Tr.T("Rétablir"), a.Historique.Retablir, false, a.Historique.PeutRetablir && !a.Panne.Actif);
+            Outil("annuler", Tr.T("Annuler"), a.Historique.Annuler, false, a.Historique.PeutAnnuler && !a.Panne.Actif);
+            Outil("retablir", Tr.T("Rétablir"), a.Historique.Retablir, false, a.Historique.PeutRetablir && !a.Panne.Actif);
             Separation();
-            Bouton(Tr.T("Vue éclatée"), a.Eclatee.Basculer, a.Eclatee.Actif, !a.Reconnaissance.Actif);
-            Bouton(Tr.T("Photo"), a.Photo.Entrer, false, true);
-            Bouton(Tr.T("BIOS"), () => a.Ouvrir(Outil.Bios), a.OutilOuvert == Outil.Bios, rapport.Pret && !a.Panne.Actif);
+            Outil("eclatee", Tr.T("Vue éclatée"), a.Eclatee.Basculer, a.Eclatee.Actif, !a.Reconnaissance.Actif);
+            if (a.Config.Objectif == Objectif.IA)
+                Outil("couches", Tr.T("Vue IA"), () => a.Ouvrir(PCArchitecte.Outil.VueIA), a.OutilOuvert == PCArchitecte.Outil.VueIA, a.Config.Obtenir(Emplacement.CarteGraphique) != null);
+            Outil("photo", Tr.T("Photo"), a.Photo.Entrer, false, true);
+            Outil("bios", Tr.T("BIOS"), () => a.Ouvrir(PCArchitecte.Outil.Bios), a.OutilOuvert == PCArchitecte.Outil.Bios, rapport.Pret && !a.Panne.Actif);
             Separation();
-            Bouton(Tr.T("Comparer"), () => a.Ouvrir(Outil.ComparerMontages), a.OutilOuvert == Outil.ComparerMontages, true);
-            Bouton(Tr.T("Conseiller"), () => a.Ouvrir(Outil.Conseiller), a.OutilOuvert == Outil.Conseiller, !activite);
+            Outil("liste", Tr.T("Ma config"), () => a.Ouvrir(PCArchitecte.Outil.Recap), a.OutilOuvert == PCArchitecte.Outil.Recap, true);
+            Outil("comparer", Tr.T("Comparer"), () => a.Ouvrir(PCArchitecte.Outil.ComparerMontages), a.OutilOuvert == PCArchitecte.Outil.ComparerMontages, true);
+            Outil("conseiller", Tr.T("Conseiller"), () => a.Ouvrir(PCArchitecte.Outil.Conseiller), a.OutilOuvert == PCArchitecte.Outil.Conseiller, !activite);
             Separation();
-            Bouton(Tr.T("Panne mystère"), () => { if (a.Panne.Actif) a.Panne.Abandonner(); else a.Panne.Commencer(); }, a.Panne.Actif,
+            Outil("loupe", Tr.T("Panne"), () => { if (a.Panne.Actif) a.Panne.Abandonner(); else a.Panne.Commencer(); }, a.Panne.Actif,
                 a.Panne.Actif || (!activite && PanneMystere.Possible(a.Config)));
-            Bouton(Tr.T("Reconnais la pièce"), () => { if (a.Reconnaissance.Actif) a.Reconnaissance.Arreter(); else a.Reconnaissance.Commencer(); }, a.Reconnaissance.Actif,
+            Outil("oeil", Tr.T("Quiz pièces"), () => { if (a.Reconnaissance.Actif) a.Reconnaissance.Arreter(); else a.Reconnaissance.Commencer(); }, a.Reconnaissance.Actif,
                 a.Reconnaissance.Actif || (!activite && Reconnaissance.Possible(a.Config)));
-            Bouton(Tr.T("Trois ans"), () => { if (a.Annees.Actif) a.Annees.Arreter(); else a.Annees.Commencer(); }, a.Annees.Actif,
+            Outil("calendrier", Tr.T("Trois ans"), () => { if (a.Annees.Actif) a.Annees.Arreter(); else a.Annees.Commencer(); }, a.Annees.Actif,
                 a.Annees.Actif || (!activite && rapport.Pret));
+        }
+
+        // ------------------------------------------------------------ fenetre modale
+
+        // Remplit la grande fenetre du centre si un outil la demande. Renvoie vrai s'il l'a fait.
+        public static bool RemplirModale(InterfaceAtelier ui)
+        {
+            var a = ui.atelier;
+            if (a.Comprendre.Actif) return false;
+            switch (a.OutilOuvert)
+            {
+                case PCArchitecte.Outil.Recap: VueRecap.Remplir(ui.modale, a); return true;
+                case PCArchitecte.Outil.VueIA: VueIA.Remplir(ui.modale, a); return true;
+            }
+            return false;
         }
 
         // ------------------------------------------------------------ panneau central
@@ -83,13 +120,9 @@ namespace PCArchitecte
             p.style.display = DisplayStyle.Flex;
         }
 
-        static VisualElement EnTete(VisualElement p, string titre, Atelier a)
+        static VisualElement EnTete(VisualElement p, string titre, Atelier a, string picto = null)
         {
-            var ligne = Ui.Ligne();
-            ligne.style.justifyContent = Justify.SpaceBetween;
-            ligne.style.marginBottom = 8;
-            ligne.Add(Ui.Texte(titre, 22, Palette.Texte, true));
-            ligne.Add(Ui.PetitBouton(Tr.T("Fermer"), () => a.Ouvrir(Outil.Aucun)));
+            var ligne = Ui.EnTete(picto, titre, () => a.Ouvrir(Outil.Aucun));
             p.Add(ligne);
             return ligne;
         }
@@ -104,14 +137,14 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ conseiller
 
-        static int budgetConseil = 1600;
+        static int budgetConseil = 2500;
         static Usage usageConseil = Usage.Jeu1440;
         static Proposition proposition;
         static string messageConseil;
 
         static void Conseil(VisualElement p, Atelier a)
         {
-            EnTete(p, Tr.T("Conseiller de budget"), a);
+            EnTete(p, Tr.T("Conseiller de budget"), a, "conseiller");
             p.Add(Ui.Paragraphe(Tr.T("Donne un budget et un usage : le conseiller cherche le montage le plus apte qui tient dedans, et explique chaque choix. Pour le jeu, l'écran est compris dans le budget."), 14, Palette.TexteDoux));
 
             var ligneBudget = Ui.Ligne();
@@ -197,7 +230,7 @@ namespace PCArchitecte
 
         static void Comparer(VisualElement p, Atelier a)
         {
-            EnTete(p, Tr.T("Comparer des montages"), a);
+            EnTete(p, Tr.T("Comparer des montages"), a, "comparer");
             var noms = new List<string> { Tr.T("Montage en cours") };
             var configs = new List<Configuration> { a.Config };
             foreach (var s in Sauvegardes.Liste)

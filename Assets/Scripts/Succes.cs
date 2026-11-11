@@ -41,13 +41,20 @@ namespace PCArchitecte
             S("savant", "Sans faute", "Un quiz réussi sans aucune erreur.");
             S("premier-defi", "Premier défi", "Un défi réussi.");
             S("trois-etoiles", "Le sans-faute", "Un défi réussi avec trois étoiles.");
-            S("champion", "Tour complet", "Les douze défis réussis.");
+            S("champion", "Tour complet", "Tous les défis réussis.");
             S("detective", "Détective", "Une panne mystère trouvée du premier coup.");
             S("bios", "Sous le capot du BIOS", "Des réglages du BIOS enregistrés.");
             S("bricoleur", "Travail propre", "Les câbles rangés derrière le plateau d'un PC qui démarre.");
             S("photographe", "Photographe", "Une photo prise en mode photo.");
             S("oeil", "Œil de lynx", "Dix pièces reconnues sur dix.");
             S("visionnaire", "Visionnaire", "Un PC qui a suivi les trois années de la mise à niveau.");
+            S("liste", "Liste de courses", "Ta configuration copiée ou enregistrée avec ses références et ses prix.");
+            S("systeme", "Premier démarrage", "Un système installé sur le PC que tu as monté.");
+            S("pilotes", "À jour", "Tous les pilotes installés depuis le bureau.");
+            S("assistant", "Il répond", "Un assistant d'IA qui tourne sur ton propre PC t'a répondu.");
+            S("multi", "Deux valent mieux qu'une", "Un PC à deux cartes graphiques qui démarre.");
+            S("setup", "Chez soi", "Un setup complet : bureau, chaise, clavier et souris.");
+            S("ergonome", "Dos droit", "Une ergonomie de 90 ou plus dans ton setup.");
         }
 
         // Debloque un succes s'il ne l'etait pas, et l'annonce.
@@ -69,7 +76,8 @@ namespace PCArchitecte
             if (!rapport.Pret) return;
             if (rapport.score >= 95) Debloquer("monstre", atelier);
             if (rapport.prixTotal < 1300) Debloquer("econome", atelier);
-            if (config.Nombre >= System.Enum.GetValues(typeof(Emplacement)).Length) Debloquer("complet", atelier);
+            if (config.Nombre >= 12) Debloquer("complet", atelier);
+            if (config.Obtenir(Emplacement.CarteGraphique2) != null) Debloquer("multi", atelier);
             if (Mesures.Calculer(config).bruitDb < 30f) Debloquer("silencieux", atelier);
             if (config.Faite(Finition.RangerCables)) Debloquer("bricoleur", atelier);
         }

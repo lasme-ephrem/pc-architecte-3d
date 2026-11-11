@@ -56,7 +56,8 @@ namespace PCArchitecte
             return Vector3.zero;
         }
 
-        public static GameObject Construire(Piece p, Configuration c, Transform parent)
+        // « vignette » : le modele sert a une photo de catalogue ; il ne touche ni a l'ecran de l'atelier ni a l'eclairage du boitier.
+        public static GameObject Construire(Piece p, Configuration c, Transform parent, bool vignette = false)
         {
             string cle = p.CleModele(c);
             var modele = Resources.Load<GameObject>("Modeles/" + cle);
@@ -76,7 +77,7 @@ namespace PCArchitecte
                 {
                     string role = materiaux[i] != null ? materiaux[i].name : "";
                     materiaux[i] = Matiere(role, p);
-                    if (role == "Dalle") Decor.DeclarerDalle(rendu, i, CentreDalle(p.pouces), TailleDalle(p.pouces));
+                    if (role == "Dalle" && !vignette) Decor.DeclarerDalle(rendu, i, CentreDalle(p.pouces), TailleDalle(p.pouces));
                 }
                 rendu.sharedMaterials = materiaux;
                 // Collision au plus pres du maillage : on peut cliquer une piece a travers l'ouverture du boitier.
@@ -85,7 +86,7 @@ namespace PCArchitecte
                 if (rendu.name.StartsWith("Rotor_")) rendu.gameObject.AddComponent<Rotor>().axe = rendu.name[6];
             }
 
-            if (p.emplacement == Emplacement.Boitier) EclairerInterieur(racine.transform, p.hauteur);
+            if (p.emplacement == Emplacement.Boitier && !vignette) EclairerInterieur(racine.transform, p.hauteur);
             return racine;
         }
 

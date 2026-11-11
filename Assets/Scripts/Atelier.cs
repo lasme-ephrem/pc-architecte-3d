@@ -74,23 +74,28 @@ namespace PCArchitecte
             Panne = gameObject.AddComponent<PanneMystere>();
             Annees = gameObject.AddComponent<MiseANiveau>();
             Reconnaissance = gameObject.AddComponent<Reconnaissance>();
+            gameObject.AddComponent<Vignettes>();
             Eclatee.Change += ReconstruireReperes;
             Photo.Change += ReconstruireReperes;
             Panne.Change += ReconstruireReperes;
             Reconnaissance.Change += ReconstruireReperes;
             // Les reglages du BIOS font partie du montage garde.
-            Config.BiosChange += () => { if (DefiCourant == null && !controle) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.BiosChange += () => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.SystemeChange += () => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
             gameObject.AddComponent<FluxAir>();
             EtatChange += ReconstruireReperes;
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
             if (orbite) orbite.orbiteAuto = true;
             if (sons) sons.AppliquerVolumes();
-            // Le dernier montage sert de decor a l'ecran titre.
+            // Le dernier montage sert de decor a l'ecran titre. Rien n'est enregistre pendant sa relecture :
+            // sinon le montage, encore vide a ce moment, ecraserait celui du disque (defaut de la version 2.0).
+            chargement = true;
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
+            chargement = false;
             // Le montage en cours est garde a chaque changement.
             // (sauf pendant un defi, dont le montage ne doit pas ecraser celui du joueur)
-            Config.Changee += _ => { if (DefiCourant == null && !controle) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.Changee += _ => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
             Config.Changee += _ => { if (!controle) Succes.VerifierMontage(this); };
             Config.Changee += SurChangement;
             Reconstruire(null);
@@ -103,6 +108,7 @@ namespace PCArchitecte
         }
 
         bool controle;
+        bool chargement;    // un montage est en cours de relecture : on n'enregistre rien
 
         System.Collections.IEnumerator CaptureDeControle(string chemin)
         {
@@ -181,6 +187,16 @@ namespace PCArchitecte
 
         public void RafraichirInterface() => InterfaceChange?.Invoke();
 
+        // Le PC a demarre : on peut s'asseoir devant son ecran.
+        public bool EcranDisponible => Banc.Etat == EtatBanc.Bureau || Banc.Etat == EtatBanc.Test || Banc.Etat == EtatBanc.Resultats;
+
+        public void OuvrirEcran()
+        {
+            if (!EcranDisponible) return;
+            OutilOuvert = Outil.Aucun;
+            AllerA(EtatJeu.Ecran);
+        }
+
         public void ChangerBios(Action<ReglagesBios> changer) => Config.ChangerBios(changer);
 
         // Passe a un autre profil de joueur : sauvegardes, reglages et montage en cours changent ensemble.
@@ -192,11 +208,11 @@ namespace PCArchitecte
             ProfilCharge();
         }
 
-        public string CreerProfil(string nom)
+        public string CreerProfil(string nom, string embleme = null, int couleur = -1)
         {
             ArreterActivites();
             Banc.Eteindre();
-            string erreur = Sauvegardes.CreerProfil(nom);
+            string erreur = Sauvegardes.CreerProfil(nom, embleme, couleur);
             if (erreur == null) ProfilCharge();
             return erreur;
         }

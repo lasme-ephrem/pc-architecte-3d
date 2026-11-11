@@ -28,14 +28,18 @@ namespace PCArchitecte
             var a = pieces[0].Fiche();
             var b = pieces[1].Fiche();
             conteneur.Add(Rangee("", Tr.T(pieces[0].nom), Tr.T(pieces[1].nom), 0, true));
-            int lignes = Mathf.Min(a.Count, b.Count);
-            for (int i = 0; i < lignes; i++)
+            // Les lignes sont appariees par leur nom : une fiche peut avoir une ligne que l'autre n'a pas.
+            var noms = new System.Collections.Generic.List<string>();
+            foreach (var l in a) noms.Add(l.nom);
+            foreach (var l in b) if (!noms.Contains(l.nom)) noms.Add(l.nom);
+            foreach (var nom in noms)
             {
+                int ia = a.FindIndex(l => l.nom == nom), ib = b.FindIndex(l => l.nom == nom);
                 // +1 : la premiere piece l'emporte sur cette ligne, -1 : la seconde.
                 int gagnant = 0;
-                if (a[i].sens != 0 && !Mathf.Approximately(a[i].nombre, b[i].nombre))
-                    gagnant = (a[i].nombre > b[i].nombre) == (a[i].sens > 0) ? 1 : -1;
-                conteneur.Add(Rangee(a[i].nom, a[i].valeur, b[i].valeur, gagnant, false));
+                if (ia >= 0 && ib >= 0 && a[ia].sens != 0 && !Mathf.Approximately(a[ia].nombre, b[ib].nombre))
+                    gagnant = (a[ia].nombre > b[ib].nombre) == (a[ia].sens > 0) ? 1 : -1;
+                conteneur.Add(Rangee(nom, ia >= 0 ? a[ia].valeur : "—", ib >= 0 ? b[ib].valeur : "—", gagnant, false));
             }
             var legende = Ui.Texte(Tr.T("En vert et en gras : la meilleure valeur de la ligne."), 13, Palette.TexteDoux);
             legende.style.marginTop = 6;

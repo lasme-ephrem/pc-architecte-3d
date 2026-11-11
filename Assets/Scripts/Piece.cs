@@ -206,6 +206,89 @@ namespace PCArchitecte
             return "";
         }
 
+        // Deux a quatre caracteristiques cles, en etiquettes courtes (fiche du catalogue, recapitulatif).
+        public List<string> Puces()
+        {
+            var l = new List<string>();
+            switch (emplacement)
+            {
+                case Emplacement.Boitier:
+                    l.Add(formatsAcceptes.Replace(",", " · "));
+                    l.Add(Tr.T("Carte graphique {0} mm", longueurGpuMaxMm));
+                    l.Add(Tr.T("Aération {0}", fluxAir));
+                    break;
+                case Emplacement.Alimentation:
+                    l.Add(puissanceW + " W");
+                    l.Add("80 Plus " + certification);
+                    if (modulaire == "oui") l.Add(Tr.T("Modulaire"));
+                    break;
+                case Emplacement.CarteMere:
+                    l.Add(socket);
+                    l.Add(format);
+                    if (wifi) l.Add("Wi-Fi");
+                    if (deuxCartesGraphiques) l.Add(Tr.T("2 cartes graphiques"));
+                    break;
+                case Emplacement.Processeur:
+                    l.Add(socket);
+                    l.Add(Tr.T("{0} cœurs", coeurs));
+                    l.Add(watts + " W");
+                    if (npu) l.Add("NPU");
+                    break;
+                case Emplacement.Refroidissement:
+                    l.Add(Tr.T("{0} W évacués", dissipationW));
+                    l.Add(typeRefroidissement == TypeRefroidissement.Watercooling ? Tr.T("Radiateur {0} mm", radiateurMm) : Tr.T("Hauteur {0} mm", hauteurMm));
+                    if (ecranPompe) l.Add(Tr.T("Écran"));
+                    break;
+                case Emplacement.Memoire:
+                    l.Add(capaciteGo + " Go");
+                    l.Add(typeMemoire + "-" + frequence);
+                    if (latence > 0) l.Add("CL" + latence);
+                    break;
+                case Emplacement.Stockage:
+                case Emplacement.StockageSecondaire:
+                    l.Add(Capacite(capaciteGo));
+                    l.Add(norme.Replace(", 7200 tr/min", ""));
+                    l.Add(Tr.T("{0} Mo/s", Tr.Nombre(debitMo)));
+                    break;
+                case Emplacement.CarteGraphique:
+                    l.Add(Tr.T("{0} Go", vramGo));
+                    l.Add(watts + " W");
+                    l.Add(longueurMm + " mm");
+                    if (occasion) l.Add(Tr.T("Occasion"));
+                    break;
+                case Emplacement.Ventilation:
+                    l.Add(Tr.T("{0} ventilateurs", ventilateurs));
+                    l.Add(Tr.T("Aération +{0}", fluxAir));
+                    l.Add(bruitDb + " dB");
+                    break;
+                case Emplacement.Reseau:
+                    l.Add(norme);
+                    break;
+                case Emplacement.Ecran:
+                    l.Add(Tr.T("{0} pouces", pouces));
+                    l.Add(definition);
+                    l.Add(hertz + " Hz");
+                    if (!string.IsNullOrEmpty(dalle)) l.Add(dalle);
+                    break;
+            }
+            return l;
+        }
+
+        // Ou et quand le prix a ete constate (« relevé le 11 novembre 2026 · LDLC »).
+        public string OrigineDuPrix()
+        {
+            if (string.IsNullOrEmpty(dateReleve)) return Tr.T("Prix indicatif");
+            string quand = References.DateEnClair(dateReleve);
+            string ou = string.IsNullOrEmpty(marchand) ? "" : " · " + marchand;
+            switch (fiabilite)
+            {
+                case "joueur": return Tr.T("Prix corrigé dans ton fichier de prix");
+                case "estime": return Tr.T("Prix estimé le {0}", quand) + ou;
+                case "ancien": return Tr.T("Dernier prix connu, vu le {0}", quand) + ou;
+            }
+            return Tr.T("Prix relevé le {0}", quand) + ou;
+        }
+
         // Valeur qui sert a trier « par performance » dans le catalogue.
         public float Performance(Objectif objectif)
         {
@@ -232,8 +315,10 @@ namespace PCArchitecte
             var f = new List<Caracteristique>();
             void L(string n, string v, float nombre = 0, int sens = 0) => f.Add(new Caracteristique { nom = n, valeur = v, nombre = nombre, sens = sens });
 
-            L(Tr.T("Prix indicatif"), Tr.Prix(prix), prix, -1);
-            if (!string.IsNullOrEmpty(marque)) L(Tr.T("Marque"), Tr.T(marque));
+            L(Tr.T("Prix"), Tr.Prix(prix), prix, -1);
+            if (!string.IsNullOrEmpty(fabricant)) L(Tr.T("Fabricant"), fabricant);
+            else if (!string.IsNullOrEmpty(marque)) L(Tr.T("Marque"), Tr.T(marque));
+            if (!string.IsNullOrEmpty(reference)) L(Tr.T("Référence"), reference);
             switch (emplacement)
             {
                 case Emplacement.Boitier:
@@ -244,6 +329,7 @@ namespace PCArchitecte
                     L(Tr.T("Emplacements disque dur"), baies35.ToString(), baies35, 1);
                     L(Tr.T("Aération"), fluxAir + "/100", fluxAir, 1);
                     L(Tr.T("Bruit"), bruitDb + " dB", bruitDb, -1);
+                    if (!string.IsNullOrEmpty(dimensions)) L(Tr.T("Dimensions"), dimensions);
                     break;
                 case Emplacement.Alimentation:
                     L(Tr.T("Puissance"), puissanceW + " W", puissanceW, 1);
@@ -256,6 +342,9 @@ namespace PCArchitecte
                     L(Tr.T("Mémoire"), typeMemoire);
                     L(Tr.T("Ports PCIe"), Tr.T("génération {0}", generationPcie), generationPcie, 1);
                     L("Wi-Fi", wifi ? Tr.T("intégré") : Tr.T("non"), wifi ? 1 : 0, 1);
+                    if (emplacementsM2 > 0) L(Tr.T("Emplacements M.2"), emplacementsM2.ToString(), emplacementsM2, 1);
+                    if (!string.IsNullOrEmpty(ethernet)) L(Tr.T("Réseau filaire"), ethernet);
+                    L(Tr.T("Deux cartes graphiques"), deuxCartesGraphiques ? Tr.T("oui (x8/x8)") : Tr.T("non"), deuxCartesGraphiques ? 1 : 0, 1);
                     break;
                 case Emplacement.Processeur:
                     L("Socket", socket);
@@ -264,6 +353,8 @@ namespace PCArchitecte
                     L(Tr.T("Consommation"), watts + " W", watts, -1);
                     L(Tr.T("Indice en jeu"), indiceJeu + "/100", indiceJeu, 1);
                     L(Tr.T("Indice en calcul"), indiceCalcul + "/100", indiceCalcul, 1);
+                    L(Tr.T("Puce d'IA (NPU)"), npu ? Tr.T("oui") : Tr.T("non"), npu ? 1 : 0, 1);
+                    L(Tr.T("Graphique intégré"), graphiqueIntegre ? Tr.T("oui") : Tr.T("non"));
                     break;
                 case Emplacement.Refroidissement:
                     L(Tr.T("Chaleur évacuée"), dissipationW + " W", dissipationW, 1);
@@ -276,12 +367,16 @@ namespace PCArchitecte
                     L(Tr.T("Barrettes"), barrettes.ToString());
                     L(Tr.T("Norme"), typeMemoire);
                     L(Tr.T("Fréquence"), frequence + " MHz", frequence, 1);
+                    if (latence > 0) L(Tr.T("Latence"), "CL" + latence, latence, -1);
                     break;
                 case Emplacement.Stockage:
                 case Emplacement.StockageSecondaire:
                     L(Tr.T("Capacité"), Capacite(capaciteGo), capaciteGo, 1);
                     L(Tr.T("Liaison"), norme);
                     L(Tr.T("Lecture"), Tr.T("{0} Mo/s", Tr.Nombre(debitMo)), debitMo, 1);
+                    if (ecritureMo > 0) L(Tr.T("Écriture"), Tr.T("{0} Mo/s", Tr.Nombre(ecritureMo)), ecritureMo, 1);
+                    if (endurance > 0) L(Tr.T("Endurance"), Tr.T("{0} To écrits", Tr.Nombre(endurance)), endurance, 1);
+                    if (!string.IsNullOrEmpty(cellules)) L(Tr.T("Technologie"), cellules);
                     break;
                 case Emplacement.CarteGraphique:
                     L(Tr.T("Mémoire vidéo"), vramGo + " Go", vramGo, 1);
@@ -290,6 +385,10 @@ namespace PCArchitecte
                     L(Tr.T("Indice en jeu"), indiceJeu + "/100", indiceJeu, 1);
                     L(Tr.T("Indice en IA"), indiceIA + "/100", indiceIA, 1);
                     L(Tr.T("Bruit"), bruitDb + " dB", bruitDb, -1);
+                    if (epaisseurSlots > 0) L(Tr.T("Épaisseur"), Tr.T("{0} emplacements", epaisseurSlots.ToString("0.#")), epaisseurSlots, -1);
+                    if (alimentationConseillee > 0) L(Tr.T("Alimentation conseillée"), alimentationConseillee + " W", alimentationConseillee, -1);
+                    if (!string.IsNullOrEmpty(connecteur)) L(Tr.T("Connecteur"), connecteur);
+                    if (occasion) L(Tr.T("État"), Tr.T("occasion, sans garantie"));
                     break;
                 case Emplacement.Ventilation:
                     L(Tr.T("Ventilateurs"), ventilateurs.ToString(), ventilateurs, 1);
@@ -303,6 +402,7 @@ namespace PCArchitecte
                     L(Tr.T("Diagonale"), Tr.T("{0} pouces", pouces), pouces, 1);
                     L(Tr.T("Définition"), definition);
                     L(Tr.T("Fréquence"), hertz + " Hz", hertz, 1);
+                    if (!string.IsNullOrEmpty(dalle)) L(Tr.T("Dalle"), dalle);
                     break;
             }
             return f;

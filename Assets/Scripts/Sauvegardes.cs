@@ -32,6 +32,8 @@ namespace PCArchitecte
         public int anneesReussies;          // meilleur parcours de mise a niveau
         public int meilleureReconnaissance; // sur 10
         public int propositions;            // montages proposes par le conseiller
+        public int systemesInstalles;       // installations de systeme menees au bout (vue ecran)
+        public int listesExportees;         // listes d'achats copiees ou enregistrees
     }
 
     [Serializable]
@@ -40,6 +42,9 @@ namespace PCArchitecte
         public string courant;
         public List<string> noms = new List<string>();
         public List<string> fichiers = new List<string>();
+        // Apparence de chaque profil : un embleme (nom de pictogramme) et une couleur (indice dans Sauvegardes.CouleursProfil).
+        public List<string> emblemes = new List<string>();
+        public List<int> couleurs = new List<int>();
     }
 
     [Serializable]
@@ -79,6 +84,7 @@ namespace PCArchitecte
             public List<string> scenariosVus = new List<string>();
             public List<string> interieursVus = new List<string>();
             public Statistiques stats = new Statistiques();
+            public SetupSauve setup = new SetupSauve();
         }
 
         static Fichier donnees = new Fichier();
@@ -101,6 +107,44 @@ namespace PCArchitecte
             if (profils == null || profils.noms == null || profils.noms.Count == 0 || profils.fichiers == null || profils.fichiers.Count != profils.noms.Count)
                 profils = new ListeProfils { courant = "Joueur", noms = new List<string> { "Joueur" }, fichiers = new List<string> { "configurations.json" } };
             if (!profils.noms.Contains(profils.courant)) profils.courant = profils.noms[0];
+            // Les fichiers d'avant la version 3 n'ont pas d'apparence : chacun recoit un embleme et une couleur.
+            if (profils.emblemes == null) profils.emblemes = new List<string>();
+            if (profils.couleurs == null) profils.couleurs = new List<int>();
+            while (profils.emblemes.Count < profils.noms.Count) profils.emblemes.Add(Pictos.Emblemes[profils.emblemes.Count % Pictos.Emblemes.Length]);
+            while (profils.couleurs.Count < profils.noms.Count) profils.couleurs.Add(profils.couleurs.Count % CouleursProfil.Length);
+        }
+
+        public static readonly Color[] CouleursProfil = { Palette.Accent, Palette.Valide, Palette.Or, Palette.Erreur, new Color(0.65f, 0.52f, 1f), new Color(1f, 0.55f, 0.82f) };
+
+        public static string Embleme(string profil)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            return i >= 0 && Pictos.Existe(profils.emblemes[i]) ? profils.emblemes[i] : "manette";
+        }
+
+        public static Color CouleurProfil(string profil)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            return CouleursProfil[i >= 0 ? Mathf.Clamp(profils.couleurs[i], 0, CouleursProfil.Length - 1) : 0];
+        }
+
+        public static int IndiceCouleurProfil(string profil)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            return i >= 0 ? Mathf.Clamp(profils.couleurs[i], 0, CouleursProfil.Length - 1) : 0;
+        }
+
+        public static void DefinirApparence(string profil, string embleme, int couleur)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            if (i < 0) return;
+            if (Pictos.Existe(embleme)) profils.emblemes[i] = embleme;
+            profils.couleurs[i] = Mathf.Clamp(couleur, 0, CouleursProfil.Length - 1);
+            EcrireProfils();
         }
 
         static void EcrireProfils()
@@ -122,7 +166,7 @@ namespace PCArchitecte
         }
 
         // Cree un profil vide (en gardant la langue du profil actuel) et le choisit. Renvoie null ou ce qui cloche.
-        public static string CreerProfil(string nom)
+        public static string CreerProfil(string nom, string embleme = null, int couleur = -1)
         {
             ChargerProfils();
             nom = (nom ?? "").Trim();
@@ -135,6 +179,8 @@ namespace PCArchitecte
             Ecrire();
             profils.noms.Add(nom);
             profils.fichiers.Add(fichier);
+            profils.emblemes.Add(Pictos.Existe(embleme) ? embleme : Pictos.Emblemes[(profils.noms.Count - 1) % Pictos.Emblemes.Length]);
+            profils.couleurs.Add(couleur >= 0 ? Mathf.Clamp(couleur, 0, CouleursProfil.Length - 1) : (profils.noms.Count - 1) % CouleursProfil.Length);
             profils.courant = nom;
             EcrireProfils();
             donnees = new Fichier();
@@ -163,8 +209,13 @@ namespace PCArchitecte
             catch (Exception e) { Debug.LogWarning("[PC Architecte] Fichier du profil non supprimé : " + e.Message); }
             profils.noms.RemoveAt(i);
             profils.fichiers.RemoveAt(i);
+            profils.emblemes.RemoveAt(i);
+            profils.couleurs.RemoveAt(i);
             EcrireProfils();
         }
+
+        public static SetupSauve Setup => donnees.setup;
+        public static void EnregistrerSetup() => Ecrire();
 
         public static Statistiques Stats => donnees.stats;
         public static void EnregistrerStats() => Ecrire();
@@ -200,6 +251,8 @@ namespace PCArchitecte
             if (donnees.scenariosVus == null) donnees.scenariosVus = new List<string>();
             if (donnees.interieursVus == null) donnees.interieursVus = new List<string>();
             if (donnees.stats == null) donnees.stats = new Statistiques();
+            if (donnees.setup == null) donnees.setup = new SetupSauve();
+            if (donnees.setup.articles == null) donnees.setup.articles = new List<PlacementSetup>();
         }
 
         // A appeler apres avoir modifie Reglages.
@@ -243,10 +296,17 @@ namespace PCArchitecte
             if (s.finitions != null)
                 foreach (var nom in s.finitions)
                     if (Enum.TryParse(nom, out Finition f)) faites.Add(f);
-            c.DefinirBios(new ReglagesBios { profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 2), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco });
-            c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer, faites, s.budget,
-                string.IsNullOrEmpty(s.carteGraphique2) ? null : Catalogue.Trouver(s.carteGraphique2));
-            c.DefinirSysteme(s.systeme, s.pilotes);
+            // Tout est lu dans la fiche AVANT de toucher au montage : chaque changement peut declencher
+            // un enregistrement du montage en cours, qui remplacerait la fiche qu'on est en train de lire.
+            var bios = new ReglagesBios { profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 2), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco };
+            var objectif = s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer;
+            var seconde = string.IsNullOrEmpty(s.carteGraphique2) ? null : Catalogue.Trouver(s.carteGraphique2);
+            int budget = s.budget;
+            string systeme = s.systeme;
+            bool pilotes = s.pilotes;
+            c.Remplacer(pieces, objectif, faites, budget, seconde);
+            c.DefinirBios(bios);
+            c.DefinirSysteme(systeme, pilotes);
         }
 
         // Premier nom libre du genre « PC gamer 2 ».

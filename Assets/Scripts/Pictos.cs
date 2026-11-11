@@ -187,7 +187,7 @@ namespace PCArchitecte
         static void Tracer(Painter2D trait, string trace, float k)
         {
             int i = 0;
-            Vector2 courant = Vector2.zero;
+            Vector2 courant = Vector2.zero, depart = Vector2.zero;
             float Lire()
             {
                 while (i < trace.Length && (trace[i] == ' ' || trace[i] == ',')) i++;
@@ -204,13 +204,14 @@ namespace PCArchitecte
                 switch (c)
                 {
                     case ' ': break;
-                    case 'M': courant = Point(); trait.MoveTo(courant); break;
+                    case 'M': courant = depart = Point(); trait.MoveTo(courant); break;
                     case 'L': courant = Point(); trait.LineTo(courant); break;
                     case 'H': courant = new Vector2(Lire() * k, courant.y); trait.LineTo(courant); break;
                     case 'V': courant = new Vector2(courant.x, Lire() * k); trait.LineTo(courant); break;
                     case 'Q': { var p = Point(); courant = Point(); trait.QuadraticCurveTo(p, courant); break; }
                     case 'C': { var p1 = Point(); var p2 = Point(); courant = Point(); trait.BezierCurveTo(p1, p2, courant); break; }
-                    case 'Z': trait.ClosePath(); break;
+                    // Retour explicite au depart : ClosePath se trompe de point quand le trace commence par une courbe.
+                    case 'Z': courant = depart; trait.LineTo(depart); break;
                     case 'O':
                     {
                         var centre = Point(); float r = Lire() * k;

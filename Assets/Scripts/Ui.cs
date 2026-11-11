@@ -129,6 +129,28 @@ namespace PCArchitecte
             return t;
         }
 
+        // Voile qui reste plein sur une part de la largeur (plateau), puis s'efface en douceur vers la droite.
+        public static void Voile(VisualElement e, Color couleur, float plateau)
+        {
+            string cle = "voile" + ColorUtility.ToHtmlStringRGBA(couleur) + plateau.ToString("0.00");
+            if (!degrades.TryGetValue(cle, out var t) || t == null)
+            {
+                const int n = 128;
+                t = new Texture2D(n, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+                for (int i = 0; i < n; i++)
+                {
+                    float part = i / (float)(n - 1);
+                    float fondu = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(plateau, 1f, part));
+                    t.SetPixel(i, 0, new Color(couleur.r, couleur.g, couleur.b, couleur.a * fondu));
+                }
+                t.Apply(false, true);
+                degrades[cle] = t;
+            }
+            e.style.backgroundImage = new StyleBackground(t);
+            e.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            e.style.backgroundColor = Color.clear;
+        }
+
         public static void FondDegrade(VisualElement e, Color a, Color b, bool vertical = false)
         {
             e.style.backgroundImage = new StyleBackground(Degrade(a, b, vertical));
