@@ -409,8 +409,12 @@ namespace PCArchitecte
             return liste.Count;
         }
 
+        // Les tests automatiques coupent l'ecriture : ils ne doivent jamais toucher a la sauvegarde du joueur.
+        public static bool EcritureSuspendue;
+
         static void Ecrire()
         {
+            if (EcritureSuspendue) return;
             try
             {
                 File.WriteAllText(Chemin, JsonUtility.ToJson(donnees, true));

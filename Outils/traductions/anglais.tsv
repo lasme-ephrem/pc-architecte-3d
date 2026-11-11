@@ -1333,3 +1333,453 @@ Vue	View
 Conseiller	Advisor
 Trois ans	Three years
 SATA, vers le second disque	SATA, to the second drive
+Aucun système sur le SSD : démarrage sur la clé de test du banc. Passe devant l'écran pour installer le tien.	No operating system on the SSD: booting from the bench's test stick. Go to the screen to install your own.
+Chargement de {0}...	Loading {0}...
+Facultatif, pour l'IA. Deux cartes graphiques additionnent leur mémoire vidéo : un grand modèle se répartit sur les deux. Il faut une carte mère à deux ports reliés au processeur, une tour assez haute et une alimentation solide. En jeu, la seconde carte ne sert à rien.	Optional, for AI. Two graphics cards add up their video memory: a large model is spread across both. You need a motherboard with two slots wired to the processor, a tall enough tower and a strong power supply. In games, the second card is useless.
+Seconde carte graphique	Second graphics card
+100 € par an au plus, avec une aptitude de 58 ou plus	€100 a year at most, with a score of 58 or more
+3 600 €, et pas une seule remarque du diagnostic : puissant, frais, discret, bien alimenté.	€3,600, and not a single remark from the diagnostic: powerful, cool, quiet, well powered.
+36 dB au plus, et le grand modèle (40 Go) se charge	36 dB at most, and the large model (40 GB) loads
+37 dB au plus	37 dB at most
+50 images par seconde pour 3 600 € au plus, écran compris	50 frames per second for €3,600 at most, screen included
+Aptitude au jeu de 70 ou plus	Gaming score of 70 or more
+Aucune carte grand public ne loge seule un très grand modèle. Monte deux cartes graphiques : leur mémoire vidéo s'additionne.	No consumer card can hold a very large model on its own. Fit two graphics cards: their video memory adds up.
+Deux cartes, un modèle	Two cards, one model
+Faire tourner chez soi un très grand modèle (70 Go) sans se ruiner : ce qui ne tient pas en mémoire vidéo débordera dans la mémoire vive.	Run a very large model (70 GB) at home without going broke: whatever does not fit in video memory will overflow into system memory.
+Gamer à 1 800 €	Gaming for €1,800
+Il atteint 45 images par seconde	It reaches 45 frames per second
+Il coûte 1 400 € au plus	It costs €1,400 at most
+Il coûte 1 800 € au plus	It costs €1,800 at most
+Il coûte 110 € d'électricité par an au plus	It costs €110 of electricity a year at most
+Il écrit à 2 jetons par seconde ou plus	It writes 2 tokens per second or more
+Il écrit à 2,3 jetons par seconde ou plus	It writes 2.3 tokens per second or more
+L'IA qui chuchote	The whispering AI
+Le PC démarre avec deux cartes graphiques	The PC boots with two graphics cards
+Le PC démarre sur l'écran 4K et affiche 40 images par seconde en aventure	The PC boots on the 4K screen and shows 40 frames per second in adventure games
+Le PC démarre, le modèle moyen (20 Go) tient en mémoire vidéo, 38 dB au plus	The PC boots, the medium model (20 GB) fits in video memory, 38 dB at most
+Le PC démarre, le surcoût ne dépasse pas 600 €, aptitude au jeu de 60 ou plus	The PC boots, the extra cost stays within €600, gaming score of 60 or more
+Le PC démarre, respecte le budget et charge le très grand modèle	The PC boots, stays within budget and loads the very large model
+Le grand modèle (40 Go) tient en entier dans la mémoire vidéo	The large model (40 GB) fits entirely in video memory
+Le très grand modèle (70 Go) y tient aussi	The very large model (70 GB) fits too
+Sous 78 °C et à 38 dB au plus	Under 78 °C and 38 dB at most
+Tout doit tenir dans la mini-tour compacte : carte mère micro-ATX, peu d'air, tout chauffe plus vite. Jusqu'où peut-on aller ?	Everything must fit in the compact mini tower: micro-ATX motherboard, little air, everything heats up faster. How far can you go?
+Un ami veut jouer sans se ruiner. Avec les prix de 2026, tire le meilleur d'un budget de 1 800 €.	A friend wants to game without going broke. With 2026 prices, make the most of a €1,800 budget.
+Un assistant d'IA qui tourne toute la journée dans le salon : il doit rester discret, sans renoncer à la mémoire vidéo.	An AI assistant that runs all day in the living room: it must stay quiet, without giving up video memory.
+Un géant pour 3 500 €	A giant for €3,500
+Cette carte mère n'a qu'un port de carte graphique relié au processeur : pas de seconde carte. Il faut un modèle à deux ports (x8/x8).	This motherboard has only one graphics card slot wired to the processor: no second card. You need a model with two slots (x8/x8).
+Deux cartes graphiques : {0} Go de mémoire vidéo au total. Chaque carte reçoit 8 lignes PCIe au lieu de 16, sans effet notable en IA.	Two graphics cards: {0} GB of video memory in total. Each card gets 8 PCIe lanes instead of 16, with no noticeable effect for AI.
+En jeu, la seconde carte graphique ne sert à rien : les jeux n'utilisent plus qu'une carte. Elle n'est utile qu'en IA et en calcul.	In games, the second graphics card is useless: games now use a single card. It only helps for AI and computing.
+La seconde carte graphique n'a pas son câble d'alimentation : le PC refuse de démarrer.	The second graphics card has no power cable: the PC refuses to boot.
+La seconde carte graphique occupe le port de la carte d'extension : c'est l'une ou l'autre.	The second graphics card takes the expansion card's slot: it is one or the other.
+Mémoire vive trop juste : vise au moins autant de mémoire vive que de mémoire vidéo ({0} Go) pour charger les modèles.	Not enough system memory: aim for at least as much system memory as video memory ({0} GB) to load models.
+Une mini-tour n'a pas la hauteur pour deux cartes graphiques.	A mini tower is not tall enough for two graphics cards.
+Prix constatés en France le {0}. Les performances sont des estimations.	Prices seen in France on {0}. Performance figures are estimates.
+Brancher le câble de la seconde carte graphique	Plug in the second graphics card's cable
+Chaque carte graphique a son propre câble : deux cartes, deux câbles, et une alimentation qui fournit les deux.	Each graphics card has its own cable: two cards, two cables, and a power supply that feeds both.
+4 × RTX 3090 (96 Go de mémoire vidéo)  ·  {0}  ·  {1}	4 × RTX 3090 (96 GB of video memory)  ·  {0}  ·  {1}
+Ajuster	Fine-tune
+Ajuster (« fine-tuning ») : on apprend au modèle ton vocabulaire ou ton style avec quelques milliers d'exemples. Il faut garder en mémoire, en plus du modèle, les calculs intermédiaires : environ 60 % de plus.	Fine-tuning: you teach the model your vocabulary or your style with a few thousand examples. On top of the model, the intermediate calculations must be kept in memory: about 60% more.
+Discuter	Chat
+Discuter (« inférence ») : le modèle lit ta question et écrit sa réponse mot après mot. Il suffit qu'il tienne en mémoire.	Chatting (inference): the model reads your question and writes its answer word by word. It only has to fit in memory.
+Entraîner	Train
+Entraîner en entier : tous les nombres du modèle sont corrigés à chaque exemple. Il faut le modèle, ses corrections et l'état de l'apprentissage : environ quatre fois sa taille, en pleine précision. C'est le travail d'un centre de calcul.	Full training: every number in the model is corrected at each example. You need the model, its corrections and the training state: about four times its size, at full precision. That is a job for a data center.
+Station à 4 cartes d'occasion	Workstation with 4 used cards
+deux fois plus petit, réponses quasi identiques	half the size, nearly identical answers
+pleine précision : la référence	full precision: the reference
+quatre fois plus petit, très légère perte de finesse	a quarter of the size, very slight loss of finesse
+{0} Go de mémoire unifiée  ·  {1}	{0} GB of unified memory  ·  {1}
+Déplier	Expand
+Ma configuration	My build
+Monter	Build
+Replier	Collapse
+Voir l'écran	View the screen
+15 étapes pour monter ton premier PC, pas à pas.	15 steps to build your first PC, one at a time.
+15 étapes, pas à pas.	15 steps, one at a time.
+Aucun prix différent dans ton fichier : les prix relevés sont utilisés.	No different price in your file: the recorded prices are used.
+Bureau, chaise, clavier, souris…	Desk, chair, keyboard, mouse…
+Chaque pièce du catalogue est un vrai produit, avec sa référence exacte. Les prix ont été relevés en France le {0}, sur des sites de marchands et des comparateurs de prix.	Every part in the catalogue is a real product, with its exact reference. Prices were recorded in France on {0}, from retailer sites and price comparison sites.
+Choisir	Choose
+Confirmer	Confirm
+Continuer le montage	Continue the build
+Créer mon fichier de prix	Create my price file
+Défi {0}	Challenge {0}
+Emblème et couleur de « {0} »	Emblem and colour of "{0}"
+Fichier prêt : {0}	File ready: {0}
+IA	AI
+Impossible d'écrire le fichier : {0}	Could not write the file: {0}
+Jeu	Gaming
+Le jeu peut lire un fichier de prix que tu modifies avec un tableur ou le Bloc-notes : une ligne par pièce, avec son identifiant et son prix. Il se trouve dans tes Documents, dossier « PC Architecte », sous le nom « prix.tsv ».	The game can read a price file that you edit with a spreadsheet or Notepad: one line per part, with its identifier and its price. It is in your Documents, in the "PC Architecte" folder, under the name "prix.tsv".
+Les prix bougent chaque semaine. Dans la fiche d'une pièce, « Voir les prix en ligne » ouvre une recherche du produit dans ton navigateur.	Prices move every week. In a part's sheet, "See prices online" opens a search for the product in your browser.
+Mettre les prix à jour toi-même	Update the prices yourself
+Mon setup	My setup
+Montage guidé	Guided build
+Monte ton PC de 2026 avec de vraies pièces, à leurs vrais prix.	Build your 2026 PC with real parts, at their real prices.
+Nouveau profil	New profile
+Ouvrir le dossier	Open the folder
+Profil	Profile
+Profils	Profiles
+Relire mes prix	Reload my prices
+Réglages	Settings
+Son, image, langue, commandes.	Sound, picture, language, controls.
+Ta pièce : {0}	Your room: {0}
+Version {0}  ·  prix constatés le {1}	Version {0}  ·  prices seen on {1}
+budget {0}	budget {0}
+en cours	in progress
+il démarre	it boots
+incomplet ({0} pièces)	incomplete ({0} parts)
+montages	builds
+pannes trouvées	failures found
+succès	achievements
+{0} derniers prix connus	{0} last known prices
+{0} pièces  ·  {1}	{0} parts  ·  {1}
+{0} prix corrigés d'après ton fichier.	{0} prices corrected from your file.
+{0} prix corrigés par toi	{0} prices corrected by you
+{0} prix estimés	{0} estimated prices
+{0} prix relevés	{0} recorded prices
+{0} étoiles sur {1}	{0} stars out of {1}
+Écran titre	Title screen
+Établi vide, tout le catalogue.	Empty workbench, the whole catalogue.
+étoiles	stars
+audible	audible
+bruyant	loud
+discret	quiet
+2 cartes graphiques	2 graphics cards
+Alimentation conseillée	Recommended power supply
+Aération +{0}	Airflow +{0}
+Aération {0}	Airflow {0}
+Carte graphique {0} mm	Graphics card {0} mm
+Connecteur	Connector
+Dalle	Panel
+Dernier prix connu, vu le {0}	Last known price, seen on {0}
+Deux cartes graphiques	Two graphics cards
+Emplacements M.2	M.2 slots
+Fabricant	Manufacturer
+Graphique intégré	Integrated graphics
+Hauteur {0} mm	Height {0} mm
+Latence	Latency
+Modulaire	Modular
+Occasion	Used
+Prix corrigé dans ton fichier de prix	Price corrected in your price file
+Prix estimé le {0}	Price estimated on {0}
+Prix relevé le {0}	Price recorded on {0}
+Puce d'IA (NPU)	AI chip (NPU)
+Radiateur {0} mm	Radiator {0} mm
+Référence	Reference
+Réseau filaire	Wired network
+Technologie	Technology
+occasion, sans garantie	used, no warranty
+oui (x8/x8)	yes (x8/x8)
+{0} Go	{0} GB
+{0} To écrits	{0} TB written
+{0} W évacués	{0} W removed
+{0} cœurs	{0} cores
+{0} emplacements	{0} slots
+{0} ventilateurs	{0} fans
+Écriture	Write speed
+Épaisseur	Thickness
+État	Condition
+Budget : {0}	Budget: {0}
+Famille	Family
+Lien	Link
+Ma configuration (PC Architecte)	My build (PC Architecte)
+Prix (€)	Price (€)
+Prix constatés en France le {0}.	Prices seen in France on {0}.
+Produit	Product
+Relevé le	Recorded on
+Système	System
+Total : {0}	Total: {0}
+Vu chez	Seen at
+réf. {0}	ref. {0}
+ton fichier de prix	your price file
+Accessoires	Accessories
+Assise trop basse : les genoux remontent au-dessus des hanches.	Seat too low: your knees rise above your hips.
+Assise trop haute : les pieds ne reposent plus à plat (un repose-pieds aide).	Seat too high: your feet no longer rest flat (a footrest helps).
+Assise à bonne hauteur : pieds à plat, genoux à angle droit.	Seat at the right height: feet flat, knees at a right angle.
+Bras d'écran	Monitor arm
+Bureau	Desk
+Bureau en position debout : alterne assis et debout dans la journée.	Desk in standing position: alternate sitting and standing during the day.
+Casque	Headset
+Cette chaise ne soutient pas le bas du dos : pense à te lever souvent.	This chair does not support the lower back: remember to get up often.
+Chaise	Chair
+Choisis un bureau et une chaise pour juger la posture.	Choose a desk and a chair to rate the posture.
+Décoration	Decoration
+Enceintes	Speakers
+Haut de l'écran au niveau des yeux : la nuque reste droite.	Top of the screen at eye level: your neck stays straight.
+La chaise soutient le bas du dos.	The chair supports the lower back.
+Manette	Controller
+Micro	Microphone
+Plateau trop bas ou chaise trop haute : tu te voûtes. Vise 25 à 30 cm entre l'assise et le plateau.	Desk too low or chair too high: you hunch over. Aim for 25 to 30 cm between the seat and the desk top.
+Plateau trop haut ou chaise trop basse : tes épaules remontent. Vise 25 à 30 cm entre l'assise et le plateau.	Desk too high or chair too low: your shoulders rise. Aim for 25 to 30 cm between the seat and the desk top.
+Plateau à la bonne hauteur : avant-bras à plat, épaules relâchées.	Desk at the right height: forearms flat, shoulders relaxed.
+Sans lumière d'appoint, l'écran est la seule source le soir : les yeux fatiguent.	Without an extra light, the screen is the only light source in the evening: your eyes get tired.
+Souris	Mouse
+Tapis de souris	Mouse pad
+Un éclairage d'appoint repose les yeux le soir.	An extra light rests your eyes in the evening.
+Éclairage	Lighting
+Écran trop bas : tu penches la tête. Remonte-le avec un bras ou une rehausse.	Screen too low: you tilt your head down. Raise it with an arm or a riser.
+Écran trop haut : tu lèves le menton. Descends-le.	Screen too high: you lift your chin. Lower it.
+Écran trop loin : tu te penches pour lire. Rapproche-le.	Screen too far: you lean in to read. Bring it closer.
+Écran trop près : les yeux fatiguent. Recule-le à une longueur de bras.	Screen too close: your eyes get tired. Move it back to arm's length.
+Écran à bonne distance : environ une longueur de bras.	Screen at the right distance: about an arm's length.
+mesure...	measuring...
+ (cubes)	 (cubes)
+Performances	Performance
+(profil mémoire désactivé dans le BIOS)	(memory profile disabled in the BIOS)
+1. Le système	1. The system
+2. Le disque	2. The drive
+3. L'installation	3. The installation
+Assistant IA	AI assistant
+Assistant IA local	Local AI assistant
+Au repos (bureau)	Idle (desktop)
+Au repos, le processeur et la carte graphique s'endorment presque : le PC consomme peu et les ventilateurs ralentissent.	When idle, the processor and the graphics card almost fall asleep: the PC draws little power and the fans slow down.
+Aucun système d'exploitation trouvé.	No operating system found.
+Avec une partie à part, tes fichiers survivent à une réinstallation du système.	With a separate partition, your files survive a reinstallation of the system.
+Bienvenue sur ton PC !	Welcome to your PC!
+Brancher la clé et installer un système	Plug in the stick and install a system
+Bruit des ventilateurs	Fan noise
+C'est fluide.	It is smooth.
+C'est jouable, mais on sent les saccades.	It is playable, but you can feel the stutter.
+C'est saccadé : difficile d'y jouer.	It is choppy: hard to play.
+C'est très fluide.	It is very smooth.
+Carte vidéo de base Microsoft	Microsoft Basic Display Adapter
+Carte vidéo générique	Generic display adapter
+Ce modèle est trop gros pour ce PC : choisis-en un plus petit, ou ajoute de la mémoire.	This model is too big for this PC: pick a smaller one, or add memory.
+Ce que mesurent les capteurs de la carte mère. Bascule entre le repos et la pleine charge.	What the motherboard's sensors measure. Switch between idle and full load.
+Chaque jeu tourne au nombre d'images par seconde que ton montage sait produire. Regarde la différence.	Each game runs at the number of frames per second your build can produce. See the difference.
+Chaque pièce a besoin d'un pilote : le petit programme qui explique au système comment lui parler. L'installation n'en pose que des versions de base.	Every part needs a driver: the small program that tells the system how to talk to it. The installation only sets up basic versions.
+Chaque pièce que tu as montée, telle que le système la voit.	Every part you fitted, as the system sees it.
+Choisis une question ci-dessous.	Pick a question below.
+Comment ton stockage est découpé, et ce qu'on peut y ranger.	How your storage is divided, and what you can keep on it.
+Continuer	Continue
+Contrôleur réseau inconnu	Unknown network controller
+Copie des fichiers du système	Copying system files
+Copier 100 Go prend environ {0} depuis le SSD et {1} depuis ce disque : il est {2} fois plus lent, mais bien moins cher au gigaoctet.	Copying 100 GB takes about {0} from the SSD and {1} from this drive: it is {2} times slower, but much cheaper per gigabyte.
+Création du compte, réglage de l'heure et de la langue : le PC va redémarrer sur son propre disque.	Account creation, time and language settings: the PC will restart from its own drive.
+Derniers réglages	Final settings
+Disques	Drives
+Double démarrage : chaque système a sa part du disque, et on choisit à l'allumage. Jouer sous Windows, calculer sous Linux.	Dual boot: each system has its share of the drive, and you choose at power-on. Game on Windows, compute on Linux.
+Démarrage	Boot
+Démonstration au ralenti (quatre fois plus lent)	Slow-motion demonstration (four times slower)
+En charge (jeu ou calcul)	Under load (gaming or computing)
+En charge, presque toute l'électricité consommée devient de la chaleur que les ventilateurs doivent évacuer : {0}. À {1} heures par jour, cela fait environ {2} d'électricité par an.	Under load, almost all the electricity drawn becomes heat that the fans must remove: {0}. At {1} hours a day, that is about {2} of electricity a year.
+Entrer dans le BIOS	Enter the BIOS
+Environ {0} secondes sur un vrai PC avec ce SSD ({1} Mo/s).	About {0} seconds on a real PC with this SSD ({1} MB/s).
+Gestionnaire de matériel	Device manager
+Gratuit	Free
+Ici, quelques secondes. Sur un vrai PC avec ce SSD : environ {0} minutes.	Here, a few seconds. On a real PC with this SSD: about {0} minutes.
+Il faut un processeur et une carte graphique pour lancer un jeu.	You need a processor and a graphics card to launch a game.
+Il faut une carte graphique pour faire tourner un modèle.	You need a graphics card to run a model.
+Installation de {0}	Installing {0}
+Installation des fonctions	Installing features
+Installer les pilotes	Install the drivers
+Jeux	Games
+L'écran se redessine {0} fois par seconde. Au-delà, les images en plus que calcule la carte graphique ne se voient pas.	The screen redraws {0} times per second. Beyond that, the extra frames computed by the graphics card cannot be seen.
+Le PC a démarré, mais son SSD ({0}) est vide. Un PC sans système est une machine en parfait état qui ne sait rien faire : c'est le système d'exploitation qui affiche le bureau, lance les programmes et parle à chaque pièce.	The PC has booted, but its SSD ({0}) is empty. A PC without a system is a machine in perfect condition that cannot do anything: the operating system is what shows the desktop, launches programs and talks to every part.
+Le disque est découpé en parties (partitions) : une petite pour le démarrage, que la carte mère sait lire, et une grande pour le système.	The drive is divided into parts (partitions): a small one for booting, which the motherboard can read, and a large one for the system.
+Le plus répandu : presque tous les jeux et les logiciels du commerce sont faits pour lui. Il demande une licence.	The most widespread: almost all games and commercial software are made for it. It requires a licence.
+Le système d'exploitation fait le lien entre tes programmes et les pièces que tu as montées.	The operating system links your programs to the parts you fitted.
+Le système déballe ses fichiers et prépare ce dont il a besoin pour démarrer seul.	The system unpacks its files and prepares what it needs to boot on its own.
+Le système démarre maintenant sur ton propre SSD. Ouvre une application à gauche pour voir ce que ta machine a dans le ventre.	The system now boots from your own SSD. Open an application on the left to see what your machine is made of.
+Le système occupe environ {0} Go. Il reste {1} Go : de quoi installer {2} gros jeux de 100 Go, ou {3} modèles d'IA de 20 Go.	The system takes about {0} GB. {1} GB remain: enough to install {2} big 100 GB games, or {3} 20 GB AI models.
+Le système va sur le SSD le plus rapide : c'est lui qui est lu à chaque démarrage et à chaque lancement de programme.	The system goes on the fastest SSD: it is read at every boot and every time a program starts.
+Les deux	Both
+Les fichiers passent de la clé USB au SSD. C'est le débit de la clé, plus que celui du SSD, qui limite cette étape.	The files move from the USB stick to the SSD. The stick's speed, more than the SSD's, limits this step.
+Les trois billes vont à la même vitesse ; seule change la fréquence à laquelle leur position est redessinée. Plus la fréquence est haute, plus le mouvement est continu : c'est ce qu'on ressent en déplaçant la souris ou en tournant la caméra d'un jeu.	The three balls move at the same speed; only the rate at which their position is redrawn changes. The higher the rate, the more continuous the motion: that is what you feel when moving the mouse or turning the camera in a game.
+Libre et gratuit. C'est le système des serveurs et de la plupart des outils d'IA. Beaucoup de jeux y tournent, pas tous.	Free and open. It is the system of servers and of most AI tools. Many games run on it, not all.
+Licence : {0}, ajoutée à ta liste	Licence: {0}, added to your list
+Licence Windows : {0}	Windows licence: {0}
+Licence payante	Paid licence
+Matériel	Hardware
+Mes archives	My archives
+Mes fichiers	My files
+Mode économie	Power-saving mode
+Moniteur	Monitor
+Moniteur de ressources	Resource monitor
+Non détecté : ses câbles ne sont pas branchés.	Not detected: its cables are not plugged in.
+On l'installe depuis une clé USB préparée sur un autre ordinateur.	It is installed from a USB stick prepared on another computer.
+Ouvre une application à gauche : elles lisent toutes le PC que tu as monté.	Open an application on the left: they all read the PC you built.
+Où l'installer ?	Where to install it?
+Pilote graphique de base : la carte graphique ne travaille presque pas. Installe les pilotes dans « Matériel ».	Basic graphics driver: the graphics card is barely working. Install the drivers in "Hardware".
+Pilotes de base	Basic drivers
+Pilotes manquants : ouvrir « Matériel »	Missing drivers: open "Hardware"
+Préparation du disque	Preparing the drive
+Quel système démarrer ?	Which system to boot?
+Quel système installer ?	Which system to install?
+Redémarrer	Restart
+Retour à l'atelier	Back to the workshop
+Seconde carte	Second card
+Suppr : entrer dans le BIOS   ·   Clic ou Entrée : continuer	Del: enter the BIOS   ·   Click or Enter: continue
+Ton PC calcule {0} images par seconde ; l'écran en affiche {1} ({2}, {3} Hz). Ce qui retient le reste : {4}.	Your PC computes {0} frames per second; the screen shows {1} ({2}, {3} Hz). What holds back the rest: {4}.
+Ton disque de {0} s'affichera « {1} Go » dans le système : le fabricant compte en milliards d'octets, le système en puissances de deux. Rien n'a disparu.	Your {0} drive will show as "{1} GB" in the system: the manufacturer counts in billions of bytes, the system in powers of two. Nothing has disappeared.
+Ton second disque ({0}) servira d'entrepôt : il n'est pas touché par l'installation.	Your second drive ({0}) will serve as a warehouse: the installation does not touch it.
+Ton écran sait afficher {0} images par seconde, mais il est réglé sur 60 : c'est le réglage par défaut après une installation, et beaucoup de joueurs l'oublient.	Your screen can show {0} frames per second, but it is set to 60: that is the default setting after an installation, and many players forget it.
+Tous les pilotes sont installés : la carte graphique travaille à pleine vitesse, le réseau et le son aussi.	All drivers are installed: the graphics card works at full speed, and so do the network and the sound.
+Tout le disque pour le système	The whole drive for the system
+Un modèle de langage qui tourne sur ta machine, sans Internet. Il écrit à la vitesse que ton montage permet.	A language model that runs on your machine, without the Internet. It writes at the speed your build allows.
+Un pilote est le petit programme qui explique au système comment parler à une pièce. Sans celui de la carte graphique, l'image s'affiche, mais la carte ne calcule presque rien : les jeux rament et l'IA ne l'utilise pas. Sur un vrai PC, on le télécharge sur le site du fabricant.	A driver is the small program that tells the system how to talk to a part. Without the graphics card's driver, the picture shows, but the card computes almost nothing: games crawl and AI does not use it. On a real PC, you download it from the manufacturer's site.
+Une licence Windows	A Windows licence
+Une partie à part pour mes fichiers	A separate partition for my files
+Windows 11 démarre dans {0} secondes si tu ne choisis pas.	Windows 11 boots in {0} seconds if you do not choose.
+Windows 11 et Linux	Windows 11 and Linux
+aucun système	no system
+ce modèle ne tient pas dans ta mémoire	this model does not fit in your memory
+dalle {0}	{0} panel
+déborde dans la mémoire vive	overflows into system memory
+en réalité : {0}	in reality: {0}
+images/s	frames/s
+le pilote graphique manquant	the missing graphics driver
+pilote de base	basic driver
+pilote intégré au système	driver built into the system
+pilote à jour	driver up to date
+processeur limité à {0} W	processor limited to {0} W
+sans pilote : calculé par le processeur	no driver: computed by the processor
+tient en entier dans la mémoire vidéo	fits entirely in video memory
+{0}  ·  lecture {1} Mo/s  ·  entrepôt pour ce qui n'a pas besoin de vitesse	{0}  ·  read {1} MB/s  ·  warehouse for what does not need speed
+{0}  ·  {1}  ·  jusqu'à {2} Hz	{0}  ·  {1}  ·  up to {2} Hz
+{0} Go {1} à {2} MHz	{0} GB {1} at {2} MHz
+{0} jetons par seconde	{0} tokens per second
+{0} secondes	{0} seconds
+{0} vendus  ·  {1} Go affichés par le système  ·  lecture {2} Mo/s	{0} sold  ·  {1} GB shown by the system  ·  read {2} MB/s
+Certaines machines n'ont qu'une seule grande mémoire, partagée entre processeur et puce graphique : moins rapides qu'une grosse carte graphique, mais elles chargent d'énormes modèles.	Some machines have a single large memory, shared between the processor and the graphics chip: slower than a big graphics card, but they load huge models.
+Combien de bits pour écrire chaque nombre. Compresser réduit la taille : {0}.	How many bits are used to write each number. Compressing reduces the size: {0}.
+En milliards de nombres (paramètres). Plus il y en a, plus le modèle est fin, et lourd.	In billions of numbers (parameters). The more there are, the finer the model, and the heavier.
+Et avec une autre machine ?	What about another machine?
+Et le NPU ?	What about the NPU?
+Heures de calcul par jour	Hours of computing per day
+Il manque {0} Go : ce modèle ne peut pas se charger sur ce PC. Compresse-le, prends plus de mémoire vidéo, ou plus de mémoire vive.	{0} GB are missing: this model cannot load on this PC. Compress it, get more video memory, or more system memory.
+Le NPU est une petite puce d'IA logée dans le processeur. Elle consomme très peu et sert aux tâches légères et permanentes : flouter le fond de la webcam, transcrire la voix, retoucher une photo. Elle est bien trop modeste pour un modèle de langage : là, c'est la carte graphique qui travaille.	The NPU is a small AI chip housed in the processor. It draws very little power and handles light, always-on tasks: blurring the webcam background, transcribing speech, retouching a photo. It is far too modest for a language model: there, the graphics card does the work.
+Le modèle se partage entre les deux cartes et tient en entier dans leur mémoire vidéo : chaque mot traverse les deux cartes, au rythme de la plus lente.	The model is split between the two cards and fits entirely in their video memory: each word goes through both cards, at the pace of the slower one.
+Modèle de {0} milliards de paramètres en {1} bits : {2} Go à loger pour {3}.	Model of {0} billion parameters at {1} bits: {2} GB to hold for {3}.
+Monte d'abord une carte graphique : sans elle, tout le modèle tourne sur le processeur, très lentement.	Fit a graphics card first: without one, the whole model runs on the processor, very slowly.
+Mémoire vidéo de la carte graphique	Graphics card video memory
+Mémoire vidéo de la seconde carte	Second card video memory
+Où se range un modèle de langage dans ton PC, et à quelle vitesse il répond.	Where a language model sits in your PC, and how fast it answers.
+Précision	Precision
+Sa réponse, à cette vitesse	Its answer, at this speed
+Taille du modèle	Model size
+Ton PC	Your PC
+Ton processeur en a un. 	Your processor has one. 
+Ton processeur n'en a pas. 	Your processor does not have one. 
+Tout tient dans la mémoire vidéo : c'est le cas idéal, la carte graphique calcule seule.	Everything fits in video memory: this is the ideal case, the graphics card computes alone.
+Une case = {0} Go. En couleur : le modèle. En gris : le système. Vide : libre.	One square = {0} GB. In colour: the model. In grey: the system. Empty: free.
+Vitesses : ordres de grandeur. Prix constatés le {0} ; certaines de ces machines ne se vendent plus neuves.	Speeds: orders of magnitude. Prices seen on {0}; some of these machines are no longer sold new.
+Vue IA	AI view
+dernier prix connu	last known price
+déborde	overflows
+environ {0} mots par seconde	about {0} words per second
+jetons par seconde	tokens per second
+le modèle n'y tient pas	the model does not fit
+pour 10 000 exemples	for 10,000 examples
+prix estimé	estimated price
+tirés à la prise	drawn from the wall
+un ajustement courant	a typical fine-tuning run
+une goutte d'eau : un vrai entraînement en lit des milliards	a drop in the ocean: real training reads billions
+{0} Go de mémoire vidéo	{0} GB of video memory
+{0} Go de mémoire vive	{0} GB of system memory
+{0} Go débordent dans la mémoire vive : cette partie est calculée par le processeur, bien plus lentement, et elle freine tout le reste.	{0} GB overflow into system memory: that part is computed by the processor, much more slowly, and it holds back everything else.
+{0} jours	{0} days
+{0} par mois	{0} a month
+{0} par mois à {1} h par jour	{0} a month at {1} h a day
+Comparée	Compared
+Compatibles	Compatible
+Dans mon budget	Within my budget
+Détails	Details
+En savoir plus	Learn more
+Glisser une pièce vers le PC  ·  Étiquette verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer	Drag a part onto the PC  ·  Green label: do the step  ·  Drag in empty space: rotate  ·  Wheel: zoom
+Montage terminé	Build complete
+Pièces posées · {0} gestes à faire	Parts fitted · {0} steps to do
+Réduire	Collapse
+Toutes	All
+Voir les prix en ligne	See prices online
+{0} pièces sur {1}	{0} parts out of {1}
+{0} prix corrigés par ton fichier.	{0} prices corrected by your file.
+Ma config	My build
+Panne	Failure
+Quiz pièces	Parts quiz
+Aucune pièce pour l'instant.	No parts yet.
+Budget du PC : {0}	PC budget: {0}
+Chercher ce produit en ligne	Search for this product online
+Code copié : {0}	Code copied: {0}
+Copier la liste	Copy the list
+Emporter la liste	Take the list with you
+Enregistrer en tableau (.csv)	Save as a table (.csv)
+Enregistrer en texte	Save as text
+Fichier écrit : {0}	File written: {0}
+Les prix changent chaque semaine : vérifie-les avant d'acheter. Le bouton en bout de ligne ouvre une recherche du produit dans ton navigateur.	Prices change every week: check them before buying. The button at the end of each line opens a search for the product in your browser.
+Liste	List
+Liste copiée : colle-la où tu veux (Ctrl+V).	List copied: paste it wherever you like (Ctrl+V).
+Montage incomplet	Incomplete build
+Monte des pièces dans l'atelier : elles apparaîtront ici avec leur référence et leur prix.	Fit parts in the workshop: they will appear here with their reference and price.
+Réf. {0}	Ref. {0}
+dont le PC : {0}  ·  le setup : {1}	of which the PC: {0}  ·  the setup: {1}
+dépassé de {0}	over by {0}
+il reste {0}	{0} left
+{0} W en charge  ·  alimentation conseillée : {1} W	{0} W under load  ·  recommended power supply: {1} W
+{0} articles  ·  prix constatés en France le {1}	{0} items  ·  prices seen in France on {1}
+1 écran	1 screen
+2 écrans	2 screens
+Accoudoirs {0}	Armrests {0}
+Ajouter	Add
+Assis-debout	Sit-stand
+Assise	Seat
+Choisis d'abord un bureau : c'est sur lui que tout se pose.	Choose a desk first: everything sits on it.
+Dans mon setup	In my setup
+En angle	Corner
+Filaire	Wired
+Glisser un objet du plateau : le déplacer  ·  R : le tourner  ·  Glisser dans le vide : tourner la vue  ·  Molette : zoomer	Drag an object on the desk: move it  ·  R: rotate it  ·  Drag in empty space: rotate the view  ·  Wheel: zoom
+Jour	Day
+Mon espace	My space
+Mur	Wall
+Néon	Neon
+Plateau	Desk top
+Prix en ligne	Prices online
+Sans fil	Wireless
+Soir	Evening
+Sol	Floor
+Soutien lombaire	Lumbar support
+Total du setup	Setup total
+Tourner	Rotate
+Tu peux en ajouter plusieurs.	You can add several.
+Un seul à la fois : en choisir un autre le remplace.	Only one at a time: choosing another replaces it.
+Yeux à l'écran	Eyes to screen
+{0} articles	{0} items
+Écran au-dessus du plateau	Screen above the desk top
+Carte mère X870E ATX deux cartes graphiques	X870E ATX motherboard, two graphics cards
+Pensée pour la création et l'IA : deux ports de carte graphique reliés au processeur, réseau 10 Gbit/s.	Designed for creation and AI: two graphics card slots wired to the processor, 10 Gbit/s network.
+Carte mère Z890 ATX deux cartes graphiques	Z890 ATX motherboard, two graphics cards
+L'équivalent Intel : deux cartes graphiques côte à côte, chacune sur 8 lignes PCIe.	The Intel equivalent: two graphics cards side by side, each on 8 PCIe lanes.
+GeForce RTX 3090 d'occasion	Used GeForce RTX 3090
+La carte fétiche de l'IA à petit budget : 24 Go de mémoire vidéo pour le prix d'une carte de milieu de gamme. D'occasion, sans garantie.	The favourite card of low-budget AI: 24 GB of video memory for the price of a mid-range card. Used, no warranty.
+Intel Arc Pro B60 24 Go	Intel Arc Pro B60 24 GB
+Une carte professionnelle modeste mais dotée de 24 Go : lente, sobre, faite pour être montée par deux.	A modest professional card that still has 24 GB: slow, frugal, made to be fitted in pairs.
+Radeon AI PRO R9700 32 Go	Radeon AI PRO R9700 32 GB
+La puce de la RX 9070 XT avec deux fois plus de mémoire vidéo : 32 Go pour charger de gros modèles.	The RX 9070 XT's chip with twice the video memory: 32 GB to load big models.
+RTX PRO 5000 48 Go	RTX PRO 5000 48 GB
+Carte de station de travail : 48 Go de mémoire vidéo dans une carte fine à turbine, conçue pour être empilée.	Workstation card: 48 GB of video memory in a slim blower card, designed to be stacked.
+RTX PRO 6000 96 Go	RTX PRO 6000 96 GB
+Le sommet des stations de travail : 96 Go de mémoire vidéo, de quoi charger seule un très grand modèle.	The top of the workstation range: 96 GB of video memory, enough to load a very large model on its own.
+Un PC qui démarre pour moins de 1 300 €.	A PC that boots for under €1,300.
+Tous les défis réussis.	All challenges completed.
+Liste de courses	Shopping list
+Ta configuration copiée ou enregistrée avec ses références et ses prix.	Your build copied or saved with its references and prices.
+Premier démarrage	First boot
+Un système installé sur le PC que tu as monté.	A system installed on the PC you built.
+À jour	Up to date
+Tous les pilotes installés depuis le bureau.	All drivers installed from the desktop.
+Il répond	It answers
+Un assistant d'IA qui tourne sur ton propre PC t'a répondu.	An AI assistant running on your own PC answered you.
+Deux valent mieux qu'une	Two are better than one
+Un PC à deux cartes graphiques qui démarre.	A PC with two graphics cards that boots.
+Chez soi	At home
+Un setup complet : bureau, chaise, clavier et souris.	A complete setup: desk, chair, keyboard and mouse.
+Dos droit	Straight back
+Une ergonomie de 90 ou plus dans ton setup.	A posture score of 90 or more in your setup.
+C'est quoi, la mémoire vidéo ?	What is video memory?
+Pourquoi mon PC chauffe ?	Why does my PC get hot?
+À quoi sert le SSD ?	What is the SSD for?
+Faut-il plus de mémoire vive ?	Do I need more memory?
+La mémoire vidéo est la mémoire propre à la carte graphique. Elle est placée tout contre les cœurs de calcul, pour qu'ils y lisent très vite. En jeu, elle garde les images des décors. Pour moi, elle garde tous mes nombres : si j'y tiens en entier, je réponds vite ; si je déborde dans la mémoire vive, je ralentis beaucoup.	Video memory is the graphics card's own memory. It sits right next to the computing cores, so they can read it very fast. In games, it holds the images of the scenery. For me, it holds all my numbers: if I fit in it entirely, I answer fast; if I overflow into system memory, I slow down a lot.
+Presque toute l'électricité qu'une puce consomme ressort en chaleur. Plus ton processeur et ta carte graphique travaillent, plus ils en dégagent. Le refroidisseur la conduit vers l'air, et les ventilateurs du boîtier l'emportent dehors. Si l'air circule mal, la puce ralentit d'elle-même pour ne pas s'abîmer.	Almost all the electricity a chip draws comes out as heat. The harder your processor and graphics card work, the more they give off. The cooler carries it to the air, and the case fans take it outside. If the air flows badly, the chip slows itself down to avoid damage.
+Le SSD est la mémoire qui ne s'efface pas quand on éteint. Il garde le système, tes jeux et tes fichiers. Rien ne s'y exécute : tout est d'abord copié dans la mémoire vive. Un SSD rapide raccourcit donc les démarrages et les chargements, pas le nombre d'images par seconde.	The SSD is the memory that is not erased when you power off. It keeps the system, your games and your files. Nothing runs on it: everything is first copied into system memory. So a fast SSD shortens boot and loading times, not the number of frames per second.
+La mémoire vive est l'établi du PC : tout ce qui est ouvert y est posé. Tant qu'il reste de la place, en ajouter ne change rien. Quand elle est pleine, le système range des choses sur le SSD, bien plus lent, et tout se met à ramer. Pour jouer, 32 Go suffisent ; pour l'IA, cela dépend de la taille du modèle.	System memory is the PC's workbench: everything that is open sits on it. As long as there is room left, adding more changes nothing. When it is full, the system moves things to the SSD, which is far slower, and everything starts to crawl. For gaming, 32 GB is enough; for AI, it depends on the size of the model.
+Un PC, c'est une équipe. Le processeur donne les ordres, la mémoire vive garde le travail en cours, le SSD range ce qui doit rester, et la carte graphique calcule des milliers de choses à la fois. Pour un modèle de langage, tout se joue dans la mémoire vidéo : chaque mot que j'écris demande de relire tous mes nombres, et ils doivent tenir au plus près des cœurs de calcul. 	A PC is a team. The processor gives the orders, system memory holds the work in progress, the SSD stores what must stay, and the graphics card computes thousands of things at once. For a language model, it all comes down to video memory: every word I write requires rereading all my numbers, and they must sit as close as possible to the computing cores. 

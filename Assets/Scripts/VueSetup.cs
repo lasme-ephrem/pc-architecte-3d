@@ -318,7 +318,7 @@ namespace PCArchitecte
                     if (r.Oui("micro")) l.Add(Tr.T("Micro"));
                     break;
                 case FamilleSetup.Micro: Si("liaison"); Si("directivite"); break;
-                case FamilleSetup.Webcam: Si("definition"); Si("images_s", "{0} images/s"); break;
+                case FamilleSetup.Webcam: Si("definition"); Si("images_s", Tr.T("{0} images/s")); break;
                 case FamilleSetup.Enceintes: Si("canaux"); Si("puissance_w", "{0} W"); break;
                 case FamilleSetup.Manette: if (r.Oui("sans_fil")) l.Add(Tr.T("Sans fil")); break;
                 case FamilleSetup.Bras: l.Add(r.Entier("ecrans") >= 2 ? Tr.T("2 écrans") : Tr.T("1 écran")); Si("fixation"); break;

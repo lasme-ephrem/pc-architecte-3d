@@ -14,6 +14,11 @@ namespace PCArchitecte
         {
             Langue = langue == "en" ? "en" : "fr";
             table = Langue == "en" ? TextesAnglais.Table : null;
+            // Les nombres a virgule suivent la langue du jeu, quelle que soit celle de Windows : « 2,5 » en francais, « 2.5 » en anglais.
+            var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalSeparator = Langue == "en" ? "." : ",";
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = culture;
         }
 
         public static string T(string francais, params object[] valeurs)

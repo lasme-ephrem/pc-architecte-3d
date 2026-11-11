@@ -151,7 +151,7 @@ namespace PCArchitecte
             }
         }
 
-        static string Capacite(int go) => go >= 1000 ? (go / 1000f).ToString(go % 1000 == 0 ? "0" : "0.#") + " To" : go + " Go";
+        static string Capacite(int go) => Tr.NomPiece(go >= 1000 ? (go / 1000f).ToString(go % 1000 == 0 ? "0" : "0.#") + " To" : go + " Go");
 
         // ------------------------------------------------------------ demarrage (ecran de la carte mere)
 

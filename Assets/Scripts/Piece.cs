@@ -173,7 +173,7 @@ namespace PCArchitecte
             return id;
         }
 
-        static string Capacite(int go) => go >= 1000 ? (go / 1000) + " To" : go + " Go";
+        static string Capacite(int go) => Tr.NomPiece(go >= 1000 ? (go / 1000) + " To" : go + " Go");
 
         // Resume en une ligne, affiche sur la carte du catalogue.
         public string LigneSpecs()
@@ -241,7 +241,7 @@ namespace PCArchitecte
                     if (ecranPompe) l.Add(Tr.T("Écran"));
                     break;
                 case Emplacement.Memoire:
-                    l.Add(capaciteGo + " Go");
+                    l.Add(Tr.T("{0} Go", capaciteGo));
                     l.Add(typeMemoire + "-" + frequence);
                     if (latence > 0) l.Add("CL" + latence);
                     break;
@@ -364,7 +364,7 @@ namespace PCArchitecte
                     L(Tr.T("Bruit"), bruitDb + " dB", bruitDb, -1);
                     break;
                 case Emplacement.Memoire:
-                    L(Tr.T("Capacité"), capaciteGo + " Go", capaciteGo, 1);
+                    L(Tr.T("Capacité"), Tr.T("{0} Go", capaciteGo), capaciteGo, 1);
                     L(Tr.T("Barrettes"), barrettes.ToString());
                     L(Tr.T("Norme"), typeMemoire);
                     L(Tr.T("Fréquence"), frequence + " MHz", frequence, 1);
@@ -380,7 +380,7 @@ namespace PCArchitecte
                     if (!string.IsNullOrEmpty(cellules)) L(Tr.T("Technologie"), cellules);
                     break;
                 case Emplacement.CarteGraphique:
-                    L(Tr.T("Mémoire vidéo"), vramGo + " Go", vramGo, 1);
+                    L(Tr.T("Mémoire vidéo"), Tr.T("{0} Go", vramGo), vramGo, 1);
                     L(Tr.T("Consommation"), watts + " W", watts, -1);
                     L(Tr.T("Longueur"), longueurMm + " mm", longueurMm, -1);
                     L(Tr.T("Indice en jeu"), indiceJeu + "/100", indiceJeu, 1);

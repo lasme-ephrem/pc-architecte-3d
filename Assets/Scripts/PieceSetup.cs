@@ -393,8 +393,8 @@ namespace PCArchitecte
                     {
                         // « 900x400 » : largeur puis profondeur, en millimetres.
                         var cotes = r.Texte("dimensions_mm").Split('x');
-                        float l = cotes.Length > 1 && float.TryParse(cotes[0], out float a0) ? a0 / 100f : 4.5f;
-                        float p = cotes.Length > 1 && float.TryParse(cotes[1], out float a1) ? a1 / 100f : 4f;
+                        float l = cotes.Length > 1 && float.TryParse(cotes[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float a0) ? a0 / 100f : 4.5f;
+                        float p = cotes.Length > 1 && float.TryParse(cotes[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float a1) ? a1 / 100f : 4f;
                         bool verre = r.Texte("surface").StartsWith("verre");
                         objet = Formes.Bloc(racine, "Tapis de souris", surPlateau + new Vector3(0f, 0.015f, 0f), new Vector3(l, 0.03f, p), verre ? Formes.Mat(Hex("#1A2028"), 0.92f, 0.1f) : Formes.Mat(Hex("#14171C"), 0.08f, 0f, "tresse_n", 4f, 0.5f));
                         objet.transform.localRotation = Quaternion.Euler(0f, place.angle, 0f);
