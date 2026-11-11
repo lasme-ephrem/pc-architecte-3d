@@ -25,7 +25,7 @@ namespace PCArchitecte
         Camera cam;
         VisualElement bandeauHaut, zoneMilieu, blocObjectif, coucheEtiquettes;
         Label texteBudget, bulle;
-        Button boutonMonter, boutonComprendre, boutonGamer, boutonIA;
+        Button boutonMonter, boutonComprendre, boutonGamer, boutonIA, boutonAllumer;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
         float finBulle;
 
@@ -43,6 +43,7 @@ namespace PCArchitecte
             atelier.EtatChange += Rafraichir;
             atelier.Message += MontrerBulle;
             FiltresCatalogue.Change += Rafraichir;
+            atelier.Banc.Change += SurBanc;
             gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
@@ -122,6 +123,10 @@ namespace PCArchitecte
             modes.Add(boutonMonter);
             modes.Add(boutonComprendre);
             bandeauHaut.Add(modes);
+
+            boutonAllumer = Ui.Bouton(Tr.T("Allumer le PC"), () => { if (atelier.Banc.Etat == EtatBanc.Eteint) atelier.Banc.Allumer(); else atelier.Banc.Eteindre(); });
+            boutonAllumer.style.marginLeft = 24;
+            modes.Add(boutonAllumer);
 
             blocObjectif = Ui.Ligne();
             blocObjectif.Add(Ui.Texte(Tr.T("Objectif :"), 18, Palette.TexteDoux));
@@ -267,6 +272,11 @@ namespace PCArchitecte
 
             Ui.Activer(boutonMonter, !modeComprendre);
             Ui.Activer(boutonComprendre, modeComprendre);
+            bool allume = atelier.Banc.Etat != EtatBanc.Eteint;
+            boutonAllumer.text = allume ? Tr.T("Éteindre le PC") : Tr.T("Allumer le PC");
+            boutonAllumer.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
+            // Le bouton s'eclaire quand le PC est pret a demarrer : c'est l'etape suivante.
+            Ui.Activer(boutonAllumer, !allume && rapport.Pret);
             Ui.Activer(boutonGamer, atelier.Config.Objectif == Objectif.Gamer);
             Ui.Activer(boutonIA, atelier.Config.Objectif == Objectif.IA);
             blocObjectif.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
@@ -285,7 +295,20 @@ namespace PCArchitecte
             listeBas.Clear();
             if (modeComprendre) VueComprendre.Remplir(this);
             else VueMontage.Remplir(this, rapport);
+            if (!modeComprendre && atelier.Banc.Etat != EtatBanc.Eteint)
+            {
+                // Le moniteur du banc d'essai passe devant tout autre contenu flottant.
+                panneauFlottant.style.display = DisplayStyle.Flex;
+                VueBanc.Remplir(panneauFlottant, atelier.Banc);
+            }
             PlacerEtiquettes();
+        }
+
+        // Pendant le test, la barre avance a chaque image : on ne reconstruit que si l'etat change.
+        void SurBanc()
+        {
+            if (VueBanc.DoitReconstruire(atelier.Banc)) Rafraichir();
+            else VueBanc.Avancer(atelier.Banc);
         }
 
         void MontrerBulle(string texte, Niveau niveau)

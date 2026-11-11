@@ -73,6 +73,7 @@ namespace PCArchitecte
         public void Activer(bool actif)
         {
             if (Actif == actif) return;
+            if (actif && atelier.Banc != null) atelier.Banc.Eteindre();   // un seul mode a la fois
             Actif = actif;
             Nettoyer();
             LectureAuto = false;

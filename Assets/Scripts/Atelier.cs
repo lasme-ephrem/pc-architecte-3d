@@ -15,6 +15,7 @@ namespace PCArchitecte
         public Emplacement Selection { get; private set; } = Emplacement.Boitier;
         public event Action SelectionChangee;
         public Comprendre Comprendre { get; private set; }
+        public Banc Banc { get; private set; }
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
         public event Action EtatChange;
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
@@ -44,6 +45,7 @@ namespace PCArchitecte
             sons = GetComponent<Sons>();
             Comprendre = gameObject.AddComponent<Comprendre>();
             Comprendre.Change += ReconstruireReperes;
+            Banc = gameObject.AddComponent<Banc>();
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
             if (orbite) orbite.orbiteAuto = true;
