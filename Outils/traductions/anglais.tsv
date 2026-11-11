@@ -291,7 +291,7 @@ Fréquence	Refresh rate
 Gamer à 1 200 €	Gaming for €1,200
 GeForce RTX 5060 Ti 16 Go	GeForce RTX 5060 Ti 16 GB
 Glisser : tourner la vue  ·  Molette : zoomer  ·  Clic sur une pièce : voir son intérieur	Drag: rotate the view · Wheel: zoom · Click a part: see inside it
-Glisser une pièce du catalogue vers le PC  ·  Clic sur une sphère verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer	Drag a part from the catalogue onto the PC · Click a green sphere: do the step · Drag in empty space: rotate · Wheel: zoom
+Glisser une pièce vers le PC  ·  Étiquette : choisir l'emplacement  ·  Sphère verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer	Drag a part onto the PC · Label: choose the slot · Green sphere: do the step · Drag in empty space: rotate · Wheel: zoom
 Goulot : la mémoire vidéo est trop petite pour ce modèle. La réponse s'écrit plusieurs fois plus lentement.	Bottleneck: the video memory is too small for this model. The answer is written several times more slowly.
 Goulot : le {0} n'envoie pas ses ordres assez vite, la {1} attend. Les images par seconde sont limitées par le processeur.	Bottleneck: the {0} does not send its orders fast enough, the {1} waits. Frames per second are limited by the processor.
 Goulot : ça bouchonne	Bottleneck: traffic jam
@@ -985,3 +985,4 @@ Code copié : colle-le dans un message. Sur l'écran titre, « Ouvrir un code »
 Ouvrir le dossier des fiches	Open the sheets folder
 {0} : {1} images par seconde sur {2}	{0}: {1} frames per second on {2}
 Prix et performances : ordres de grandeur, pas des relevés.	Prices and performance: orders of magnitude, not measurements.
+{0} : pose une pièce ici	{0}: place a part here

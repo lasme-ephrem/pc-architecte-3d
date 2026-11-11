@@ -13,6 +13,30 @@ namespace PCArchitecte.Outils
     {
         const string CheminScene = "Assets/Scenes/Atelier.unity";
 
+        // Matiere transparente des silhouettes, rangee dans Resources pour etre chargee par le jeu
+        // (et pour que sa variante de shader soit gardee dans l'executable).
+        public static void MatiereSilhouette()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Resources")) AssetDatabase.CreateFolder("Assets", "Resources");
+            var m = Actif("Assets/Resources/Silhouette.mat", () => new Material(Shader.Find("Universal Render Pipeline/Lit")));
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetFloat("_Smoothness", 0.2f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", Color.white);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            m.SetShaderPassEnabled("DepthOnly", false);
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("PC Architecte/Reconstruire la scene")]
         public static void Construire()
         {
@@ -29,6 +53,7 @@ namespace PCArchitecte.Outils
             lumineuse.SetColor("_EmissionColor", Color.white);
             lumineuse.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(lumineuse);
+            MatiereSilhouette();
 
             // ---- Camera
             var camGo = new GameObject("Camera", typeof(Camera), typeof(AudioListener), typeof(CameraOrbite));

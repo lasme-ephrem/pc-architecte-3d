@@ -1,5 +1,10 @@
 # Notes de version
 
+## 1.0.1 (11 novembre 2026)
+
+- Les cubes flottants des emplacements libres sont remplacés par des étiquettes au nom de la pièce attendue.
+- L'emplacement choisi montre la silhouette transparente de la pièce, à sa vraie place et à sa vraie taille.
+
 ## 1.0.0 (11 novembre 2026)
 
 Première version complète.
@@ -38,5 +43,5 @@ Première version complète.
 
 ### Limites connues
 - Les prix et les performances sont des ordres de grandeur.
-- Les repères dorés des gestes restants apparaissent sur la fiche en image.
+- Les sphères vertes des gestes restants apparaissent sur la fiche en image.
 - Clavier et souris seulement, pas de manette.

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -250,22 +251,45 @@ namespace PCArchitecte
             ReconstruireReperes();
         }
 
-        // Reperes lumineux : un losange par emplacement libre (bleu = selection, dore = autres),
-        // une petite sphere verte par geste de finition a faire.
+        // Un emplacement est libre quand il est vide et que ce qu'il lui faut est deja monte.
+        public bool EstLibre(Emplacement e) => Config.Obtenir(e) == null && Config.PeutInstaller(e, out _);
+
+        // Les etiquettes des emplacements libres ne s'affichent que pendant le montage, PC eteint.
+        public bool ReperesVisibles => Etat == EtatJeu.Atelier && !Comprendre.Actif && Banc.Etat == EtatBanc.Eteint;
+
+        // Reperes : la silhouette transparente de la piece attendue a l'emplacement choisi
+        // (les autres emplacements libres ont une etiquette, posee par l'interface),
+        // et une petite sphere verte par geste de finition a faire.
         void ReconstruireReperes()
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
             if (Comprendre != null && Comprendre.Actif) return;
             if (Etat != EtatJeu.Atelier && Etat != EtatJeu.Pause) return;   // pas de reperes derriere les menus
-            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+            // L'ecran prete occupe deja la place de l'ecran : pas de silhouette par-dessus.
+            if (EstLibre(Selection) && Selection != Emplacement.Ecran)
             {
-                if (Config.Obtenir(e) != null || !Config.PeutInstaller(e, out _)) continue;
-                bool choisi = e == Selection;
-                float taille = choisi ? 0.3f : 0.16f;
-                var repere = Formes.Bloc(racineReperes, "Repere " + Catalogue.Nom(e), ModelesPieces.PositionRepere(e, Config),
-                    Vector3.one * taille, Formes.Lumineux(choisi ? Palette.Accent : Palette.Or, choisi ? 3.5f : 1.5f), new Vector3(45, 0, 45));
-                repere.AddComponent<CibleEmplacement>().emplacement = e;
-                repere.AddComponent<Flottement>();
+                // La piece glissee si elle va ici, sinon la premiere du catalogue qui rentre.
+                Piece modele = PieceGlissee != null && PieceGlissee.emplacement == Selection && Diagnostic.RaisonRefus(Config, PieceGlissee) == null
+                    ? PieceGlissee
+                    : Catalogue.Pour(Selection).FirstOrDefault(p => Diagnostic.RaisonRefus(Config, p) == null);
+                if (modele != null)
+                {
+                    var silhouette = ModelesPieces.Construire(modele, Config, racineReperes);
+                    silhouette.name = "Silhouette " + Catalogue.Nom(Selection);
+                    foreach (var c in silhouette.GetComponentsInChildren<Collider>()) Destroy(c);
+                    foreach (var l in silhouette.GetComponentsInChildren<Light>()) Destroy(l.gameObject);
+                    foreach (var r in silhouette.GetComponentsInChildren<Rotor>()) Destroy(r);
+                    var matiere = Formes.Silhouette(Palette.Accent);
+                    foreach (var r in silhouette.GetComponentsInChildren<Renderer>())
+                    {
+                        var liste = new Material[r.sharedMaterials.Length];
+                        for (int i = 0; i < liste.Length; i++) liste[i] = matiere;
+                        r.sharedMaterials = liste;
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        r.receiveShadows = false;
+                    }
+                    silhouette.AddComponent<Pulsation>().matiere = matiere;
+                }
             }
             foreach (var f in Finitions.Toutes)
             {
@@ -304,6 +328,7 @@ namespace PCArchitecte
             float echelle = Mathf.Clamp(1.6f / Mathf.Max(0.5f, bornes.size.magnitude), 0.35f, 1f);
             fantome.transform.localScale = Vector3.one * echelle;
             if (Selection != p.emplacement) Selectionner(p.emplacement);
+            ReconstruireReperes();   // la silhouette prend la forme de la piece glissee
             SuivreSouris();
         }
 
@@ -332,8 +357,12 @@ namespace PCArchitecte
             var piece = PieceGlissee;
             AnnulerGlisser();
             // Relachee sur un panneau : on la repose dans le catalogue, sans rien dire.
-            if (piece == null || InterfaceAtelier.PointeurSurInterface(pos)) return;
-            Installer(piece);
+            if (piece == null || InterfaceAtelier.PointeurSurInterface(pos))
+            {
+                ReconstruireReperes();
+                return;
+            }
+            if (!Installer(piece)) ReconstruireReperes();
         }
 
         void Update()

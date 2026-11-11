@@ -8,6 +8,7 @@ namespace PCArchitecte
     {
         static Material baseMate;
         static Material baseLumineuse;
+        static Material baseSilhouette;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -44,6 +45,19 @@ namespace PCArchitecte
             m = new Material(baseLumineuse) { name = cle };
             m.SetColor(BaseColor, c);
             m.SetColor(EmissionColor, c * intensite);
+            cache[cle] = m;
+            return m;
+        }
+
+        // Matiere transparente et lumineuse des silhouettes (piece attendue a un emplacement libre).
+        public static Material Silhouette(Color c, float opacite = 0.3f)
+        {
+            string cle = $"s{ColorUtility.ToHtmlStringRGB(c)}-{opacite:0.00}";
+            if (cache.TryGetValue(cle, out var m)) return m;
+            if (baseSilhouette == null) baseSilhouette = Resources.Load<Material>("Silhouette");
+            m = new Material(baseSilhouette) { name = cle };
+            m.SetColor(BaseColor, new Color(c.r, c.g, c.b, opacite));
+            m.SetColor(EmissionColor, c * 0.22f);
             cache[cle] = m;
             return m;
         }

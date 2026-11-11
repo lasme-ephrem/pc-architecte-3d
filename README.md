@@ -29,8 +29,9 @@ Le jeu est en français et en anglais.
 | Geste | Effet |
 |---|---|
 | Glisser une pièce de la liste vers le boîtier | La poser |
-| Clic sur une pièce de la liste, puis sur son repère | La poser aussi |
-| Clic sur un repère doré | Faire le geste (visser, brancher...) |
+| Bouton « Installer » d'une pièce de la liste | La poser aussi |
+| Clic sur une étiquette dorée (« + Mémoire vive ») | Choisir cet emplacement : la silhouette bleue montre où ira la pièce |
+| Clic sur une sphère verte | Faire le geste (visser, brancher...) |
 | Maintenir un bouton de la souris et bouger | Tourner autour du PC |
 | Molette, ou Page haut / Page bas | Zoom |
 | Flèches du clavier | Tourner autour du PC |

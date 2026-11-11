@@ -15,7 +15,7 @@ namespace PCArchitecte
             var atelier = ui.atelier;
             var config = atelier.Config;
 
-            ui.aide.text = Tr.T("Glisser une pièce du catalogue vers le PC  ·  Clic sur une sphère verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer");
+            ui.aide.text = Tr.T("Glisser une pièce vers le PC  ·  Étiquette : choisir l'emplacement  ·  Sphère verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer");
 
             // ---- Gauche : etapes et gestes de finition
             ui.titreGauche.text = Tr.T("Étapes du montage");

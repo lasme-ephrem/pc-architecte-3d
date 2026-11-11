@@ -28,6 +28,8 @@ namespace PCArchitecte
         Button boutonMonter, boutonComprendre, boutonGamer, boutonIA, boutonAllumer;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
         readonly List<Label> etiquettesDebit = new List<Label>();
+        readonly Dictionary<Emplacement, Button> etiquettesLibres = new Dictionary<Emplacement, Button>();
+        VisualElement coucheReperes;
         float finBulle;
 
         void Start()
@@ -92,6 +94,8 @@ namespace PCArchitecte
             var racine = document.rootVisualElement;
             // On garde les ecrans ajoutes par d'autres composants (menus) : seuls nos elements sont refaits.
             if (coucheEtiquettes != null) coucheEtiquettes.RemoveFromHierarchy();
+            if (coucheReperes != null) coucheReperes.RemoveFromHierarchy();
+            etiquettesLibres.Clear();
             if (bandeauHaut != null) bandeauHaut.RemoveFromHierarchy();
             if (zoneMilieu != null) zoneMilieu.RemoveFromHierarchy();
             if (bulle != null) bulle.RemoveFromHierarchy();
@@ -134,6 +138,30 @@ namespace PCArchitecte
                 Ui.Arrondir(d, 4);
                 coucheEtiquettes.Add(d);
                 etiquettesDebit.Add(d);
+            }
+
+            // Etiquettes des emplacements libres (mode Monter) : un clic choisit l'emplacement.
+            coucheReperes = new VisualElement();
+            coucheReperes.pickingMode = PickingMode.Ignore;
+            coucheReperes.style.position = Position.Absolute;
+            coucheReperes.style.left = coucheReperes.style.top = coucheReperes.style.right = coucheReperes.style.bottom = 0;
+            racine.Insert(1, coucheReperes);
+            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+            {
+                var emplacement = e;
+                var b = new Button(() => atelier.Selectionner(emplacement));
+                Ui.Nettoyer(b);
+                b.focusable = false;
+                b.style.position = Position.Absolute;
+                b.style.fontSize = 13;
+                b.style.unityFontStyleAndWeight = FontStyle.Bold;
+                b.style.paddingLeft = b.style.paddingRight = 8;
+                b.style.paddingTop = b.style.paddingBottom = 3;
+                b.style.borderLeftWidth = b.style.borderRightWidth = b.style.borderTopWidth = b.style.borderBottomWidth = 1;
+                Ui.Arrondir(b, 6);
+                b.style.display = DisplayStyle.None;
+                coucheReperes.Add(b);
+                etiquettesLibres[e] = b;
             }
 
             // ---- Bandeau du haut
@@ -390,9 +418,42 @@ namespace PCArchitecte
             }
         }
 
+        // Une etiquette par emplacement libre : pleine et bleue pour celui qui est choisi, discrete pour les autres.
+        void PlacerReperes()
+        {
+            if (coucheReperes == null) return;
+            bool visibles = atelier.ReperesVisibles;
+            coucheReperes.style.display = visibles ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visibles || cam == null || coucheReperes.panel == null) return;
+            var posees = new List<Rect>();
+            foreach (var paire in etiquettesLibres)
+            {
+                var b = paire.Value;
+                bool libre = atelier.EstLibre(paire.Key);
+                b.style.display = libre ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!libre) continue;
+                bool choisi = paire.Key == atelier.Selection;
+                string texte = choisi ? Tr.T("{0} : pose une pièce ici", Catalogue.Nom(paire.Key)) : "+ " + Catalogue.Nom(paire.Key);
+                if (b.text != texte) b.text = texte;
+                Color bord = choisi ? Palette.Accent : Palette.Or;
+                b.style.color = choisi ? Palette.Ombre : Palette.Or;
+                b.style.backgroundColor = choisi ? Palette.Accent : Ui.Fond;
+                b.style.borderLeftColor = b.style.borderRightColor = b.style.borderTopColor = b.style.borderBottomColor = bord;
+                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesPieces.PositionRepere(paire.Key, atelier.Config), cam);
+                float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
+                // Deux etiquettes ne se recouvrent pas : la seconde descend d'une ligne.
+                var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
+                for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
+                posees.Add(place);
+                b.style.left = place.x;
+                b.style.top = place.y;
+            }
+        }
+
         // Les etiquettes du mode Comprendre suivent leurs points 3D a chaque image.
         void PlacerEtiquettes()
         {
+            PlacerReperes();
             if (coucheEtiquettes == null) return;
             bool visibles = comprendre.Actif && comprendre.Blocage == null && atelier.Etat != EtatJeu.Titre && atelier.Etat != EtatJeu.Defis;
             coucheEtiquettes.style.display = visibles ? DisplayStyle.Flex : DisplayStyle.None;
