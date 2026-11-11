@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
 namespace PCArchitecte
@@ -8,17 +10,62 @@ namespace PCArchitecte
     // pour que couleurs, arrondis et tailles restent ceux de la palette.
     public static class Ui
     {
-        public static readonly Color Fond = Palette.Alpha(Palette.Ombre, 0.93f);
-        public static readonly Color FondCarte = Palette.Alpha(Palette.Etabli, 0.95f);
-        public static readonly Color FondSurvol = Palette.Panneau;
+        // Panneaux en verre sombre, bordes d'un trait clair ; cartes et boutons discrets en blanc tres leger.
+        public static readonly Color Fond = Palette.Alpha(Color.Lerp(Palette.Ombre, Color.black, 0.4f), 0.9f);
+        public static readonly Color FondCarte = new Color(1f, 1f, 1f, 0.055f);
+        public static readonly Color FondSurvol = new Color(1f, 1f, 1f, 0.12f);
+        public static readonly Color FondDiscret = new Color(1f, 1f, 1f, 0.085f);
+        public static readonly Color Trait = new Color(1f, 1f, 1f, 0.1f);
+
+        // ------------------------------------------------------------ polices
+        // Polices de Windows, lues sur la machine du joueur (rien n'est embarque dans le jeu) :
+        // Bahnschrift pour les titres, Segoe UI pour le texte. Si elles manquent, la police de Unity reste en place.
+        static bool policesCherchees;
+        static FontAsset policeTexte, policeTitre;
+
+        static FontAsset Creer(string famille, string style)
+        {
+            try { return FontAsset.CreateFontAsset(famille, style, 90); }
+            catch (Exception) { return null; }
+        }
+
+        static void ChercherPolices()
+        {
+            if (policesCherchees) return;
+            policesCherchees = true;
+            policeTexte = Creer("Segoe UI", "Regular");
+            var gras = Creer("Segoe UI", "Bold");
+            if (policeTexte != null && gras != null) policeTexte.fontWeightTable[7].regularTypeface = gras;
+            policeTitre = Creer("Bahnschrift", "SemiBold") ?? Creer("Bahnschrift", "Bold") ?? Creer("Bahnschrift", "Regular");
+        }
+
+        // A appeler sur la racine de l'interface : tous les textes en heritent.
+        public static void AppliquerPolice(VisualElement racine)
+        {
+            ChercherPolices();
+            if (policeTexte != null) racine.style.unityFontDefinition = new FontDefinition { fontAsset = policeTexte };
+        }
+
+        static void Douceur(VisualElement e)
+        {
+            e.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("background-color"), new StylePropertyName("border-color") };
+            e.style.transitionDuration = new List<TimeValue> { new TimeValue(0.12f, TimeUnit.Second) };
+        }
+
+        static void Border(VisualElement e, float epaisseur, Color couleur)
+        {
+            e.style.borderLeftWidth = e.style.borderRightWidth = e.style.borderTopWidth = e.style.borderBottomWidth = epaisseur;
+            e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor = couleur;
+        }
 
         public static VisualElement Panneau()
         {
             var p = new VisualElement();
             p.style.backgroundColor = Fond;
-            p.style.paddingLeft = p.style.paddingRight = 16;
-            p.style.paddingTop = p.style.paddingBottom = 14;
-            Arrondir(p, 14);
+            p.style.paddingLeft = p.style.paddingRight = 18;
+            p.style.paddingTop = p.style.paddingBottom = 16;
+            Arrondir(p, 18);
+            Border(p, 1, Trait);
             return p;
         }
 
@@ -29,9 +76,10 @@ namespace PCArchitecte
             carte.style.paddingLeft = carte.style.paddingRight = 12;
             carte.style.paddingTop = carte.style.paddingBottom = 10;
             carte.style.marginBottom = 8;
-            Arrondir(carte, 10);
-            carte.style.borderLeftWidth = 4;
-            carte.style.borderLeftColor = lisere;
+            Arrondir(carte, 12);
+            Border(carte, 1, Trait);
+            carte.style.borderLeftWidth = 3;
+            carte.style.borderLeftColor = lisere == Color.clear ? Trait : lisere;
             return carte;
         }
 
@@ -56,7 +104,7 @@ namespace PCArchitecte
             var rail = new VisualElement();
             rail.style.flexGrow = 1;
             rail.style.height = hauteur;
-            rail.style.backgroundColor = Palette.Etabli;
+            rail.style.backgroundColor = FondDiscret;
             Arrondir(rail, hauteur / 2);
             ligne.Add(rail);
             var remplissage = new VisualElement();
@@ -120,6 +168,14 @@ namespace PCArchitecte
             l.style.color = couleur;
             l.style.unityTextAlign = TextAnchor.UpperLeft;
             l.style.unityFontStyleAndWeight = gras ? FontStyle.Bold : FontStyle.Normal;
+            ChercherPolices();
+            if (gras && taille >= 20 && policeTitre != null)
+            {
+                // Les titres ont leur propre police, deja demi-grasse.
+                l.style.unityFontDefinition = new FontDefinition { fontAsset = policeTitre };
+                l.style.unityFontStyleAndWeight = FontStyle.Normal;
+                l.style.letterSpacing = 0.5f;
+            }
             l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
             l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;
             return l;
@@ -139,9 +195,10 @@ namespace PCArchitecte
             Nettoyer(b);
             b.style.fontSize = 15;
             b.style.unityFontStyleAndWeight = FontStyle.Bold;
-            b.style.paddingLeft = b.style.paddingRight = 16;
-            b.style.paddingTop = b.style.paddingBottom = 8;
-            Arrondir(b, 8);
+            b.style.paddingLeft = b.style.paddingRight = 18;
+            b.style.paddingTop = b.style.paddingBottom = 9;
+            Arrondir(b, 10);
+            Douceur(b);
             Activer(b, plein);
             SuivreFocus(b);
             return b;
@@ -159,7 +216,7 @@ namespace PCArchitecte
         // Bouton "plein" (actif) ou "discret".
         public static void Activer(Button b, bool actif)
         {
-            Color repos = actif ? Palette.Accent : Palette.Panneau;
+            Color repos = actif ? Palette.Accent : FondDiscret;
             b.style.backgroundColor = repos;
             b.style.color = actif ? Palette.Ombre : Palette.Texte;
             b.UnregisterCallback<MouseEnterEvent>(SurvolEntree);
@@ -171,7 +228,7 @@ namespace PCArchitecte
 
         static void SurvolEntree(MouseEnterEvent evt)
         {
-            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = Color.Lerp(c, Color.white, 0.18f);
+            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = c.a < 0.5f ? FondSurvol : Color.Lerp(c, Color.white, 0.22f);
         }
 
         static void SurvolSortie(MouseLeaveEvent evt)
@@ -226,8 +283,9 @@ namespace PCArchitecte
             ligne.style.paddingRight = 10;
             ligne.style.paddingTop = ligne.style.paddingBottom = 7;
             ligne.style.marginBottom = 3;
-            Arrondir(ligne, 8);
-            Color repos = choisi ? Palette.Panneau : Color.clear;
+            Arrondir(ligne, 10);
+            Douceur(ligne);
+            Color repos = choisi ? FondDiscret : Color.clear;
             ligne.style.backgroundColor = repos;
             ligne.style.borderLeftWidth = choisi ? 4 : 0;
             ligne.style.paddingLeft = choisi ? 6 : 10;
@@ -315,14 +373,14 @@ namespace PCArchitecte
             var rail = barre.slider.Q(className: "unity-base-slider__tracker");
             if (rail != null)
             {
-                rail.style.backgroundColor = Palette.Alpha(Palette.Etabli, 0.6f);
+                rail.style.backgroundColor = new Color(1f, 1f, 1f, 0.04f);
                 rail.style.borderLeftWidth = rail.style.borderRightWidth = rail.style.borderTopWidth = rail.style.borderBottomWidth = 0;
                 Arrondir(rail, 5);
             }
             var poignee = barre.slider.Q(className: "unity-base-slider__dragger");
             if (poignee != null)
             {
-                poignee.style.backgroundColor = Palette.Panneau;
+                poignee.style.backgroundColor = new Color(1f, 1f, 1f, 0.2f);
                 poignee.style.borderLeftWidth = poignee.style.borderRightWidth = poignee.style.borderTopWidth = poignee.style.borderBottomWidth = 0;
                 poignee.style.width = 10;
                 poignee.style.left = 0;

@@ -352,17 +352,30 @@ namespace PCArchitecte
                     silhouette.AddComponent<Pulsation>().matiere = matiere;
                 }
             }
+            // Geste a faire : ce qui sera pose (cable, vis, levier...) apparait en vert transparent, a sa place.
+            // On clique sur cette forme ou sur son etiquette.
+            var vert = Formes.Silhouette(Palette.Valide, 0.42f);
             foreach (var f in Finitions.Toutes)
             {
                 if (!Config.Disponible(f)) continue;
-                var geste = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                geste.name = "Geste " + Finitions.Nom(f);
-                geste.transform.SetParent(racineReperes, false);
-                geste.transform.localPosition = ModelesFinitions.PositionRepere(f, Config);
-                geste.transform.localScale = Vector3.one * 0.2f;
-                geste.GetComponent<Renderer>().sharedMaterial = Formes.Lumineux(Palette.Valide, 2.5f);
+                var geste = Formes.Groupe(racineReperes, "Geste " + Finitions.Nom(f), Vector3.zero);
+                ModelesFinitions.Construire(f, Config, geste.transform);
+                foreach (var r in geste.GetComponentsInChildren<Renderer>())
+                {
+                    var liste = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < liste.Length; i++) liste[i] = vert;
+                    r.sharedMaterials = liste;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    r.receiveShadows = false;
+                }
+                // Zone de clic autour du repere, pour les formes trop fines (cables, vis).
+                var zone = geste.AddComponent<SphereCollider>();
+                zone.center = ModelesFinitions.PositionRepere(f, Config);
+                zone.radius = 0.2f;
                 geste.AddComponent<CibleFinition>().finition = f;
-                geste.AddComponent<Flottement>().vitesseRotation = 0f;
+                var pulsation = geste.AddComponent<Pulsation>();
+                pulsation.matiere = vert;
+                pulsation.fond = 0.4f;
             }
         }
 

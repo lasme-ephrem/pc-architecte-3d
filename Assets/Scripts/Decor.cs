@@ -11,10 +11,12 @@ namespace PCArchitecte
         static Renderer dalle;
         static int indiceDalle;
         static bool allume;
+        static Vector2 tailleDalle = new Vector2(3.2f, 1.8f);
 
         // Appele quand un modele d'ecran est pose : on retient ou se trouve sa dalle.
-        public static void DeclarerDalle(Renderer rendu, int indiceMateriau, Vector3 centre)
+        public static void DeclarerDalle(Renderer rendu, int indiceMateriau, Vector3 centre, Vector2 taille)
         {
+            tailleDalle = taille;
             dalle = rendu;
             indiceDalle = indiceMateriau;
             CentreEcran = centre;
@@ -27,7 +29,7 @@ namespace PCArchitecte
             if (dalle == null) return;
             var materiaux = dalle.sharedMaterials;
             if (indiceDalle >= materiaux.Length) return;
-            materiaux[indiceDalle] = etat ? Formes.Lumineux(Palette.Valide, 1.1f) : Formes.Mat(Palette.Ombre, 0.7f);
+            materiaux[indiceDalle] = etat ? Formes.Image("ecran_a", CentreEcran, tailleDalle, 1.25f) : Formes.Mat(Palette.Ombre, 0.88f);
             dalle.sharedMaterials = materiaux;
         }
 

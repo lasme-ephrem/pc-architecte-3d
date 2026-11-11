@@ -26,6 +26,9 @@ namespace PCArchitecte
             return new Vector3(-2.9f - largeur * 0.5f, 0.75f + hauteur * 0.5f, 2.6f);
         }
 
+        public static Vector2 TailleDalle(int pouces) =>
+            new Vector2(pouces >= 34 ? 4.8f : pouces >= 32 ? 4.2f : pouces >= 27 ? 3.6f : 3.2f, pouces >= 34 ? 2.0f : pouces >= 32 ? 2.36f : pouces >= 27 ? 2.03f : 1.8f);
+
         // Ou flotte le repere d'un emplacement encore vide.
         public static Vector3 PositionRepere(Emplacement e, Configuration c)
         {
@@ -69,7 +72,7 @@ namespace PCArchitecte
                 {
                     string role = materiaux[i] != null ? materiaux[i].name : "";
                     materiaux[i] = Matiere(role, p);
-                    if (role == "Dalle") Decor.DeclarerDalle(rendu, i, CentreDalle(p.pouces));
+                    if (role == "Dalle") Decor.DeclarerDalle(rendu, i, CentreDalle(p.pouces), TailleDalle(p.pouces));
                 }
                 rendu.sharedMaterials = materiaux;
                 // Collision au plus pres du maillage : on peut cliquer une piece a travers l'ouverture du boitier.

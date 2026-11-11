@@ -31,7 +31,7 @@ Le jeu est en français et en anglais.
 | Glisser une pièce de la liste vers le boîtier | La poser |
 | Bouton « Installer » d'une pièce de la liste | La poser aussi |
 | Clic sur une étiquette dorée (« + Mémoire vive ») | Choisir cet emplacement : la silhouette bleue montre où ira la pièce |
-| Clic sur une sphère verte | Faire le geste (visser, brancher...) |
+| Clic sur une étiquette verte (« Brancher », « Visser ») ou sur la forme verte | Faire le geste |
 | Maintenir un bouton de la souris et bouger | Tourner autour du PC |
 | Molette, ou Page haut / Page bas | Zoom |
 | Flèches du clavier | Tourner autour du PC |

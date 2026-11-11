@@ -81,6 +81,12 @@ namespace PCArchitecte.Outils
             flou.gaussianEnd.Override(24f);
             flou.gaussianMaxRadius.Override(1f);
             flou.highQualitySampling.Override(true);
+            // Un rien de grain et de franges colorees sur les bords : l'image ressemble a une photo, pas a un rendu trop propre.
+            var grain = Reglage<FilmGrain>(profil);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(0.22f);
+            grain.response.Override(0.8f);
+            Reglage<ChromaticAberration>(profil).intensity.Override(0.07f);
             EditorUtility.SetDirty(profil);
 
             var rendu = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>("Assets/Settings/PC_Renderer.asset");
@@ -113,6 +119,7 @@ namespace PCArchitecte.Outils
             lumineuse.SetColor("_EmissionColor", Color.white);
             lumineuse.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(lumineuse);
+            AssetDatabase.SaveAssets();   // sans cela, l'option lumineuse n'est pas gardee dans le fichier
             MatiereSilhouette();
             GenerateurTextures.Fabriquer();
             MatiereRelief();

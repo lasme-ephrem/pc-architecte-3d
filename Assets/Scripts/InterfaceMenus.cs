@@ -120,7 +120,11 @@ namespace PCArchitecte
             gauche.style.width = 560;
             ecranTitre.Add(gauche);
 
-            var nom = Ui.Texte("PC Architecte", 80, Palette.Accent, true);
+            var logo = new Image { image = Resources.Load<Texture2D>("Icone"), scaleMode = ScaleMode.ScaleToFit };
+            logo.style.width = logo.style.height = 104;
+            logo.style.marginBottom = 14;
+            gauche.Add(logo);
+            var nom = Ui.Texte("PC Architecte", 84, Palette.Texte, true);
             nom.style.textShadow = new TextShadow { offset = new Vector2(0, 6), blurRadius = 18, color = Palette.Ombre };
             gauche.Add(nom);
             var accroche = Ui.Paragraphe(Tr.T("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur."), 22, Palette.Alpha(Palette.Texte, 0.85f));

@@ -99,13 +99,13 @@ namespace PCArchitecte
                 Emplacement.CarteMere, () => Monte(Emplacement.CarteMere));
             P("Le processeur", "Choisis un processeur du même socket que ta carte mère. Les autres sont marqués « Ne rentre pas », avec la raison.",
                 Emplacement.Processeur, () => Monte(Emplacement.Processeur));
-            P("Le levier du socket", "Le processeur est posé, pas encore tenu. Clique la sphère verte près de lui, ou la ligne « à faire » sous l'étape Processeur, à gauche.",
+            P("Le levier du socket", "Le processeur est posé, pas encore tenu. Clique l'étiquette verte près de lui, ou la ligne « à faire » sous l'étape Processeur, à gauche.",
                 null, () => c.Faite(Finition.LevierSocket));
             P("La pâte thermique", "Dépose la pâte thermique maintenant : une fois le refroidisseur posé, il sera trop tard. C'est l'oubli le plus courant.",
                 null, () => c.Faite(Finition.PateThermique) || Monte(Emplacement.Refroidissement));
             P("Le refroidissement", "Choisis un refroidisseur qui évacue au moins autant de watts que le processeur en consomme. Les deux chiffres sont sur leurs fiches.",
                 Emplacement.Refroidissement, () => Monte(Emplacement.Refroidissement));
-            P("La mémoire vive", "Installe des barrettes DDR5, puis enclenche leurs clips (sphère verte). 32 Go est le bon point de départ.",
+            P("La mémoire vive", "Installe des barrettes DDR5, puis enclenche leurs clips (étiquette verte). 32 Go est le bon point de départ.",
                 Emplacement.Memoire, () => Monte(Emplacement.Memoire) && c.Faite(Finition.ClipsMemoire));
             P("Le stockage", "Pose un SSD sur la carte mère, puis visse-le.",
                 Emplacement.Stockage, () => Monte(Emplacement.Stockage) && c.Faite(Finition.VisStockage));

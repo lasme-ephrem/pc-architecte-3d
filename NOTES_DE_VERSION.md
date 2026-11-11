@@ -1,5 +1,13 @@
 # Notes de version
 
+## 1.2.0 (11 novembre 2026)
+
+- Gestes à faire : la sphère verte est remplacée par la forme de ce qui sera posé (câble, vis, levier, pâte), en vert transparent à sa place, avec une étiquette « Brancher », « Visser »... Un clic sur l'une ou l'autre fait le geste.
+- Interface redessinée : panneaux en verre sombre bordés d'un trait clair, cartes et boutons plus doux, survols animés.
+- Polices : Bahnschrift pour les titres, Segoe UI pour le texte (polices de Windows, lues sur la machine).
+- Icône du jeu : un boîtier vitré avec sa carte mère et ses trois ventilateurs. Elle sert aussi de logo sur l'écran titre.
+- Réalisme : les LED et bandeaux éclairent vraiment, l'écran allumé affiche un bureau, poussière dans la lumière de la lampe, léger grain de pellicule.
+
 ## 1.1.0 (11 novembre 2026)
 
 Passe « réalisme » : le jeu garde ses règles, l'image change.
@@ -58,5 +66,5 @@ Première version complète.
 
 ### Limites connues
 - Les prix et les performances sont des ordres de grandeur.
-- Les sphères vertes des gestes restants apparaissent sur la fiche en image.
+- Les formes vertes des gestes restants apparaissent sur la fiche en image.
 - Clavier et souris seulement, pas de manette.

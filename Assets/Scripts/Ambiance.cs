@@ -12,6 +12,7 @@ namespace PCArchitecte
         static Ambiance instance;
         ReflectionProbe sonde;
         DepthOfField flou;
+        ParticleSystem poussiere;
         Camera cam;
         float prochainReflet = -1f;
         static readonly Vector3 Cible = new Vector3(-0.5f, 1.9f, 0f);
@@ -42,10 +43,48 @@ namespace PCArchitecte
             sonde.farClipPlane = 60f;
             sonde.intensity = 1f;
 
+            Poussiere();
+
             var volume = FindFirstObjectByType<Volume>();
             if (volume != null) volume.profile.TryGet(out flou);
             AppliquerQualite(Mathf.Clamp(Sauvegardes.Reglages.qualite, 0, 2));
             Rafraichir();
+        }
+
+        // Quelques grains de poussiere qui derivent dans le faisceau de la lampe.
+        void Poussiere()
+        {
+            var objet = new GameObject("Poussiere");
+            objet.transform.SetParent(transform, false);
+            objet.transform.position = new Vector3(2.4f, 3.2f, 0.4f);
+            poussiere = objet.AddComponent<ParticleSystem>();
+            var principal = poussiere.main;
+            principal.startLifetime = new ParticleSystem.MinMaxCurve(9f, 16f);
+            principal.startSpeed = new ParticleSystem.MinMaxCurve(0.02f, 0.08f);
+            principal.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.03f);
+            principal.startColor = Palette.Alpha(Palette.LumiereCle, 0.5f);
+            principal.maxParticles = 90;
+            principal.simulationSpace = ParticleSystemSimulationSpace.World;
+            principal.prewarm = true;
+            var emission = poussiere.emission;
+            emission.rateOverTime = 7f;
+            var forme = poussiere.shape;
+            forme.shapeType = ParticleSystemShapeType.Box;
+            forme.scale = new Vector3(8f, 4.5f, 4f);
+            var bruit = poussiere.noise;
+            bruit.enabled = true;
+            bruit.strength = 0.06f;
+            bruit.frequency = 0.3f;
+            var teinte = poussiere.colorOverLifetime;
+            teinte.enabled = true;
+            var degrade = new Gradient();
+            degrade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                            new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.25f), new GradientAlphaKey(1f, 0.75f), new GradientAlphaKey(0f, 1f) });
+            teinte.color = degrade;
+            var rendu = objet.GetComponent<ParticleSystemRenderer>();
+            rendu.sharedMaterial = Formes.Lumineux(Palette.LumiereCle, 0.6f);
+            rendu.shadowCastingMode = ShadowCastingMode.Off;
+            rendu.receiveShadows = false;
         }
 
         void Panneau(string nom, Vector3 position, Vector3 taille, Color couleur, float intensite)
@@ -68,6 +107,7 @@ namespace PCArchitecte
             if (instance == null) return;
             instance.sonde.resolution = niveau == 0 ? 64 : niveau == 1 ? 128 : 256;
             if (instance.flou != null) instance.flou.active = niveau == 2;
+            if (instance.poussiere != null) instance.poussiere.gameObject.SetActive(niveau > 0);
             Rafraichir();
         }
 

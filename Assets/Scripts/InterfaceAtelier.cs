@@ -29,6 +29,7 @@ namespace PCArchitecte
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
         readonly List<Label> etiquettesDebit = new List<Label>();
         readonly Dictionary<Emplacement, Button> etiquettesLibres = new Dictionary<Emplacement, Button>();
+        readonly Dictionary<Finition, Button> etiquettesGestes = new Dictionary<Finition, Button>();
         VisualElement coucheReperes;
         float finBulle;
 
@@ -96,6 +97,7 @@ namespace PCArchitecte
             if (coucheEtiquettes != null) coucheEtiquettes.RemoveFromHierarchy();
             if (coucheReperes != null) coucheReperes.RemoveFromHierarchy();
             etiquettesLibres.Clear();
+            etiquettesGestes.Clear();
             if (bandeauHaut != null) bandeauHaut.RemoveFromHierarchy();
             if (zoneMilieu != null) zoneMilieu.RemoveFromHierarchy();
             if (bulle != null) bulle.RemoveFromHierarchy();
@@ -104,6 +106,7 @@ namespace PCArchitecte
             etiquettesDebit.Clear();
 
             racine.pickingMode = PickingMode.Ignore;
+            Ui.AppliquerPolice(racine);
             racine.style.flexGrow = 1;
             racine.style.paddingLeft = racine.style.paddingRight = racine.style.paddingTop = racine.style.paddingBottom = 20;
 
@@ -162,6 +165,28 @@ namespace PCArchitecte
                 b.style.display = DisplayStyle.None;
                 coucheReperes.Add(b);
                 etiquettesLibres[e] = b;
+            }
+
+            // Etiquettes vertes des gestes a faire : un clic fait le geste.
+            foreach (var f in Finitions.Toutes)
+            {
+                var finition = f;
+                var b = new Button(() => atelier.Faire(finition));
+                Ui.Nettoyer(b);
+                b.focusable = false;
+                b.style.position = Position.Absolute;
+                b.style.fontSize = 13;
+                b.style.unityFontStyleAndWeight = FontStyle.Bold;
+                b.style.paddingLeft = b.style.paddingRight = 9;
+                b.style.paddingTop = b.style.paddingBottom = 3;
+                b.style.borderLeftWidth = b.style.borderRightWidth = b.style.borderTopWidth = b.style.borderBottomWidth = 1;
+                b.style.borderLeftColor = b.style.borderRightColor = b.style.borderTopColor = b.style.borderBottomColor = Palette.Valide;
+                b.style.backgroundColor = Palette.Alpha(Color.Lerp(Palette.Valide, Palette.Ombre, 0.82f), 0.95f);
+                b.style.color = Palette.Valide;
+                Ui.Arrondir(b, 11);
+                b.style.display = DisplayStyle.None;
+                coucheReperes.Add(b);
+                etiquettesGestes[f] = b;
             }
 
             // ---- Bandeau du haut
@@ -442,6 +467,26 @@ namespace PCArchitecte
                 Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesPieces.PositionRepere(paire.Key, atelier.Config), cam);
                 float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
                 // Deux etiquettes ne se recouvrent pas : la seconde descend d'une ligne.
+                var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
+                for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
+                posees.Add(place);
+                b.style.left = place.x;
+                b.style.top = place.y;
+            }
+            // Gestes a faire : le verbe seul (« Brancher », « Visser »), le detail est dans la liste de gauche.
+            foreach (var paire in etiquettesGestes)
+            {
+                var b = paire.Value;
+                bool aFaire = atelier.Config.Disponible(paire.Key);
+                b.style.display = aFaire ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!aFaire) continue;
+                string nom = Finitions.Nom(paire.Key);
+                int espace = nom.IndexOf(' ');
+                string texte = espace > 0 ? nom.Substring(0, espace) : nom;
+                if (b.text != texte) b.text = texte;
+                b.tooltip = nom;
+                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesFinitions.PositionRepere(paire.Key, atelier.Config), cam);
+                float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
                 var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
                 for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
                 posees.Add(place);

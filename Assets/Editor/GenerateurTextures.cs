@@ -55,6 +55,42 @@ namespace PCArchitecte.Outils
                 return new Color(c, c * 0.97f, c * 0.92f);
             });
 
+            // Ecran allume : un bureau avec son fond, sa barre des taches et une fenetre de mesures
+            Couleur("ecran_a", 512, (u, v) =>
+            {
+                var fond = Color.Lerp(new Color(0.03f, 0.08f, 0.16f), new Color(0.05f, 0.42f, 0.52f), Mathf.Clamp01(v * 0.8f + 0.25f * Mathf.Sin(u * 5f + v * 3f)));
+                float vague = Mathf.Clamp01(1f - Mathf.Abs(v - 0.45f - 0.18f * Mathf.Sin(u * 4.2f)) * 9f);
+                Color c = Color.Lerp(fond, new Color(0.35f, 0.85f, 1f), vague * 0.35f);
+                // Barre des taches et ses icones
+                if (v < 0.07f)
+                {
+                    c = new Color(0.04f, 0.06f, 0.09f);
+                    float pas = u * 24f;
+                    if (pas > 9f && pas < 15f && Mathf.Abs(pas - Mathf.Floor(pas) - 0.5f) < 0.3f && v > 0.018f && v < 0.052f)
+                        c = Color.Lerp(new Color(0.24f, 0.78f, 1f), new Color(0.88f, 0.69f, 0.29f), Hasard((int)pas, 3, 61));
+                }
+                // Fenetre : barre de titre, courbe de mesure, barres
+                if (u > 0.08f && u < 0.56f && v > 0.2f && v < 0.86f)
+                {
+                    c = new Color(0.07f, 0.09f, 0.12f);
+                    if (v > 0.8f) c = new Color(0.12f, 0.15f, 0.19f);
+                    float courbe = 0.55f + 0.1f * Mathf.Sin(u * 30f) + 0.05f * Mathf.Sin(u * 71f);
+                    if (v < 0.76f && v > 0.44f && Mathf.Abs(v - courbe) < 0.012f) c = new Color(0.36f, 0.88f, 0.54f);
+                    float barre = (u - 0.1f) * 22f;
+                    if (v < 0.4f && v > 0.24f && barre > 0f && barre - Mathf.Floor(barre) < 0.6f && v - 0.24f < 0.03f + 0.12f * Hasard((int)barre, 5, 62))
+                        c = new Color(0.24f, 0.78f, 1f);
+                }
+                // Seconde fenetre : lignes de texte
+                if (u > 0.62f && u < 0.93f && v > 0.34f && v < 0.8f)
+                {
+                    c = new Color(0.09f, 0.11f, 0.15f);
+                    float ligne = (0.78f - v) * 26f;
+                    if (ligne > 0f && ligne - Mathf.Floor(ligne) < 0.45f && u < 0.66f + 0.24f * Hasard((int)ligne, 9, 63) && u > 0.645f)
+                        c = new Color(0.75f, 0.8f, 0.86f);
+                }
+                return c;
+            });
+
             AssetDatabase.Refresh();
             foreach (var chemin in Directory.GetFiles(Dossier, "*.png"))
             {

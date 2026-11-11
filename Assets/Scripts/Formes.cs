@@ -53,6 +53,29 @@ namespace PCArchitecte
             return m;
         }
 
+        // Image lumineuse tendue sur un rectangle vertical face a la camera (la dalle d'un ecran allume).
+        // Les modeles sont textures a l'echelle du monde : on cale donc l'image sur le centre et la taille du rectangle.
+        public static Material Image(string image, Vector3 centre, Vector2 taille, float intensite)
+        {
+            string cle = $"i{image}-{centre.x:0.00}-{centre.y:0.00}-{taille.x:0.00}";
+            if (cache.TryGetValue(cle, out var m)) return m;
+            var texture = Resources.Load<Texture2D>("Textures/" + image);
+            m = new Material(baseLumineuse) { name = cle };
+            m.SetColor(BaseColor, Color.black);
+            m.SetTexture(BaseMap, texture);
+            m.SetTexture("_EmissionMap", texture);
+            m.SetColor(EmissionColor, Color.white * intensite);
+            m.EnableKeyword("_EMISSION");
+            m.SetFloat(Smoothness, 0.85f);
+            // Vu de la camera, la coordonnee horizontale du modele court de droite a gauche : on la retourne.
+            var echelle = new Vector2(-1f / taille.x, 1f / taille.y);
+            var decalage = new Vector2(-(centre.x - taille.x * 0.5f) / taille.x, -(centre.y - taille.y * 0.5f) / taille.y);
+            m.SetTextureScale(BaseMap, echelle);
+            m.SetTextureOffset(BaseMap, decalage);
+            cache[cle] = m;
+            return m;
+        }
+
         // Verre trempe fume de la vitre laterale : presque transparent, tres brillant.
         public static Material Verre()
         {
@@ -69,7 +92,8 @@ namespace PCArchitecte
             if (cache.TryGetValue(cle, out var m)) return m;
             m = new Material(baseLumineuse) { name = cle };
             m.SetColor(BaseColor, c);
-            m.SetColor(EmissionColor, c * intensite);
+            // Lumiere reelle, dosee pour que la couleur reste lisible sans virer au blanc.
+            m.SetColor(EmissionColor, c * (intensite * 0.5f));
             cache[cle] = m;
             return m;
         }
