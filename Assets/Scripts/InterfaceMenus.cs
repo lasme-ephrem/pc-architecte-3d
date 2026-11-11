@@ -13,7 +13,8 @@ namespace PCArchitecte
         static InterfaceMenus instance;
 
         Atelier atelier;
-        VisualElement racine, ecranTitre, ecranPause, ecranDefis, ecranFin, fondu;
+        VisualElement racine, ecranTitre, ecranPause, ecranDefis, ecranFin, fondu, fiche;
+        string messageCode;
         float opaciteFondu = 1f;
         string messagePause;
 
@@ -27,6 +28,7 @@ namespace PCArchitecte
             racine = GetComponent<UIDocument>().rootVisualElement;
             Construire();
             atelier.EtatChange += SurChangementEtat;
+            atelier.PhotoChange += Rafraichir;
         }
 
         // Reconstruit les ecrans (changement de langue).
@@ -70,11 +72,23 @@ namespace PCArchitecte
         {
             opaciteFondu = 1f;
             messagePause = null;
+            messageCode = null;
+            VueExport.Oublier();
             Rafraichir();
         }
 
         void Rafraichir()
         {
+            // Pendant la photo, seule la fiche est a l'ecran.
+            if (fiche != null) fiche.RemoveFromHierarchy();
+            fiche = null;
+            if (atelier.FichePhoto != null)
+            {
+                foreach (var e in new[] { ecranTitre, ecranPause, ecranDefis, ecranFin }) e.style.display = DisplayStyle.None;
+                fiche = VueExport.Fiche(atelier.FichePhoto, atelier.Config);
+                racine.Add(fiche);
+                return;
+            }
             Montrer(ecranTitre, EtatJeu.Titre);
             Montrer(ecranPause, EtatJeu.Pause);
             Montrer(ecranDefis, EtatJeu.Defis);
@@ -133,6 +147,31 @@ namespace PCArchitecte
             gauche.Add(GrosBouton(Tr.T("Premier montage guidé"), () => atelier.CommencerTutoriel(), premiereFois));
             gauche.Add(GrosBouton(Tr.T("Défis ({0} étoiles sur {1})", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), () => atelier.AllerA(EtatJeu.Defis), false));
             gauche.Add(GrosBouton(Tr.T("Quitter"), Application.Quit, false));
+
+            // Ouvrir un montage recu sous forme de code de partage
+            var ligneCode = Ui.Ligne();
+            ligneCode.style.marginTop = 14;
+            ligneCode.style.width = 520;
+            var champ = ChampTexte("");
+            champ.textEdition.placeholder = Tr.T("Code de partage (PCA1-...)");
+            ligneCode.Add(champ);
+            ligneCode.Add(Ui.Bouton(Tr.T("Ouvrir un code"), () =>
+            {
+                string erreur = Export.Appliquer(champ.value, atelier.Config);
+                if (erreur == null) atelier.AllerA(EtatJeu.Atelier);
+                else
+                {
+                    messageCode = erreur;
+                    RemplirTitre();
+                }
+            }));
+            gauche.Add(ligneCode);
+            if (!string.IsNullOrEmpty(messageCode))
+            {
+                var m = Ui.Paragraphe(messageCode, 15, Palette.Attention, true);
+                m.style.marginTop = 6;
+                gauche.Add(m);
+            }
 
             if (Sauvegardes.Liste.Count > 0)
             {

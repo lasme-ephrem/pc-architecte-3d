@@ -47,6 +47,7 @@ namespace PCArchitecte
             FiltresCatalogue.Change += Rafraichir;
             atelier.Banc.Change += SurBanc;
             atelier.Tutoriel.Change += Rafraichir;
+            atelier.PhotoChange += Rafraichir;
             gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
@@ -305,7 +306,7 @@ namespace PCArchitecte
             bool modeComprendre = comprendre.Actif;
 
             // Sur l'ecran titre, l'interface de l'atelier s'efface devant la scene.
-            bool menu = atelier.Etat == EtatJeu.Titre || atelier.Etat == EtatJeu.Defis;
+            bool menu = atelier.Etat == EtatJeu.Titre || atelier.Etat == EtatJeu.Defis || atelier.FichePhoto != null;
             var affichage = menu ? DisplayStyle.None : DisplayStyle.Flex;
             bandeauHaut.style.display = affichage;
             zoneMilieu.style.display = affichage;

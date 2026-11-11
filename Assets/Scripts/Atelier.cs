@@ -17,6 +17,8 @@ namespace PCArchitecte
         public Comprendre Comprendre { get; private set; }
         public Banc Banc { get; private set; }
         public Tutoriel Tutoriel { get; private set; }
+        public string FichePhoto { get; private set; }     // nom de la fiche en cours de photo (null sinon)
+        public event Action PhotoChange;
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
         public event Action EtatChange;
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
@@ -151,6 +153,20 @@ namespace PCArchitecte
             Selection = Emplacement.Boitier;
             AllerA(EtatJeu.Atelier);
             Tutoriel.Commencer();
+        }
+
+        // Affiche la fiche de la configuration, photographie l'ecran, puis revient au menu.
+        public void PhotographierFiche(string nom)
+        {
+            if (FichePhoto != null) return;
+            StartCoroutine(Export.Photographier(nom,
+                () => { FichePhoto = nom; PhotoChange?.Invoke(); },
+                chemin =>
+                {
+                    FichePhoto = null;
+                    VueExport.Dire(Tr.T("Image écrite : {0}", chemin), false);
+                    PhotoChange?.Invoke();
+                }));
         }
 
         // Redessine les pieces (apres un changement de couleur d'eclairage).
