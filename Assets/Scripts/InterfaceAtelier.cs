@@ -27,6 +27,7 @@ namespace PCArchitecte
         Label texteBudget, bulle;
         Button boutonMonter, boutonComprendre, boutonGamer, boutonIA, boutonAllumer;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
+        readonly List<Label> etiquettesDebit = new List<Label>();
         float finBulle;
 
         void Start()
@@ -79,6 +80,7 @@ namespace PCArchitecte
             if (zoneMilieu != null) zoneMilieu.RemoveFromHierarchy();
             if (bulle != null) bulle.RemoveFromHierarchy();
             etiquettes.Clear();
+            etiquettesDebit.Clear();
 
             racine.pickingMode = PickingMode.Ignore;
             racine.style.flexGrow = 1;
@@ -101,6 +103,20 @@ namespace PCArchitecte
                 Ui.Arrondir(e, 6);
                 coucheEtiquettes.Add(e);
                 etiquettes[n] = e;
+            }
+
+            // Petites etiquettes de debit, une par flux affiche.
+            for (int i = 0; i < 6; i++)
+            {
+                var d = Ui.Texte("", 12, Palette.Texte, true);
+                d.pickingMode = PickingMode.Ignore;
+                d.style.position = Position.Absolute;
+                d.style.backgroundColor = Palette.Alpha(Palette.Ombre, 0.85f);
+                d.style.paddingLeft = d.style.paddingRight = 5;
+                d.style.paddingTop = d.style.paddingBottom = 1;
+                Ui.Arrondir(d, 4);
+                coucheEtiquettes.Add(d);
+                etiquettesDebit.Add(d);
             }
 
             // ---- Bandeau du haut
@@ -353,6 +369,23 @@ namespace PCArchitecte
                 bool actif = comprendre.EstActif(paire.Key);
                 e.style.color = actif ? Palette.Ombre : Palette.TexteDoux;
                 e.style.backgroundColor = actif ? Palette.Texte : Ui.Fond;
+            }
+
+            // Debit de chaque flux de l'etape, pose au coude de son trajet.
+            var etape = comprendre.EtapeCourante;
+            for (int i = 0; i < etiquettesDebit.Count; i++)
+            {
+                var d = etiquettesDebit[i];
+                if (etape == null || i >= etape.liens.Count) { d.style.display = DisplayStyle.None; continue; }
+                var lien = etape.liens[i];
+                string debit = Debits.Entre(lien.de, lien.vers, atelier.Config).debit;
+                if (string.IsNullOrEmpty(debit)) { d.style.display = DisplayStyle.None; continue; }
+                d.style.display = DisplayStyle.Flex;
+                d.text = debit;
+                d.style.color = lien.sature ? Palette.Erreur : lien.couleur;
+                Vector2 q = RuntimePanelUtils.CameraTransformWorldToPanel(coucheEtiquettes.panel, Comprendre.PointDebit(lien.de, lien.vers), cam);
+                d.style.left = q.x + 8;
+                d.style.top = q.y - 22;
             }
         }
     }

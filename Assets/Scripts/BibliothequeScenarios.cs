@@ -15,55 +15,62 @@ namespace PCArchitecte
 
         public static List<Scenario> Construire(Configuration c)
         {
-            var alim = c.Obtenir(Emplacement.Alimentation);
-            var cpu = c.Obtenir(Emplacement.Processeur);
-            var ram = c.Obtenir(Emplacement.Memoire);
-            var ssd = c.Obtenir(Emplacement.Stockage);
-            var gpu = c.Obtenir(Emplacement.CarteGraphique);
-
-            bool pcie5 = ssd.norme.Contains("5.0");
-            int debitSsd = pcie5 ? 14 : 7;           // Go par seconde, ordre de grandeur en lecture
-            float vitesseSsd = pcie5 ? 1.5f : 0.9f;
-
-            return new List<Scenario>
+            var p = new Pieces
             {
-                Demarrage(alim, cpu, ssd, debitSsd, vitesseSsd),
-                Jeu(cpu, ram, ssd, gpu, debitSsd, vitesseSsd),
-                UneImage(cpu, gpu),
-                IALocale(cpu, ram, ssd, gpu, vitesseSsd),
+                alim = c.Obtenir(Emplacement.Alimentation),
+                carte = c.Obtenir(Emplacement.CarteMere),
+                cpu = c.Obtenir(Emplacement.Processeur),
+                ram = c.Obtenir(Emplacement.Memoire),
+                ssd = c.Obtenir(Emplacement.Stockage),
+                gpu = c.Obtenir(Emplacement.CarteGraphique),
+                disque = c.Obtenir(Emplacement.StockageSecondaire),
+                ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete,
             };
+            // Un SSD plus recent que la carte mere est bride par elle.
+            bool rapide = p.ssd.generationPcie >= 5 && p.carte.generationPcie >= 5;
+            p.debitSsd = rapide ? 14 : Mathf.Min(7, Mathf.RoundToInt(p.ssd.debitMo / 1000f));
+            p.vitesseSsd = rapide ? 1.5f : 0.9f;
+
+            return new List<Scenario> { Demarrage(p), Jeu(p), UneImage(p), IALocale(p), MontageVideo(p), Navigation(p), Entrainement(p), Veille(p) };
         }
 
-        static Scenario Demarrage(Piece alim, Piece cpu, Piece ssd, int debitSsd, float vitesseSsd)
+        class Pieces
         {
-            var s = new Scenario { nom = "Démarrer le PC", resume = "De l'appui sur le bouton jusqu'au bureau affiché." };
+            public Piece alim, carte, cpu, ram, ssd, gpu, disque, ecran;
+            public int debitSsd;
+            public float vitesseSsd;
+        }
 
-            var e = Ajouter(s, "Le courant arrive",
-                $"L'alimentation ({alim.puissanceW} W) transforme le courant de la prise en basses tensions. Chaque pièce reçoit la sienne par un câble.");
+        static Scenario Demarrage(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Démarrer le PC"), resume = Tr.T("De l'appui sur le bouton jusqu'au bureau affiché.") };
+
+            var e = Ajouter(s, Tr.T("Le courant arrive"),
+                Tr.T("L'alimentation ({0} W) transforme le courant de la prise en basses tensions. Chaque pièce reçoit la sienne par un câble.", p.alim.puissanceW));
             Relier(e, Noeud.Alimentation, Noeud.CarteMere, Energie);
             Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie);
             Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie);
 
-            e = Ajouter(s, "Le micrologiciel se réveille",
-                "Une petite puce de la carte mère contient le micrologiciel (UEFI). Le processeur le lit en premier : il vérifie que la mémoire, le SSD et la carte graphique répondent.");
+            e = Ajouter(s, Tr.T("Le micrologiciel se réveille"),
+                Tr.T("Une petite puce de la carte mère contient le micrologiciel (UEFI). Le processeur le lit en premier : il vérifie que la mémoire, le SSD et la carte graphique répondent."));
             e.coeurs = 1;
             Relier(e, Noeud.CarteMere, Noeud.Processeur, Donnees);
 
-            e = Ajouter(s, "Le système est chargé",
-                $"Le système d'exploitation est copié du SSD vers la mémoire vive. Ton SSD ({ssd.norme}) lit jusqu'à environ {debitSsd} Go par seconde.");
+            e = Ajouter(s, Tr.T("Le système est chargé"),
+                Tr.T("Le système d'exploitation est copié du SSD vers la mémoire vive. Ton SSD lit jusqu'à environ {0} Go par seconde.", p.debitSsd));
             e.coeurs = 2;
             e.ramGo = 6;
-            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, vitesseSsd);
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
 
-            e = Ajouter(s, "Le processeur exécute",
-                "Le processeur va chercher ses instructions dans la mémoire vive, des milliards de fois par seconde. C'est pour cela qu'elle doit être rapide et tout près de lui.");
-            e.coeurs = Mathf.Min(4, cpu.coeurs);
+            e = Ajouter(s, Tr.T("Le processeur exécute"),
+                Tr.T("Le processeur va chercher ses instructions dans la mémoire vive, des milliards de fois par seconde. C'est pour cela qu'elle doit être rapide et tout près de lui."));
+            e.coeurs = Mathf.Min(4, p.cpu.coeurs);
             e.ramGo = 6;
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.6f);
             Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees, 1.6f);
 
-            e = Ajouter(s, "Le bureau s'affiche",
-                "Le processeur décrit le bureau à la carte graphique. Elle calcule la couleur de chaque pixel et envoie l'image à l'écran.");
+            e = Ajouter(s, Tr.T("Le bureau s'affiche"),
+                Tr.T("Le processeur décrit le bureau à la carte graphique. Elle calcule la couleur de chaque pixel et envoie l'image à l'écran."));
             e.coeurs = 2;
             e.ramGo = 6;
             e.vramGo = 1;
@@ -72,80 +79,82 @@ namespace PCArchitecte
             return s;
         }
 
-        static Scenario Jeu(Piece cpu, Piece ram, Piece ssd, Piece gpu, int debitSsd, float vitesseSsd)
+        static Scenario Jeu(Pieces p)
         {
-            var s = new Scenario { nom = "Charger un jeu", resume = "Du clic sur « Jouer » jusqu'aux images qui défilent." };
-            int coeursJeu = Mathf.Min(8, cpu.coeurs);
+            var s = new Scenario { nom = Tr.T("Charger un jeu"), resume = Tr.T("Du clic sur « Jouer » jusqu'aux images qui défilent.") };
+            int coeursJeu = Mathf.Min(8, p.cpu.coeurs);
             const float ramJeu = 16f, vramJeu = 10f;
 
-            var e = Ajouter(s, "Lecture sur le SSD",
-                $"Un gros jeu pèse plus de 100 Go, mais seul le niveau en cours est lu. À environ {debitSsd} Go par seconde, c'est le SSD qui fixe la durée du chargement.");
+            var e = Ajouter(s, Tr.T("Lecture sur le SSD"),
+                Tr.T("Un gros jeu pèse plus de 100 Go, mais seul le niveau en cours est lu. À environ {0} Go par seconde, c'est le SSD qui fixe la durée du chargement.", p.debitSsd));
             e.coeurs = 2;
             e.ramGo = 10;
-            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, vitesseSsd);
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
 
-            e = Ajouter(s, "Le processeur prépare les données",
-                $"Les fichiers du jeu sont compressés. Le processeur les décompresse en mémoire vive : ses {cpu.coeurs} cœurs se partagent le travail.");
-            e.coeurs = cpu.coeurs;
+            e = Ajouter(s, Tr.T("Le processeur prépare les données"),
+                Tr.T("Les fichiers du jeu sont compressés. Le processeur les décompresse en mémoire vive : ses {0} cœurs se partagent le travail.", p.cpu.coeurs));
+            e.coeurs = p.cpu.coeurs;
             e.ramGo = ramJeu;
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.4f);
             Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees, 1.4f);
-            if (ram.capaciteGo < ramJeu)
-                e.alerte = $"Le jeu demande {ramJeu:0} Go de mémoire vive, tu en as {ram.capaciteGo} : le surplus retourne sur le SSD, bien plus lent.";
+            if (p.ram.capaciteGo < ramJeu)
+                e.alerte = Tr.T("Le jeu demande {0} Go de mémoire vive, tu en as {1} : le surplus retourne sur le SSD, bien plus lent.", Mathf.RoundToInt(ramJeu), p.ram.capaciteGo);
 
-            e = Ajouter(s, "Les textures partent en mémoire vidéo",
-                "Les images qui habillent les objets (textures) sont copiées dans la mémoire de la carte graphique, par le port PCIe de la carte mère.");
+            e = Ajouter(s, Tr.T("Les textures partent en mémoire vidéo"),
+                Tr.T("Les images qui habillent les objets (textures) sont copiées dans la mémoire de la carte graphique, par le port PCIe de la carte mère."));
             e.coeurs = 4;
             e.ramGo = ramJeu;
             e.vramGo = vramJeu;
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees);
-            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.3f);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.3f, p.gpu.vramGo < vramJeu);
+            if (p.gpu.vramGo < vramJeu)
+                e.alerte = Tr.T("Les textures demandent {0} Go, la carte graphique n'en a que {1} : le jeu devra les afficher en moins bonne qualité.", Mathf.RoundToInt(vramJeu), p.gpu.vramGo);
 
-            e = Ajouter(s, "La boucle de jeu",
-                "Des dizaines de fois par seconde : le processeur calcule ce qui se passe (déplacements, collisions), puis la carte graphique dessine l'image.");
+            e = Ajouter(s, Tr.T("La boucle de jeu"),
+                Tr.T("Des dizaines de fois par seconde : le processeur calcule ce qui se passe (déplacements, collisions), puis la carte graphique dessine l'image."));
             e.coeurs = coeursJeu;
             e.ramGo = ramJeu;
             e.vramGo = vramJeu;
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.6f);
-            bool processeurLimite = cpu.indiceJeu < gpu.indiceJeu - 15;
-            bool carteLimite = gpu.indiceJeu < 50;
+            bool processeurLimite = p.cpu.indiceJeu < p.gpu.indiceJeu - 15;
+            bool carteLimite = p.gpu.indiceJeu < 50;
             Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.6f, processeurLimite);
             Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.6f, carteLimite && !processeurLimite);
             if (processeurLimite)
-                e.alerte = $"Goulot : le {cpu.nom} n'envoie pas ses ordres assez vite, la {gpu.nom} attend. Les images par seconde sont limitées par le processeur.";
+                e.alerte = Tr.T("Goulot : le {0} n'envoie pas ses ordres assez vite, la {1} attend. Les images par seconde sont limitées par le processeur.", p.cpu.nom, p.gpu.nom);
             else if (carteLimite)
-                e.alerte = $"La {gpu.nom} est la pièce qui limite : pour garder un jeu fluide, il faudra baisser la définition ou les détails.";
+                e.alerte = Tr.T("La {0} est la pièce qui limite : pour garder un jeu fluide, il faudra baisser la définition ou les détails.", p.gpu.nom);
             return s;
         }
 
-        static Scenario UneImage(Piece cpu, Piece gpu)
+        static Scenario UneImage(Pieces p)
         {
-            var s = new Scenario { nom = "Afficher une image", resume = "Le trajet d'une seule image, au ralenti." };
+            var s = new Scenario { nom = Tr.T("Afficher une image"), resume = Tr.T("Le trajet d'une seule image, au ralenti.") };
 
-            var e = Ajouter(s, "Le processeur calcule la scène",
-                "Où sont les personnages ? Qu'est-ce qui a bougé depuis l'image précédente ? Le processeur met à jour le monde du jeu.");
-            e.coeurs = Mathf.Min(6, cpu.coeurs);
+            var e = Ajouter(s, Tr.T("Le processeur calcule la scène"),
+                Tr.T("Où sont les personnages ? Qu'est-ce qui a bougé depuis l'image précédente ? Le processeur met à jour le monde du jeu."));
+            e.coeurs = Mathf.Min(6, p.cpu.coeurs);
             e.ramGo = 16;
             e.vramGo = 10;
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees);
             Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees);
 
-            e = Ajouter(s, "Les ordres de dessin",
-                "Il envoie à la carte graphique une liste d'ordres : « dessine cet objet ici, avec cette texture, éclairé ainsi ».");
+            e = Ajouter(s, Tr.T("Les ordres de dessin"),
+                Tr.T("Il envoie à la carte graphique une liste d'ordres : « dessine cet objet ici, avec cette texture, éclairé ainsi »."));
             e.coeurs = 2;
             e.ramGo = 16;
             e.vramGo = 10;
             Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.4f);
 
-            e = Ajouter(s, "Des milliers de cœurs en parallèle",
-                $"La carte graphique calcule tous les pixels en même temps, chacun sur un de ses petits cœurs. C'est son moment le plus gourmand : jusqu'à {gpu.watts} W.");
+            e = Ajouter(s, Tr.T("Des milliers de cœurs en parallèle"),
+                Tr.T("La carte graphique calcule tous les pixels en même temps, chacun sur un de ses petits cœurs. C'est son moment le plus gourmand : jusqu'à {0} W.", p.gpu.watts));
             e.coeurs = 1;
             e.ramGo = 16;
             e.vramGo = 10;
             Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.8f);
 
-            e = Ajouter(s, "Vers l'écran",
-                "L'image terminée part par le câble vidéo. À 60 images par seconde, tout ce trajet dure moins de 17 millièmes de seconde.");
+            e = Ajouter(s, Tr.T("Vers l'écran"),
+                Tr.T("L'image terminée part par le câble vidéo. Ton écran en affiche {0} par seconde : tout ce trajet doit tenir en {1} millièmes de seconde.", p.ecran.hertz, (1000f / p.ecran.hertz).ToString("0.#")));
             e.coeurs = 1;
             e.ramGo = 16;
             e.vramGo = 10;
@@ -153,44 +162,44 @@ namespace PCArchitecte
             return s;
         }
 
-        static Scenario IALocale(Piece cpu, Piece ram, Piece ssd, Piece gpu, float vitesseSsd)
+        static Scenario IALocale(Pieces p)
         {
-            var s = new Scenario { nom = "Faire répondre une IA", resume = $"Un modèle de langage de {TailleModeleGo:0} Go tourne sur ta machine, sans Internet." };
-            float deborde = Mathf.Max(0f, TailleModeleGo - gpu.vramGo);
+            var s = new Scenario { nom = Tr.T("Faire répondre une IA"), resume = Tr.T("Un modèle de langage de {0} Go tourne sur ta machine, sans Internet.", Mathf.RoundToInt(TailleModeleGo)) };
+            float deborde = Mathf.Max(0f, TailleModeleGo - p.gpu.vramGo);
             bool tientEnVram = deborde <= 0f;
             float ramChargement = TailleModeleGo + 4f;
             float ramEnCalcul = tientEnVram ? 6f : deborde + 6f;
 
-            var e = Ajouter(s, "Le modèle est lu sur le SSD",
-                $"Un modèle d'IA est un énorme tableau de nombres. Ses {TailleModeleGo:0} Go sont d'abord lus sur le SSD et posés en mémoire vive.");
+            var e = Ajouter(s, Tr.T("Le modèle est lu sur le SSD"),
+                Tr.T("Un modèle d'IA est un énorme tableau de nombres. Ses {0} Go sont d'abord lus sur le SSD et posés en mémoire vive.", Mathf.RoundToInt(TailleModeleGo)));
             e.coeurs = 2;
             e.ramGo = ramChargement;
-            bool ramPleine = ram.capaciteGo < ramChargement;
-            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, vitesseSsd, ramPleine);
+            bool ramPleine = p.ram.capaciteGo < ramChargement;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd, ramPleine);
             if (ramPleine)
-                e.alerte = $"Il faut {ramChargement:0} Go de mémoire vive pour préparer ce modèle, tu en as {ram.capaciteGo} : le chargement sera très lent.";
+                e.alerte = Tr.T("Il faut {0} Go de mémoire vive pour préparer ce modèle, tu en as {1} : le chargement sera très lent.", Mathf.RoundToInt(ramChargement), p.ram.capaciteGo);
 
-            e = Ajouter(s, "Copie en mémoire vidéo",
-                "Le modèle est recopié dans la mémoire de la carte graphique, là où ses milliers de cœurs peuvent le lire directement.");
+            e = Ajouter(s, Tr.T("Copie en mémoire vidéo"),
+                Tr.T("Le modèle est recopié dans la mémoire de la carte graphique, là où ses milliers de cœurs peuvent le lire directement."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
             e.vramGo = TailleModeleGo;
             Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.2f, !tientEnVram);
             if (!tientEnVram)
-                e.alerte = $"Le modèle ({TailleModeleGo:0} Go) ne tient pas dans {gpu.vramGo} Go de mémoire vidéo : {deborde:0} Go restent en mémoire vive.";
+                e.alerte = Tr.T("Le modèle ({0} Go) ne tient pas dans {1} Go de mémoire vidéo : {2} Go restent en mémoire vive.", Mathf.RoundToInt(TailleModeleGo), p.gpu.vramGo, Mathf.RoundToInt(deborde));
 
-            e = Ajouter(s, "Ta question devient des nombres",
-                "Le processeur découpe ta phrase en petits morceaux (des jetons) et remplace chacun par un nombre, puis les envoie à la carte graphique.");
+            e = Ajouter(s, Tr.T("Ta question devient des nombres"),
+                Tr.T("Le processeur découpe ta phrase en petits morceaux (des jetons) et remplace chacun par un nombre, puis les envoie à la carte graphique."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
             e.vramGo = TailleModeleGo;
             Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees);
 
-            e = Ajouter(s, "La carte graphique calcule",
-                "Pour chaque mot de la réponse, tout le modèle est parcouru d'un bout à l'autre. "
-                + (tientEnVram ? "Tout est en mémoire vidéo : la réponse arrive vite."
-                               : "Une partie du modèle est restée en mémoire vive : les données font l'aller-retour à chaque mot."));
-            e.coeurs = tientEnVram ? 1 : Mathf.Min(8, cpu.coeurs);
+            e = Ajouter(s, Tr.T("La carte graphique calcule"),
+                Tr.T("Pour chaque mot de la réponse, tout le modèle est parcouru d'un bout à l'autre.") + " "
+                + (tientEnVram ? Tr.T("Tout est en mémoire vidéo : la réponse arrive vite.")
+                               : Tr.T("Une partie du modèle est restée en mémoire vive : les données font l'aller-retour à chaque mot.")));
+            e.coeurs = tientEnVram ? 1 : Mathf.Min(8, p.cpu.coeurs);
             e.ramGo = ramEnCalcul;
             e.vramGo = TailleModeleGo;
             Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.8f);
@@ -198,15 +207,179 @@ namespace PCArchitecte
             {
                 Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1f, true);
                 Relier(e, Noeud.CarteGraphique, Noeud.Memoire, Donnees, 1f, true);
-                e.alerte = "Goulot : la mémoire vidéo est trop petite pour ce modèle. La réponse s'écrit plusieurs fois plus lentement.";
+                e.alerte = Tr.T("Goulot : la mémoire vidéo est trop petite pour ce modèle. La réponse s'écrit plusieurs fois plus lentement.");
             }
 
-            e = Ajouter(s, "La réponse s'écrit",
-                "Chaque mot calculé repart vers le processeur, qui le retransforme en texte et l'affiche. C'est pour cela que la réponse apparaît mot à mot.");
+            e = Ajouter(s, Tr.T("La réponse s'écrit"),
+                Tr.T("Chaque mot calculé repart vers le processeur, qui le retransforme en texte et l'affiche. C'est pour cela que la réponse apparaît mot à mot."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
             e.vramGo = TailleModeleGo;
             Relier(e, Noeud.CarteGraphique, Noeud.Processeur, Donnees, tientEnVram ? 1.5f : 0.5f, !tientEnVram);
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image);
+            return s;
+        }
+
+        static Scenario MontageVideo(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Exporter une vidéo"), resume = Tr.T("Un film de vacances en 4K passe du montage au fichier final.") };
+            const float ramVideo = 24f;
+            bool ramJuste = p.ram.capaciteGo < ramVideo;
+
+            var e = Ajouter(s, Tr.T("Les séquences sont lues"),
+                Tr.T("Chaque plan filmé pèse plusieurs Go. Le logiciel les lit sur le SSD à mesure que l'export avance."));
+            e.coeurs = 2;
+            e.ramGo = 12;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
+
+            e = Ajouter(s, Tr.T("Le processeur décode les images"),
+                Tr.T("Une vidéo est compressée : il faut reconstruire chaque image. C'est un travail qui se partage bien : les {0} cœurs y passent tous.", p.cpu.coeurs));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = ramVideo;
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.5f, ramJuste);
+            Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees, 1.5f);
+            if (ramJuste)
+                e.alerte = Tr.T("Le montage 4K demande {0} Go de mémoire vive, tu en as {1} : le logiciel ralentit et décharge sans cesse sur le SSD.", Mathf.RoundToInt(ramVideo), p.ram.capaciteGo);
+
+            e = Ajouter(s, Tr.T("La carte graphique applique les effets"),
+                Tr.T("Couleurs, transitions, stabilisation : ces calculs sur des millions de pixels vont à la carte graphique."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = ramVideo;
+            e.vramGo = 8;
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.4f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Processeur, Donnees, 1.4f);
+
+            e = Ajouter(s, Tr.T("L'image est recompressée"),
+                Tr.T("Chaque image finie est compressée pour le fichier final. La carte graphique a une puce dédiée à cela : c'est bien plus rapide que le processeur seul."));
+            e.coeurs = Mathf.Min(6, p.cpu.coeurs);
+            e.ramGo = ramVideo;
+            e.vramGo = 8;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.5f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Memoire, Donnees, 1.3f);
+
+            e = Ajouter(s, Tr.T("Le fichier est écrit"),
+                p.disque != null
+                    ? Tr.T("Le film terminé est écrit sur le SSD. Ton second disque ({0}) pourra ensuite l'archiver : plus lent, mais bien plus de place.", p.disque.nom)
+                    : Tr.T("Le film terminé est écrit sur le SSD. Sans second disque, les vidéos finiront par le remplir."));
+            e.coeurs = 2;
+            e.ramGo = 10;
+            Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, p.vitesseSsd);
+            return s;
+        }
+
+        static Scenario Navigation(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Naviguer sur Internet"), resume = Tr.T("Ouvrir une page web : la tâche la plus courante, et la plus légère.") };
+
+            var e = Ajouter(s, Tr.T("La page arrive par le réseau"),
+                Tr.T("La page voyage par petits paquets jusqu'à la prise réseau de la carte mère") + (p.carte.wifi ? Tr.T(" ou son antenne Wi-Fi.") : ".") + " "
+                + Tr.T("Le processeur les remet dans l'ordre."));
+            e.coeurs = 1;
+            e.ramGo = 5;
+            Relier(e, Noeud.CarteMere, Noeud.Processeur, Donnees, 0.8f);
+
+            e = Ajouter(s, Tr.T("Le navigateur construit la page"),
+                Tr.T("Texte, images, scripts : le processeur assemble la page en mémoire vive. Chaque onglet ouvert y garde sa place."));
+            e.coeurs = 2;
+            e.ramGo = 8;
+            Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees);
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees);
+
+            e = Ajouter(s, Tr.T("L'affichage"),
+                Tr.T("La carte graphique dessine la page et fait défiler son contenu sans à-coups. Elle s'ennuie : une page web ne lui demande presque rien."));
+            e.coeurs = 1;
+            e.ramGo = 8;
+            e.vramGo = 1;
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 0.8f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 0.8f);
+
+            e = Ajouter(s, Tr.T("Ce qu'il faut en retenir"),
+                Tr.T("Pour Internet et la bureautique, presque tout ce PC dort : {0} cœurs sur {1} au travail, {2} Go de mémoire sur {3}. La puissance ne sert que pour le jeu, la vidéo et l'IA.",
+                    1, p.cpu.coeurs, 8, p.ram.capaciteGo));
+            e.coeurs = 1;
+            e.ramGo = 8;
+            e.vramGo = 1;
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 0.6f);
+            return s;
+        }
+
+        static Scenario Entrainement(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Entraîner une IA"), resume = Tr.T("Ajuster un modèle sur tes propres exemples : bien plus lourd que de le faire répondre.") };
+            const float vramEntrainement = 24f;
+            bool vramJuste = p.gpu.vramGo < vramEntrainement;
+
+            var e = Ajouter(s, Tr.T("Les exemples sont chargés"),
+                Tr.T("Des milliers de textes ou d'images d'exemple sont lus sur le SSD et préparés en mémoire vive."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 32;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd, p.ram.capaciteGo < 32);
+            if (p.ram.capaciteGo < 32)
+                e.alerte = Tr.T("Préparer les exemples demande 32 Go de mémoire vive, tu en as {0}.", p.ram.capaciteGo);
+
+            e = Ajouter(s, Tr.T("Un lot part vers la carte graphique"),
+                Tr.T("Les exemples sont envoyés par petits lots. Plus la mémoire vidéo est grande, plus les lots sont gros et l'entraînement rapide."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 32;
+            e.vramGo = vramEntrainement;
+            Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.3f, vramJuste);
+            if (vramJuste)
+                e.alerte = Tr.T("L'entraînement demande {0} Go de mémoire vidéo, la carte graphique en a {1} : il faut réduire les lots, et tout va plus lentement.", Mathf.RoundToInt(vramEntrainement), p.gpu.vramGo);
+
+            e = Ajouter(s, Tr.T("Le modèle se trompe, puis se corrige"),
+                Tr.T("La carte graphique fait répondre le modèle, mesure son erreur, puis retouche légèrement des milliards de nombres. Elle doit garder tous ses calculs intermédiaires : d'où le besoin de mémoire vidéo."));
+            e.coeurs = 2;
+            e.ramGo = 32;
+            e.vramGo = vramEntrainement;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.9f);
+
+            e = Ajouter(s, Tr.T("Des heures à pleine puissance"),
+                Tr.T("Ce cycle recommence des millions de fois. La carte graphique tire {0} W sans interruption : le refroidissement et l'alimentation sont mis à l'épreuve.", p.gpu.watts));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 32;
+            e.vramGo = vramEntrainement;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.9f);
+            Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.3f, vramJuste);
+
+            e = Ajouter(s, Tr.T("Le modèle ajusté est enregistré"),
+                Tr.T("Régulièrement, l'état du modèle est recopié sur le SSD : si l'entraînement s'interrompt, on repart de là."));
+            e.coeurs = 2;
+            e.ramGo = 32;
+            e.vramGo = vramEntrainement;
+            Relier(e, Noeud.CarteGraphique, Noeud.Memoire, Donnees);
+            Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, p.vitesseSsd);
+            return s;
+        }
+
+        static Scenario Veille(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Mettre en veille"), resume = Tr.T("Ce qui reste allumé quand le PC semble éteint.") };
+
+            var e = Ajouter(s, Tr.T("Le système fige les programmes"),
+                Tr.T("Tout ce qui tournait est laissé tel quel en mémoire vive : fenêtres, documents, onglets."));
+            e.coeurs = 2;
+            e.ramGo = 12;
+            Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees);
+
+            e = Ajouter(s, Tr.T("Presque tout s'éteint"),
+                Tr.T("Processeur, carte graphique, ventilateurs et écran sont coupés. Seule la mémoire vive reste alimentée, pour ne rien oublier : quelques watts suffisent."));
+            e.ramGo = 12;
+            Relier(e, Noeud.Alimentation, Noeud.Memoire, Energie, 0.4f);
+
+            e = Ajouter(s, Tr.T("La veille prolongée"),
+                Tr.T("Pour ne plus rien consommer, le contenu de la mémoire vive est recopié sur le SSD, puis tout est coupé. Au réveil, il sera relu."));
+            e.coeurs = 1;
+            e.ramGo = 12;
+            Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, p.vitesseSsd);
+
+            e = Ajouter(s, Tr.T("Le réveil"),
+                Tr.T("Un appui sur une touche : le courant revient partout, le processeur retrouve la mémoire telle qu'il l'avait laissée. Une seconde au lieu d'un démarrage complet."));
+            e.coeurs = Mathf.Min(4, p.cpu.coeurs);
+            e.ramGo = 12;
+            e.vramGo = 1;
+            Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie);
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie);
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.6f);
             Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image);
             return s;
         }

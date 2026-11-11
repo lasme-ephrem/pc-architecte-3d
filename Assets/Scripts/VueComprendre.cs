@@ -7,6 +7,9 @@ namespace PCArchitecte
     // ce que la machine utilise en bas, interieur d'une piece dans la zone flottante.
     public static class VueComprendre
     {
+        // Mot du glossaire dont la definition est ouverte sous l'etape en cours.
+        static string termeOuvert;
+
         public static void Remplir(InterfaceAtelier ui)
         {
             var atelier = ui.atelier;
@@ -15,6 +18,7 @@ namespace PCArchitecte
             ui.aide.text = Tr.T("Glisser : tourner la vue  ·  Molette : zoomer  ·  Clic sur une pièce : voir son intérieur");
             ui.titreGauche.text = Tr.T("Scénarios");
             ui.titreBas.text = Tr.T("Ce que la machine utilise");
+            ui.infoBas.style.color = Palette.TexteDoux;
 
             if (comprendre.Blocage != null)
             {
@@ -35,7 +39,7 @@ namespace PCArchitecte
                 var s = comprendre.Scenarios[i];
                 bool choisi = i == comprendre.IndexScenario;
                 ui.listeGauche.Add(Ui.LigneNumerotee((i + 1).ToString(), s.nom, s.resume, choisi,
-                    choisi ? Palette.Accent : Palette.Or, Palette.TexteDoux, () => comprendre.ChoisirScenario(index)));
+                    choisi ? Palette.Accent : Palette.Or, Palette.TexteDoux, () => { termeOuvert = null; comprendre.ChoisirScenario(index); }));
             }
             ui.piedGauche.Add(Legende());
 
@@ -48,10 +52,10 @@ namespace PCArchitecte
             var commandes = Ui.Ligne();
             commandes.style.marginBottom = 10;
             commandes.style.flexWrap = Wrap.Wrap;
-            var precedent = Ui.Bouton(Tr.T("Précédent"), comprendre.Precedent);
+            var precedent = Ui.Bouton(Tr.T("Précédent"), () => { termeOuvert = null; comprendre.Precedent(); });
             precedent.SetEnabled(comprendre.IndexEtape > 0);
             bool derniere = comprendre.IndexEtape >= scenario.etapes.Count - 1;
-            var suivant = Ui.Bouton(Tr.T("Suivant"), comprendre.Suivant, !derniere);
+            var suivant = Ui.Bouton(Tr.T("Suivant"), () => { termeOuvert = null; comprendre.Suivant(); }, !derniere);
             suivant.SetEnabled(!derniere);
             suivant.style.marginLeft = 8;
             var auto = Ui.Bouton(comprendre.LectureAuto ? Tr.T("Mettre en pause") : Tr.T("Lecture auto"), comprendre.BasculerLectureAuto, comprendre.LectureAuto);
@@ -62,7 +66,7 @@ namespace PCArchitecte
             ui.outilsDroite.Add(commandes);
 
             for (int i = 0; i < scenario.etapes.Count; i++)
-                ui.listeDroite.Add(CarteEtape(comprendre, i, scenario.etapes[i], i == comprendre.IndexEtape));
+                ui.listeDroite.Add(CarteEtape(ui, i, scenario.etapes[i], i == comprendre.IndexEtape));
 
             // Jauges
             var cpu = atelier.Config.Obtenir(Emplacement.Processeur);
@@ -78,13 +82,13 @@ namespace PCArchitecte
             ouvrir.style.marginTop = 10;
             ouvrir.style.flexWrap = Wrap.Wrap;
             var invite = Ui.Texte(Tr.T("Voir l'intérieur :"), 15, Palette.TexteDoux);
-            invite.style.width = 190;
+            invite.style.marginRight = 10;
             ouvrir.Add(invite);
             foreach (var e in VueInterieure.Pieces)
             {
                 var emplacement = e;
                 var bouton = Ui.PetitBouton(Catalogue.Nom(e), () => comprendre.OuvrirInterieur(emplacement), comprendre.Interieur == e);
-                bouton.style.marginRight = 6;
+                Ui.Marges(bouton, 0, 6, 4, 0);
                 ouvrir.Add(bouton);
             }
             ui.listeBas.Add(ouvrir);
@@ -92,16 +96,20 @@ namespace PCArchitecte
             if (comprendre.Interieur.HasValue)
             {
                 ui.panneauFlottant.style.display = DisplayStyle.Flex;
-                VueInterieure.Remplir(ui.panneauFlottant, atelier.Config.Obtenir(comprendre.Interieur.Value), etape, comprendre, comprendre.FermerInterieur);
+                VueInterieure.Remplir(ui.panneauFlottant, atelier.Config.Obtenir(comprendre.Interieur.Value), etape, comprendre, atelier.Config, comprendre.FermerInterieur);
             }
         }
 
-        static VisualElement CarteEtape(Comprendre comprendre, int index, Etape etape, bool courante)
+        static VisualElement CarteEtape(InterfaceAtelier ui, int index, Etape etape, bool courante)
         {
+            var comprendre = ui.comprendre;
             var carte = Ui.Carte(courante ? Palette.Accent : Color.clear);
-            carte.RegisterCallback<ClickEvent>(_ => comprendre.ChoisirEtape(index));
             carte.Add(Ui.Paragraphe($"{index + 1}. {etape.titre}", 16, courante ? Palette.Texte : Palette.TexteDoux, true));
-            if (!courante) return carte;
+            if (!courante)
+            {
+                carte.RegisterCallback<ClickEvent>(_ => { termeOuvert = null; comprendre.ChoisirEtape(index); });
+                return carte;
+            }
 
             var texte = Ui.Paragraphe(etape.texte, 15, Palette.Texte);
             texte.style.marginTop = 4;
@@ -112,6 +120,51 @@ namespace PCArchitecte
                 alerte.style.marginTop = 6;
                 alerte.style.marginBottom = 0;
                 carte.Add(alerte);
+            }
+
+            // Liaisons actives et leur debit reel sur ce PC
+            if (etape.liens.Count > 0)
+            {
+                var titre = Ui.Texte(Tr.T("Ce qui circule"), 13, Palette.TexteDoux, true);
+                titre.style.marginTop = 8;
+                carte.Add(titre);
+                foreach (var lien in etape.liens)
+                {
+                    var liaison = Debits.Entre(lien.de, lien.vers, ui.atelier.Config);
+                    string ligne = Tr.T("{0} vers {1} : {2}", Comprendre.Nom(lien.de), Comprendre.Nom(lien.vers).ToLower(), liaison.nom)
+                        + (string.IsNullOrEmpty(liaison.debit) ? "" : ", " + liaison.debit);
+                    carte.Add(Ui.LignePoint(ligne, lien.sature ? Palette.Erreur : lien.couleur, Palette.TexteDoux));
+                }
+            }
+
+            // Mots du glossaire presents dans cette etape
+            var termes = Glossaire.Dans(etape.titre + " " + etape.texte + " " + etape.alerte);
+            if (termes.Count > 0)
+            {
+                var mots = Ui.Ligne();
+                mots.style.flexWrap = Wrap.Wrap;
+                mots.style.marginTop = 8;
+                var invite = Ui.Texte(Tr.T("Ces mots :"), 13, Palette.TexteDoux, true);
+                invite.style.marginRight = 8;
+                mots.Add(invite);
+                foreach (var t in termes)
+                {
+                    string mot = t.mot;
+                    var b = Ui.PetitBouton(mot, () => { termeOuvert = termeOuvert == mot ? null : mot; ui.Rafraichir(); }, termeOuvert == mot);
+                    Ui.Marges(b, 0, 5, 4, 0);
+                    mots.Add(b);
+                }
+                carte.Add(mots);
+                foreach (var t in termes)
+                    if (t.mot == termeOuvert)
+                    {
+                        var definition = Ui.Paragraphe(t.mot + " : " + t.definition, 14, Palette.Texte);
+                        definition.style.backgroundColor = Palette.Ombre;
+                        definition.style.paddingLeft = definition.style.paddingRight = 10;
+                        definition.style.paddingTop = definition.style.paddingBottom = 8;
+                        Ui.Arrondir(definition, 8);
+                        carte.Add(definition);
+                    }
             }
             return carte;
         }

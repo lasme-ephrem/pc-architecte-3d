@@ -41,13 +41,13 @@ namespace PCArchitecte
         {
             switch (n)
             {
-                case Noeud.Alimentation: return "Alimentation";
-                case Noeud.CarteMere: return "Carte mère";
-                case Noeud.Processeur: return "Processeur";
-                case Noeud.Memoire: return "Mémoire vive";
-                case Noeud.Stockage: return "SSD";
-                case Noeud.CarteGraphique: return "Carte graphique";
-                case Noeud.Ecran: return "Écran";
+                case Noeud.Alimentation: return Tr.T("Alimentation");
+                case Noeud.CarteMere: return Tr.T("Carte mère");
+                case Noeud.Processeur: return Tr.T("Processeur");
+                case Noeud.Memoire: return Tr.T("Mémoire vive");
+                case Noeud.Stockage: return Tr.T("SSD");
+                case Noeud.CarteGraphique: return Tr.T("Carte graphique");
+                case Noeud.Ecran: return Tr.T("Écran");
             }
             return n.ToString();
         }
@@ -223,6 +223,13 @@ namespace PCArchitecte
                 return new[] { a, sortie, new Vector3(-2.75f, b.y, b.z), b };
             }
             return new[] { a, new Vector3(b.x, a.y, PlanSchema), b };
+        }
+
+        // Ou afficher le debit d'un flux : au coude de son trajet.
+        public static Vector3 PointDebit(Noeud de, Noeud vers)
+        {
+            var trajet = Trajet(de, vers);
+            return trajet[1];
         }
 
         void Nettoyer()
