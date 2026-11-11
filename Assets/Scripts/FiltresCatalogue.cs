@@ -82,7 +82,7 @@ namespace PCArchitecte
             var visibles = toutes.Where(p =>
                 p == installee
                 || ((marque == null || p.marque == marque)
-                    && (!SeulementCompatibles || Diagnostic.RaisonRefus(c, p) == null)
+                    && (!SeulementCompatibles || Diagnostic.RaisonRefus(c, p, e) == null)
                     && (!SeulementDansBudget || c.Budget <= 0 || p.prix <= reste))).ToList();
             cachees = toutes.Count - visibles.Count;
 

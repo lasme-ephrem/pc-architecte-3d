@@ -311,18 +311,23 @@ namespace PCArchitecte
             SelectionChangee?.Invoke();
         }
 
+        // L'emplacement que vise une piece : le sien, ou la seconde carte graphique si c'est elle qui est choisie.
+        public Emplacement Vise(Piece p) =>
+            p.emplacement == Emplacement.CarteGraphique && Selection == Emplacement.CarteGraphique2 ? Emplacement.CarteGraphique2 : p.emplacement;
+
         // Monte la piece si elle rentre ; sinon explique pourquoi.
         public bool Installer(Piece p)
         {
-            string refus = Diagnostic.RaisonRefus(Config, p);
+            var ou = Vise(p);
+            string refus = Diagnostic.RaisonRefus(Config, p, ou);
             if (refus != null)
             {
                 if (sons) sons.Jouer(Sons.Type.Erreur);
                 Dire(refus, Niveau.Erreur);
                 return false;
             }
-            Config.Installer(p);
-            if (Selection != p.emplacement) Selectionner(p.emplacement);
+            Config.Installer(p, ou);
+            if (Selection != ou) Selectionner(ou);
             if (sons) sons.Jouer(Sons.Type.Pose);
             return true;
         }
@@ -364,6 +369,12 @@ namespace PCArchitecte
                 if (piece == null) continue;
                 var go = ModelesPieces.Construire(piece, Config, racinePieces);
                 go.AddComponent<CibleEmplacement>().emplacement = e;
+                if (e == Emplacement.CarteGraphique2)
+                {
+                    // Meme modele que la premiere carte, glisse dans le port du bas.
+                    var support = Formes.Groupe(racinePieces, "Seconde carte graphique", new Vector3(0f, -ModelesPieces.EcartSecondeCarte, 0f));
+                    go.transform.SetParent(support.transform, false);
+                }
                 if (pose == e) go.AddComponent<ArriveePiece>();
             }
             // Sans ecran choisi, l'atelier prete son vieil ecran : on peut cliquer dessus pour en choisir un.
@@ -420,12 +431,13 @@ namespace PCArchitecte
             if (EstLibre(Selection) && Selection != Emplacement.Ecran)
             {
                 // La piece glissee si elle va ici, sinon la premiere du catalogue qui rentre.
-                Piece modele = PieceGlissee != null && PieceGlissee.emplacement == Selection && Diagnostic.RaisonRefus(Config, PieceGlissee) == null
+                Piece modele = PieceGlissee != null && Vise(PieceGlissee) == Selection && Diagnostic.RaisonRefus(Config, PieceGlissee, Selection) == null
                     ? PieceGlissee
-                    : Catalogue.Pour(Selection).FirstOrDefault(p => Diagnostic.RaisonRefus(Config, p) == null);
+                    : Catalogue.Pour(Selection).FirstOrDefault(p => Diagnostic.RaisonRefus(Config, p, Selection) == null);
                 if (modele != null)
                 {
                     var silhouette = ModelesPieces.Construire(modele, Config, racineReperes);
+                    if (Selection == Emplacement.CarteGraphique2) silhouette.transform.localPosition = new Vector3(0f, -ModelesPieces.EcartSecondeCarte, 0f);
                     silhouette.name = "Silhouette " + Catalogue.Nom(Selection);
                     foreach (var c in silhouette.GetComponentsInChildren<Collider>()) Destroy(c);
                     foreach (var l in silhouette.GetComponentsInChildren<Light>()) Destroy(l.gameObject);
@@ -492,7 +504,7 @@ namespace PCArchitecte
             // Les grosses pieces sont reduites pour ne pas masquer la vue pendant le trajet.
             float echelle = Mathf.Clamp(1.6f / Mathf.Max(0.5f, bornes.size.magnitude), 0.35f, 1f);
             fantome.transform.localScale = Vector3.one * echelle;
-            if (Selection != p.emplacement) Selectionner(p.emplacement);
+            if (Selection != Vise(p)) Selectionner(p.emplacement);
             ReconstruireReperes();   // la silhouette prend la forme de la piece glissee
             SuivreSouris();
         }

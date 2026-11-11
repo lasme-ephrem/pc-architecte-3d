@@ -5,8 +5,8 @@ using UnityEngine;
 namespace PCArchitecte
 {
     // Donnees du simulateur : pieces disponibles et fiches pedagogiques.
-    // Les prix et les indices de performance sont des ordres de grandeur fixes a la main :
-    // ils servent a comparer les configurations entre elles, pas a faire ses achats.
+    // Chaque piece est decrite ici par son genre et ses regles de jeu (indices de performance regles a la main) ;
+    // sa reference reelle et son prix constate viennent des releves (References, Resources/Donnees/references.txt).
     // Toute piece d'une forme nouvelle doit avoir son modele dans Outils/generer_modeles.py.
     public static class Catalogue
     {
@@ -162,10 +162,13 @@ namespace PCArchitecte
             Ecran("ecran-34-uw", "Écran 34 pouces ultralarge 1440p 144 Hz", 34, "1440p ultralarge", 144, 480, "Une image panoramique qui remplit le champ de vision.");
 
             CatalogueEtendu.Ajouter(l);
+            CatalogueIA.Ajouter(l);
+            References.Appliquer(l);
             return l;
         }
 
-        public static IEnumerable<Piece> Pour(Emplacement e) => Pieces.Where(p => p.emplacement == e);
+        // Les pieces qui vont a cet emplacement (la seconde carte graphique puise dans les memes cartes que la premiere).
+        public static IEnumerable<Piece> Pour(Emplacement e) => Pieces.Where(p => p.emplacement == (e == Emplacement.CarteGraphique2 ? Emplacement.CarteGraphique : e));
 
         public static Piece Trouver(string id) => Pieces.FirstOrDefault(p => p.id == id);
 
@@ -188,6 +191,7 @@ namespace PCArchitecte
                 case Emplacement.Ventilation: return Tr.T("Ventilateurs");
                 case Emplacement.Reseau: return Tr.T("Carte réseau");
                 case Emplacement.Ecran: return Tr.T("Écran");
+                case Emplacement.CarteGraphique2: return Tr.T("Seconde carte graphique");
             }
             return e.ToString();
         }
@@ -221,6 +225,8 @@ namespace PCArchitecte
                     return Tr.T("Facultatif. Une carte d'extension se branche sur un port PCIe libre, sous la carte graphique. Inutile si la carte mère a déjà le Wi-Fi.");
                 case Emplacement.Ecran:
                     return Tr.T("Facultatif : sans choix, l'atelier prête un vieil écran 1080p à 60 Hz. La définition fixe le nombre de pixels à calculer, la fréquence (Hz) le nombre d'images par seconde affichables : la carte graphique doit suivre les deux.");
+                case Emplacement.CarteGraphique2:
+                    return Tr.T("Facultatif, pour l'IA. Deux cartes graphiques additionnent leur mémoire vidéo : un grand modèle se répartit sur les deux. Il faut une carte mère à deux ports reliés au processeur, une tour assez haute et une alimentation solide. En jeu, la seconde carte ne sert à rien.");
             }
             return "";
         }

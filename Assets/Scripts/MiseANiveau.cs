@@ -10,7 +10,7 @@ namespace PCArchitecte
     public class MiseANiveau : MonoBehaviour
     {
         public const int Duree = 3;
-        public const int ParAn = 400;
+        public const int ParAn = 600;
         public const float Alourdissement = 1.3f;   // ce que les nouveautes d'une annee demandent en plus
         public const int CibleJeu = 60;              // images par seconde dans le jeu d'aventure
         public const int CibleIA = 15;               // jetons par seconde sur le modele moyen

@@ -18,6 +18,9 @@ namespace PCArchitecte
 
         public static Vector3 PositionSocket => SurCarte(-0.25f, -0.95f, FaceCarte);
 
+        // La seconde carte graphique est le meme modele que la premiere, pose plus bas, dans le dernier port de la carte mere.
+        public const float EcartSecondeCarte = 0.74f;
+
         // Centre de la dalle d'un ecran selon sa diagonale (memes cotes que le script Blender).
         public static Vector3 CentreDalle(int pouces)
         {
@@ -48,6 +51,7 @@ namespace PCArchitecte
                 case Emplacement.Ventilation: return new Vector3(0.6f, Sol + h - 0.45f, -0.5f);
                 case Emplacement.Reseau: return SurCarte(-0.6f, -2.6f, 0.45f);
                 case Emplacement.Ecran: return Decor.CentreEcran + new Vector3(0, 1.5f, 0);
+                case Emplacement.CarteGraphique2: return new Vector3(-0.6f, 2.0f - EcartSecondeCarte, -0.1f);
             }
             return Vector3.zero;
         }

@@ -30,16 +30,19 @@ namespace PCArchitecte
         const float MargeAlimentation = 1.2f;
 
         // Pourquoi cette piece ne peut physiquement pas etre montee sur le PC actuel (null si elle rentre).
-        public static string RaisonRefus(Configuration c, Piece p)
+        // « ou » : l'emplacement vise quand ce n'est pas celui de la piece (une carte graphique posee en seconde carte).
+        public static string RaisonRefus(Configuration c, Piece p, Emplacement? ou = null)
         {
-            if (!c.PeutInstaller(p.emplacement, out string raison)) return raison;
+            var vise = ou ?? p.emplacement;
+            if (!c.PeutInstaller(vise, out string raison)) return raison;
 
-            var boitier = p.emplacement == Emplacement.Boitier ? p : c.Obtenir(Emplacement.Boitier);
-            var carte = p.emplacement == Emplacement.CarteMere ? p : c.Obtenir(Emplacement.CarteMere);
-            var cpu = p.emplacement == Emplacement.Processeur ? p : c.Obtenir(Emplacement.Processeur);
-            var ram = p.emplacement == Emplacement.Memoire ? p : c.Obtenir(Emplacement.Memoire);
-            var gpu = p.emplacement == Emplacement.CarteGraphique ? p : c.Obtenir(Emplacement.CarteGraphique);
-            var refroid = p.emplacement == Emplacement.Refroidissement ? p : c.Obtenir(Emplacement.Refroidissement);
+            var boitier = vise == Emplacement.Boitier ? p : c.Obtenir(Emplacement.Boitier);
+            var carte = vise == Emplacement.CarteMere ? p : c.Obtenir(Emplacement.CarteMere);
+            var cpu = vise == Emplacement.Processeur ? p : c.Obtenir(Emplacement.Processeur);
+            var ram = vise == Emplacement.Memoire ? p : c.Obtenir(Emplacement.Memoire);
+            var gpu = vise == Emplacement.CarteGraphique ? p : c.Obtenir(Emplacement.CarteGraphique);
+            var gpu2 = vise == Emplacement.CarteGraphique2 ? p : c.Obtenir(Emplacement.CarteGraphique2);
+            var refroid = vise == Emplacement.Refroidissement ? p : c.Obtenir(Emplacement.Refroidissement);
 
             if (boitier != null && carte != null && !boitier.AccepteFormat(carte.format))
                 return Tr.T("La carte mère au format {0} ne rentre pas dans ce boîtier ({1}).", carte.format, boitier.formatsAcceptes.Replace(",", ", "));
@@ -56,13 +59,24 @@ namespace PCArchitecte
                 if (refroid.typeRefroidissement != TypeRefroidissement.Watercooling && refroid.hauteurMm > boitier.hauteurRefroidMaxMm)
                     return Tr.T("Ventirad trop haut : {0} mm pour {1} mm disponibles. Le panneau latéral ne fermerait pas.", refroid.hauteurMm, boitier.hauteurRefroidMaxMm);
             }
-            var ventilation = p.emplacement == Emplacement.Ventilation ? p : c.Obtenir(Emplacement.Ventilation);
+            if (gpu2 != null)
+            {
+                if (carte != null && !carte.deuxCartesGraphiques)
+                    return Tr.T("Cette carte mère n'a qu'un port de carte graphique relié au processeur : pas de seconde carte. Il faut un modèle à deux ports (x8/x8).");
+                if (boitier != null && boitier.hauteur < 4.6f)
+                    return Tr.T("Une mini-tour n'a pas la hauteur pour deux cartes graphiques.");
+                if (boitier != null && gpu2.longueurMm > boitier.longueurGpuMaxMm)
+                    return Tr.T("Carte graphique trop longue : {0} mm pour {1} mm disponibles dans ce boîtier.", gpu2.longueurMm, boitier.longueurGpuMaxMm);
+            }
+            var ventilation = vise == Emplacement.Ventilation ? p : c.Obtenir(Emplacement.Ventilation);
             if (ventilation != null && refroid != null && refroid.typeRefroidissement == TypeRefroidissement.Watercooling)
                 return Tr.T("Le haut du boîtier ne peut porter que l'un des deux : le radiateur du watercooling ou des ventilateurs.");
-            var reseau = p.emplacement == Emplacement.Reseau ? p : c.Obtenir(Emplacement.Reseau);
+            var reseau = vise == Emplacement.Reseau ? p : c.Obtenir(Emplacement.Reseau);
+            if (reseau != null && gpu2 != null)
+                return Tr.T("La seconde carte graphique occupe le port de la carte d'extension : c'est l'une ou l'autre.");
             if (reseau != null && carte != null && carte.format != "ATX")
                 return Tr.T("Sur une carte mère micro-ATX, la carte graphique recouvre le seul port libre : pas de place pour une carte d'extension.");
-            var disque = p.emplacement == Emplacement.StockageSecondaire ? p : c.Obtenir(Emplacement.StockageSecondaire);
+            var disque = vise == Emplacement.StockageSecondaire ? p : c.Obtenir(Emplacement.StockageSecondaire);
             if (disque != null && boitier != null && disque.EstDisqueDur && boitier.baies35 == 0)
                 return Tr.T("Ce boîtier n'a aucun emplacement pour un disque dur de 3,5 pouces.");
             return null;
@@ -77,6 +91,7 @@ namespace PCArchitecte
             var ram = c.Obtenir(Emplacement.Memoire);
             var ssd = c.Obtenir(Emplacement.Stockage);
             var gpu = c.Obtenir(Emplacement.CarteGraphique);
+            var gpu2 = c.Obtenir(Emplacement.CarteGraphique2);
 
             r.complet = true;
             foreach (Emplacement e in System.Enum.GetValues(typeof(Emplacement)))
@@ -86,13 +101,15 @@ namespace PCArchitecte
                 else if (Catalogue.Indispensable(e)) r.complet = false;
             }
 
-            r.consommation = ConsommationDeBase + (cpu?.watts ?? 0) + (gpu?.watts ?? 0);
+            r.consommation = ConsommationDeBase + (cpu?.watts ?? 0) + (gpu?.watts ?? 0) + (gpu2?.watts ?? 0);
             r.puissanceConseillee = Mathf.CeilToInt(r.consommation * MargeAlimentation / 50f) * 50;
 
             // ---- Une piece qui ne rentre pas (configuration chargee ou fabriquee a la main)
-            foreach (var p in c.Pieces)
+            foreach (Emplacement e in System.Enum.GetValues(typeof(Emplacement)))
             {
-                string refus = RaisonRefus(c, p);
+                var p = c.Obtenir(e);
+                if (p == null) continue;
+                string refus = RaisonRefus(c, p, e);
                 if (refus != null && !Contient(r, refus)) Ajouter(r, Niveau.Erreur, refus);
             }
 
@@ -125,7 +142,14 @@ namespace PCArchitecte
 
             // ---- Adequation a l'objectif
             if (c.Objectif == Objectif.Gamer) NoterJeu(r, cpu, gpu, ram, ssd);
-            else NoterIA(r, cpu, gpu, ram, ssd);
+            else NoterIA(r, cpu, gpu, ram, ssd, gpu2);
+            if (gpu2 != null)
+            {
+                if (c.Objectif == Objectif.Gamer)
+                    Ajouter(r, Niveau.Conseil, Tr.T("En jeu, la seconde carte graphique ne sert à rien : les jeux n'utilisent plus qu'une carte. Elle n'est utile qu'en IA et en calcul."));
+                else
+                    Ajouter(r, Niveau.Conseil, Tr.T("Deux cartes graphiques : {0} Go de mémoire vidéo au total. Chaque carte reçoit 8 lignes PCIe au lieu de 16, sans effet notable en IA.", gpu.vramGo + gpu2.vramGo));
+            }
 
             // ---- Chaleur estimee
             if (cpu != null && refroid != null && c.Faite(Finition.PateThermique))
@@ -156,7 +180,7 @@ namespace PCArchitecte
             if (c.Objectif == Objectif.Gamer)
                 NoterJeu(r, c.Obtenir(Emplacement.Processeur), c.Obtenir(Emplacement.CarteGraphique), c.Obtenir(Emplacement.Memoire), c.Obtenir(Emplacement.Stockage));
             else
-                NoterIA(r, c.Obtenir(Emplacement.Processeur), c.Obtenir(Emplacement.CarteGraphique), c.Obtenir(Emplacement.Memoire), c.Obtenir(Emplacement.Stockage));
+                NoterIA(r, c.Obtenir(Emplacement.Processeur), c.Obtenir(Emplacement.CarteGraphique), c.Obtenir(Emplacement.Memoire), c.Obtenir(Emplacement.Stockage), c.Obtenir(Emplacement.CarteGraphique2));
             return r.score;
         }
 
@@ -180,6 +204,8 @@ namespace PCArchitecte
                         Ajouter(r, Niveau.Erreur, Tr.T("Le câble du processeur n'est pas branché : les ventilateurs tournent, mais rien ne s'affiche.")); break;
                     case Finition.CableCarteGraphique:
                         Ajouter(r, Niveau.Erreur, Tr.T("La carte graphique n'a pas son câble d'alimentation : écran noir au démarrage.")); break;
+                    case Finition.CableCarteGraphique2:
+                        Ajouter(r, Niveau.Erreur, Tr.T("La seconde carte graphique n'a pas son câble d'alimentation : le PC refuse de démarrer.")); break;
                     case Finition.VisStockage:
                         Ajouter(r, Niveau.Attention, Tr.T("Le SSD n'est pas vissé : il se soulève et peut perdre le contact.")); break;
                     case Finition.VisCarteGraphique:
@@ -211,19 +237,21 @@ namespace PCArchitecte
                 Ajouter(r, Niveau.Conseil, Tr.T("1 To se remplit vite : les gros jeux dépassent 100 Go chacun."));
         }
 
-        static void NoterIA(Rapport r, Piece cpu, Piece gpu, Piece ram, Piece ssd)
+        static void NoterIA(Rapport r, Piece cpu, Piece gpu, Piece ram, Piece ssd, Piece gpu2 = null)
         {
-            float noteVram = gpu == null ? 0 : Mathf.Clamp01(Mathf.InverseLerp(4f, 32f, gpu.vramGo)) * 100f;
+            int vram = (gpu?.vramGo ?? 0) + (gpu2?.vramGo ?? 0);
+            float noteVram = gpu == null ? 0 : Mathf.Clamp01(Mathf.InverseLerp(4f, 32f, vram)) * 100f;
             float noteRam = ram == null ? 0 : Mathf.Clamp01(Mathf.InverseLerp(8f, 128f, ram.capaciteGo)) * 60f + (ram.capaciteGo >= 64 ? 40f : 0f);
             float noteSsd = ssd == null ? 0 : Mathf.Clamp01(ssd.capaciteGo / 4000f) * 100f;
             r.score = Mathf.RoundToInt(0.55f * noteVram + 0.2f * noteRam + 0.15f * (cpu?.indiceCalcul ?? 0) + 0.1f * noteSsd);
 
-            if (gpu != null && gpu.vramGo < 24)
-                Ajouter(r, Niveau.Attention, Tr.T("{0} Go de mémoire vidéo : les grands modèles de langage n'y tiendront pas en entier et tourneront lentement.", gpu.vramGo));
+            if (gpu != null && vram < 24)
+                Ajouter(r, Niveau.Attention, Tr.T("{0} Go de mémoire vidéo : les grands modèles de langage n'y tiendront pas en entier et tourneront lentement.", vram));
             if (gpu != null && gpu.marque != "Nvidia")
                 Ajouter(r, Niveau.Conseil, Tr.T("La plupart des outils d'IA sont d'abord optimisés pour les cartes Nvidia (CUDA) : plus de réglages à prévoir avec une autre marque."));
-            if (gpu != null && ram != null && ram.capaciteGo < gpu.vramGo * 2)
-                Ajouter(r, Niveau.Attention, Tr.T("Mémoire vive trop juste : vise au moins le double de la mémoire vidéo ({0} Go) pour préparer les modèles.", gpu.vramGo * 2));
+            // Avec le prix de la memoire, on vise au moins autant de memoire vive que de memoire video (64 Go suffisent au-dela).
+            if (gpu != null && ram != null && ram.capaciteGo < Mathf.Min(vram, 64))
+                Ajouter(r, Niveau.Attention, Tr.T("Mémoire vive trop juste : vise au moins autant de mémoire vive que de mémoire vidéo ({0} Go) pour charger les modèles.", Mathf.Min(vram, 64)));
             if (ssd != null && ssd.capaciteGo < 2000)
                 Ajouter(r, Niveau.Conseil, Tr.T("Stockage serré : chaque modèle pèse de 5 à 80 Go, prévois 2 To ou plus."));
         }

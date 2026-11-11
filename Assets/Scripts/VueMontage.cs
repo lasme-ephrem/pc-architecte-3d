@@ -8,7 +8,7 @@ namespace PCArchitecte
     // catalogue de l'emplacement choisi a droite, diagnostic en bas (VueDiagnostic).
     public static class VueMontage
     {
-        static readonly int[] PaliersBudget = { 0, 800, 1000, 1200, 1500, 1800, 2200, 2600, 3000, 4000, 5000, 7000 };
+        static readonly int[] PaliersBudget = { 0, 1200, 1500, 1800, 2200, 2600, 3000, 3500, 4000, 5000, 6500, 8000, 12000 };
 
         public static void Remplir(InterfaceAtelier ui, Rapport rapport)
         {
@@ -223,7 +223,7 @@ namespace PCArchitecte
         static VisualElement CartePiece(InterfaceAtelier ui, Piece piece, bool installee)
         {
             var atelier = ui.atelier;
-            string refus = installee ? null : Diagnostic.RaisonRefus(atelier.Config, piece);
+            string refus = installee ? null : Diagnostic.RaisonRefus(atelier.Config, piece, atelier.Selection);
             var carte = Ui.Carte(installee ? Palette.Valide : refus != null ? Palette.Erreur : Color.clear);
 
             var enTete = new VisualElement();
@@ -278,7 +278,7 @@ namespace PCArchitecte
             var comparer = Ui.PetitBouton(Tr.T("Comparer"), () => FiltresCatalogue.BasculerComparaison(piece), FiltresCatalogue.Comparees.Contains(piece));
             comparer.style.marginRight = installee ? 8 : 0;
             actions.Add(comparer);
-            if (installee) actions.Add(Ui.Bouton(Tr.T("Retirer"), () => atelier.Retirer(piece.emplacement)));
+            if (installee) actions.Add(Ui.Bouton(Tr.T("Retirer"), () => atelier.Retirer(atelier.Selection)));
             carte.Add(actions);
             return carte;
         }

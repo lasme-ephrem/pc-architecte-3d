@@ -165,8 +165,15 @@ namespace PCArchitecte.Tests
         [Test]
         public void Refus_TailleDansLeBoitier()
         {
-            var c = Monter("boitier-mini cm-b850 cpu-9600x", finir: false);
+            // Un boitier d'essai aux cotes fixes : les vrais boitiers changent de cotes avec les releves.
+            var etroit = new Piece { id = "boitier-essai", nom = "Boîtier d'essai", emplacement = Emplacement.Boitier, formatsAcceptes = "mATX", hauteur = 4.3f,
+                longueurGpuMaxMm = 300, radiateurMaxMm = 240, hauteurRefroidMaxMm = 150, baies35 = 0 };
+            var c = new Configuration();
+            c.Installer(etroit);
+            c.Installer(Catalogue.Trouver("cm-b850"));
+            c.Installer(Catalogue.Trouver("cpu-9600x"));
             Assert.IsTrue(Refuse(c, "gpu-5090"), "carte graphique trop longue");
+            Assert.IsFalse(Refuse(c, "gpu-5060"));
             Assert.IsTrue(Refuse(c, "refroid-tour"), "ventirad trop haut");
             Assert.IsFalse(Refuse(c, "refroid-bas"));
             Assert.IsTrue(Refuse(c, "refroid-aio"), "radiateur 360 mm");
@@ -194,7 +201,7 @@ namespace PCArchitecte.Tests
             Assert.IsTrue(r.complet);
             Assert.AreEqual(0, r.erreurs, string.Join(" | ", r.messages.Select(m => m.texte)));
             Assert.IsTrue(r.Pret);
-            Assert.AreEqual(2900, r.prixTotal);
+            Assert.AreEqual(PcGamer.Split(' ').Sum(id => Catalogue.Trouver(id).prix), r.prixTotal);
         }
 
         [Test]
@@ -225,9 +232,10 @@ namespace PCArchitecte.Tests
         public void Diagnostic_BudgetDepasseSignale()
         {
             var c = Monter(PcGamer);
-            c.DefinirBudget(2000);
+            int prix = Diagnostic.Analyser(c).prixTotal;
+            c.DefinirBudget(prix - 500);
             Assert.IsTrue(Diagnostic.Analyser(c).messages.Any(m => m.niveau == Niveau.Attention));
-            c.DefinirBudget(3000);
+            c.DefinirBudget(prix + 500);
             Assert.IsFalse(Diagnostic.Analyser(c).messages.Any(m => m.niveau == Niveau.Attention));
         }
 

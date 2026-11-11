@@ -25,18 +25,19 @@ namespace PCArchitecte.Tests
         // Une solution a trois etoiles par defi : pieces a ajouter au montage de depart.
         static readonly Dictionary<string, string> Solutions = new Dictionary<string, string>
         {
-            { "premier-pc", "boitier-mini alim-550 cm-b650 cpu-7600 refroid-bas ram-16 ssd-500 gpu-b580" },
-            { "gamer-1200", "boitier-mini alim-550 cm-b650 cpu-9600x refroid-bas ram-16 ssd-500 gpu-5060ti" },
+            // Solutions recalculees avec les prix constates le 11 novembre 2026 (elles changeront avec les prix).
+            { "premier-pc", "boitier-mini-aere alim-500 cm-a620 cpu-9600x refroid-tour ram-16 ssd-500 gpu-b570" },
+            { "gamer-1200", "boitier-mini-aere alim-550 cm-a620 cpu-9800x3d refroid-tour ram-32-6400 ssd-500 gpu-7700xt" },
             { "panne", "" },
-            { "silence", "boitier-silence alim-850 cm-b850-atx cpu-9800x3d refroid-tour-plus ram-32 ssd-1 gpu-9070" },
-            { "mise-a-niveau", "cpu-9600x refroid-tour ram-32 gpu-9070" },
-            { "ia-serree", "boitier-mini-aere alim-650 cm-b650 cpu-7600 refroid-tour ram-64 ssd-2-pcie4 gpu-7900xtx" },
-            { "4k", "boitier-moyen alim-1000 cm-b850-atx cpu-9800x3d refroid-tour-plus ram-32 ssd-1 gpu-5090" },
-            { "petit", "alim-850 cm-b850 cpu-9800x3d refroid-aio240 ram-32 ssd-1 gpu-5080" },
-            { "au-frais", "boitier-grand-silence refroid-aio420" },
+            { "silence", "boitier-silence alim-850-plat cm-b650-atx cpu-7800x3d refroid-tour-silence ram-32 ssd-2-pcie4 gpu-4070s" },
+            { "mise-a-niveau", "alim-650 cpu-9800x3d refroid-double gpu-3090-occasion" },
+            { "ia-serree", "boitier-moyen-eco alim-850 cm-h810 cpu-265kf refroid-aio ram-16 ssd-4 gpu-3090-occasion" },
+            { "4k", "boitier-mini alim-650 cm-a620 cpu-9600x refroid-tour ram-32 ssd-500 gpu-5080" },
+            { "petit", "alim-1000 cm-b850 cpu-9800x3d refroid-tour ram-32 ssd-2-pcie4 gpu-5080" },
+            { "au-frais", "boitier-grand-silence refroid-aio" },
             { "station-ia", "boitier-grand alim-1200 cm-x870e cpu-9950x refroid-aio420 ram-128 ssd-4 gpu-5090" },
-            { "electricite", "boitier-moyen alim-650 cm-b850-atx cpu-9700x refroid-tour ram-32 ssd-1 gpu-5060ti" },
-            { "parfait", "boitier-silence alim-850 cm-b850-atx cpu-9800x3d refroid-tour-plus ram-32 ssd-2-pcie4 gpu-5080" },
+            { "electricite", "boitier-grand-silence alim-850-plat cm-b650-atx cpu-9700x refroid-double-plus ram-32 ssd-2-pcie4 gpu-9060xt" },
+            { "parfait", "boitier-silence alim-850-plat cm-b650-atx cpu-9800x3d refroid-aio ram-32 ssd-2-pcie4 gpu-5070ti" },
         };
 
         static Bilan Juger(Defi d, Configuration c, int prixDepart, bool testReussi) => new Bilan
@@ -221,7 +222,7 @@ namespace PCArchitecte.Tests
             var c = TestsRegles.Monter(PcGamer);
             string fiche = Export.FicheTexte("Essai", c);
             foreach (var p in c.Pieces) StringAssert.Contains(p.nom, fiche);
-            StringAssert.Contains(Tr.Prix(2900), fiche);
+            StringAssert.Contains(Tr.Prix(PcGamer.Split(' ').Sum(id => Catalogue.Trouver(id).prix)), fiche);
             StringAssert.Contains(Export.Code(c), fiche);
         }
 
@@ -251,8 +252,8 @@ namespace PCArchitecte.Tests
             string francais = Catalogue.Nom(Emplacement.CarteMere);
             Tr.Choisir("en");
             Assert.AreEqual("Motherboard", Catalogue.Nom(Emplacement.CarteMere));
-            Assert.AreEqual("Power supply 850 W Gold", Catalogue.Trouver("alim-850").nom, "« Go » ne doit pas toucher « Gold »");
-            Assert.AreEqual("32 GB DDR5 6000", Catalogue.Trouver("ram-32").nom);
+            Assert.AreEqual("Power supply 850 W Gold", Catalogue.Trouver("alim-850").genre, "« Go » ne doit pas toucher « Gold »");
+            Assert.AreEqual("32 GB DDR5 6000", Catalogue.Trouver("ram-32").genre);
             Assert.AreEqual("1,200 €", Tr.Prix(1200));
             Tr.Choisir("fr");
             Assert.AreEqual(francais, Catalogue.Nom(Emplacement.CarteMere));

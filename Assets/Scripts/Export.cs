@@ -41,7 +41,7 @@ namespace PCArchitecte
             s.AppendLine(nom);
             s.AppendLine(new string('=', nom.Length));
             s.AppendLine(Tr.T("Fiche créée avec PC Architecte le {0}.", DateTime.Now.ToString("dd/MM/yyyy")));
-            s.AppendLine(Tr.T("Les prix et les performances sont des ordres de grandeur, pas des relevés."));
+            s.AppendLine(Tr.T("Prix constatés en France le {0}. Les performances sont des estimations.", References.DateEnClair()));
             s.AppendLine();
 
             s.AppendLine(Tr.T("PIÈCES"));
@@ -140,11 +140,14 @@ namespace PCArchitecte
         {
             if (string.IsNullOrWhiteSpace(code)) return Tr.T("Colle d'abord un code de partage.");
             var parts = code.Trim().ToUpperInvariant().Split('-');
+            // Les codes d'avant la version 3 decrivent douze emplacements ; les nouveaux en ajoutent un (seconde carte graphique).
             int emplacements = Enum.GetValues(typeof(Emplacement)).Length;
+            if (parts.Length == 5 && parts[1].Length == 24) emplacements = 12;
             if (parts.Length != 5 || parts[0] != Prefixe || parts[1].Length != emplacements * 2 || parts[2].Length != 1)
                 return Tr.T("Ce code n'est pas un code de partage PC Architecte.");
 
             var pieces = new List<Piece>();
+            Piece seconde = null;
             for (int i = 0; i < emplacements; i++)
             {
                 int a = Chiffres.IndexOf(parts[1][i * 2]), b = Chiffres.IndexOf(parts[1][i * 2 + 1]);
@@ -154,6 +157,12 @@ namespace PCArchitecte
                 if (index > Catalogue.Pieces.Count) return Tr.T("Ce code vient d'une version du jeu qui a d'autres pièces.");
                 var p = Catalogue.Pieces[index - 1];
                 // Un code trafique pourrait ranger une piece au mauvais emplacement.
+                if (i == (int)Emplacement.CarteGraphique2)
+                {
+                    if (p.emplacement != Emplacement.CarteGraphique) return Tr.T("Ce code est incohérent : une pièce n'est pas à sa place.");
+                    seconde = p;
+                    continue;
+                }
                 if ((int)p.emplacement != i) return Tr.T("Ce code est incohérent : une pièce n'est pas à sa place.");
                 pieces.Add(p);
             }
@@ -161,7 +170,7 @@ namespace PCArchitecte
             var faites = new List<Finition>();
             foreach (var f in Finitions.Toutes)
                 if ((gestes & (1 << (int)f)) != 0) faites.Add(f);
-            c.Remplacer(pieces, parts[2] == "I" ? Objectif.IA : Objectif.Gamer, faites, budget * 100);
+            c.Remplacer(pieces, parts[2] == "I" ? Objectif.IA : Objectif.Gamer, faites, budget * 100, seconde);
             return null;
         }
 

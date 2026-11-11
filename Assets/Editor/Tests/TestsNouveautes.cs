@@ -28,7 +28,7 @@ namespace PCArchitecte.Tests
             foreach (Usage u in System.Enum.GetValues(typeof(Usage)))
             {
                 int scorePrecedent = -1;
-                foreach (int budget in new[] { 2000, 2500, 3200, 6000 })
+                foreach (int budget in new[] { 2000, 2500, 3600, 6500 })
                 {
                     var p = Conseiller.Proposer(budget, u, out int minimum);
                     Assert.NotNull(p, u + " à " + budget + " € (minimum annoncé : " + minimum + ")");

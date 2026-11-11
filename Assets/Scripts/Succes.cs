@@ -35,7 +35,7 @@ namespace PCArchitecte
             S("complet", "Douze sur douze", "Un PC qui démarre avec ses douze emplacements remplis.");
             S("silencieux", "Chut", "Un PC qui démarre et reste sous 30 dB en charge.");
             S("monstre", "La bête", "Une aptitude de 95 ou plus.");
-            S("econome", "Malin", "Un PC qui démarre pour moins de 900 €.");
+            S("econome", "Malin", "Un PC qui démarre pour moins de 1 300 €.");
             S("curieux", "Tout vu", "Tous les scénarios du mode Comprendre suivis jusqu'au bout.");
             S("explorateur", "Sous le capot", "Les six pièces ouvertes pour voir leur intérieur.");
             S("savant", "Sans faute", "Un quiz réussi sans aucune erreur.");
@@ -68,7 +68,7 @@ namespace PCArchitecte
             var rapport = Diagnostic.Analyser(config);
             if (!rapport.Pret) return;
             if (rapport.score >= 95) Debloquer("monstre", atelier);
-            if (rapport.prixTotal < 900) Debloquer("econome", atelier);
+            if (rapport.prixTotal < 1300) Debloquer("econome", atelier);
             if (config.Nombre >= System.Enum.GetValues(typeof(Emplacement)).Length) Debloquer("complet", atelier);
             if (Mesures.Calculer(config).bruitDb < 30f) Debloquer("silencieux", atelier);
             if (config.Faite(Finition.RangerCables)) Debloquer("bricoleur", atelier);

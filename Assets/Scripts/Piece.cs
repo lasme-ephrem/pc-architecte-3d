@@ -17,7 +17,8 @@ namespace PCArchitecte
         StockageSecondaire,
         Ventilation,
         Reseau,
-        Ecran
+        Ecran,
+        CarteGraphique2     // seconde carte graphique (PC pour l'IA) : ajoutee en dernier pour ne pas decaler les sauvegardes
     }
 
     public enum Objectif { Gamer, IA }
@@ -37,10 +38,44 @@ namespace PCArchitecte
     public class Piece
     {
         public string id;
-        // Nom affiche : ecrit en francais dans le catalogue, traduit a la lecture.
-        public string nom { get => Tr.NomPiece(nomFrancais); set => nomFrancais = value; }
+        // Nom affiche : la reference reelle du produit quand elle est connue (References),
+        // sinon le nom de genre ecrit en francais dans le catalogue et traduit a la lecture.
+        public string nom { get => !string.IsNullOrEmpty(produit) ? NomCommercial : Tr.NomPiece(nomFrancais); set => nomFrancais = value; }
         string nomFrancais;
+        // Le genre de la piece (« Tour moyenne aérée », « Alimentation 750 W Gold ») : sert de sous-titre.
+        public string genre => Tr.NomPiece(nomFrancais);
+        // Famille utile aux regles et aux filtres (Nvidia, AMD, Intel...) ; pour les autres pieces, le fabricant.
         public string marque;
+
+        // ---- Reference reelle (fichier Resources/Donnees/references.txt, voir References.cs)
+        public string fabricant;    // ASUS, Corsair, Samsung...
+        public string produit;      // nom commercial exact, sans le fabricant
+        public string reference;    // reference du fabricant (peut manquer)
+        public string dateReleve;   // date a laquelle le prix a ete constate (AAAA-MM-JJ)
+        public string marchand;     // ou le prix a ete vu
+        public string url;
+        public string fiabilite;    // releve, ancien, estime, joueur
+        public bool occasion;       // prix d'occasion
+        public string NomCommercial => string.IsNullOrEmpty(fabricant) || produit.StartsWith(fabricant, System.StringComparison.OrdinalIgnoreCase) ? produit : fabricant + " " + produit;
+
+        // ---- Details reels supplementaires (affiches dans la fiche)
+        public bool deuxCartesGraphiques;   // carte mere : deux ports relies au processeur (x8/x8)
+        public bool npu;                    // processeur : puce d'IA integree
+        public bool graphiqueIntegre;       // processeur : partie graphique integree
+        public int latence;                 // memoire : CL
+        public int ecritureMo;              // stockage : ecriture en Mo/s
+        public int endurance;               // stockage : To ecrits garantis (TBW)
+        public string cellules;             // stockage : TLC, QLC, CMR...
+        public string dalle;                // ecran : IPS, VA, OLED...
+        public int emplacementsM2;          // carte mere
+        public string ethernet;             // carte mere
+        public float epaisseurSlots;        // carte graphique
+        public int alimentationConseillee;  // carte graphique
+        public string connecteur;           // carte graphique
+        public bool ecranPompe;             // watercooling : ecran sur la pompe
+        public string dimensions;           // boitier
+        public string modulaire;            // alimentation
+        public string couleur;
         public Emplacement emplacement;
         public int prix;            // euros, indicatif
         public string resume;
@@ -100,6 +135,9 @@ namespace PCArchitecte
                 if (f.Trim() == formatCarte) return true;
             return false;
         }
+
+        // Longueur du modele 3D d'une carte graphique (la longueur reelle est arrondie au modele le plus proche).
+        public int LongueurVisuelle => !string.IsNullOrEmpty(modele) && modele.StartsWith("gpu-") && int.TryParse(modele.Substring(4), out int mm) ? mm : longueurMm;
 
         public bool EstDisqueDur => emplacement == Emplacement.StockageSecondaire && norme != null && norme.Contains("7200");
 

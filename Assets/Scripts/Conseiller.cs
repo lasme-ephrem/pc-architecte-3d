@@ -21,7 +21,8 @@ namespace PCArchitecte
     // et garde le meilleur. Le budget couvre tout, ecran compris pour le jeu (pour l'IA, l'ecran de l'atelier suffit).
     public static class Conseiller
     {
-        public static readonly int[] Budgets = { 700, 1000, 1300, 1600, 2000, 2500, 3200, 4500, 6000 };
+        // Paliers regles sur les prix constates fin 2026 : le PC le moins cher qui demarre coute environ 1 200 €.
+        public static readonly int[] Budgets = { 1300, 1600, 2000, 2500, 3000, 3600, 4500, 6500, 11000 };
 
         public static string Nom(Usage u)
         {
@@ -34,7 +35,8 @@ namespace PCArchitecte
             return Tr.T("IA locale");
         }
 
-        static IEnumerable<Piece> Pour(Emplacement e) => Catalogue.Pour(e).OrderBy(p => p.prix);
+        // Le conseiller ne propose que du neuf : une piece d'occasion n'a pas de garantie.
+        static IEnumerable<Piece> Pour(Emplacement e) => Catalogue.Pour(e).Where(p => !p.occasion).OrderBy(p => p.prix);
 
         static Piece Ecran(Usage u)
         {
@@ -52,15 +54,15 @@ namespace PCArchitecte
             minimum = 0;
             var objectif = usage == Usage.IA ? Objectif.IA : Objectif.Gamer;
             var ecran = Ecran(usage);
-            int memoire = usage == Usage.IA ? (budget >= 4500 ? 128 : budget >= 2000 ? 64 : 32) : budget < 1000 ? 16 : 32;
-            int stockage = usage == Usage.IA ? (budget >= 4500 ? 4000 : 2000) : budget >= 1600 ? 2000 : 1000;
+            int memoire = usage == Usage.IA ? (budget >= 6500 ? 128 : budget >= 3000 ? 64 : 32) : budget < 1600 ? 16 : 32;
+            int stockage = usage == Usage.IA ? (budget >= 4500 ? 4000 : budget >= 2500 ? 2000 : 1000) : budget >= 3000 ? 2000 : budget >= 1600 ? 1000 : 500;
             var ram = Pour(Emplacement.Memoire).First(p => p.typeMemoire == "DDR5" && p.capaciteGo >= memoire);
             var ssd = Pour(Emplacement.Stockage).First(p => p.capaciteGo >= stockage);
 
             Proposition meilleure = null;
             int moinsCher = int.MaxValue;
-            foreach (var cpu in Catalogue.Pour(Emplacement.Processeur))
-                foreach (var gpu in Catalogue.Pour(Emplacement.CarteGraphique))
+            foreach (var cpu in Pour(Emplacement.Processeur))
+                foreach (var gpu in Pour(Emplacement.CarteGraphique))
                 {
                     int socle = cpu.prix + gpu.prix + ram.prix + ssd.prix + (ecran?.prix ?? 0);
                     if (socle + 250 > budget && socle + 250 > moinsCher) continue;
@@ -87,7 +89,7 @@ namespace PCArchitecte
         }
 
         // Complete un couple processeur + carte graphique avec les pieces les moins cheres qui conviennent.
-        static Configuration Assembler(Piece cpu, Piece gpu, Piece ram, Piece ssd, Piece ecran, Objectif objectif)
+        public static Configuration Assembler(Piece cpu, Piece gpu, Piece ram, Piece ssd, Piece ecran, Objectif objectif)
         {
             var carte = Pour(Emplacement.CarteMere).FirstOrDefault(p => p.socket == cpu.socket && p.typeMemoire == ram.typeMemoire);
             if (carte == null) return null;

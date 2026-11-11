@@ -31,6 +31,18 @@ namespace PCArchitecte
             BiosChange?.Invoke();
         }
 
+        // Ce qui est installe sur le disque du PC : rien, « windows », « linux » ou « double » (les deux).
+        public string Systeme { get; private set; } = "";
+        public bool Pilotes { get; private set; }
+        public event Action SystemeChange;
+
+        public void DefinirSysteme(string systeme, bool pilotes)
+        {
+            Systeme = systeme ?? "";
+            Pilotes = pilotes && Systeme.Length > 0;
+            SystemeChange?.Invoke();
+        }
+
         public Piece Obtenir(Emplacement e) => pieces.TryGetValue(e, out var p) ? p : null;
 
         public int Nombre => pieces.Count;
@@ -66,6 +78,8 @@ namespace PCArchitecte
                     return Emplacement.CarteMere;
                 case Emplacement.Refroidissement:
                     return Emplacement.Processeur;
+                case Emplacement.CarteGraphique2:
+                    return Emplacement.CarteGraphique;
             }
             return null;
         }
@@ -82,14 +96,17 @@ namespace PCArchitecte
             return true;
         }
 
-        public bool Installer(Piece p)
+        // « ou » : l'emplacement vise quand ce n'est pas celui de la piece (une carte graphique posee en seconde carte).
+        public bool Installer(Piece p, Emplacement? ou = null)
         {
-            if (p == null || !PeutInstaller(p.emplacement, out _)) return false;
-            bool remplace = pieces.ContainsKey(p.emplacement);
+            if (p == null) return false;
+            var e = ou ?? p.emplacement;
+            if (!PeutInstaller(e, out _)) return false;
+            bool remplace = pieces.ContainsKey(e);
             // Poser un premier refroidisseur ne retire pas la pate ; en changer, si.
-            if (remplace || p.emplacement != Emplacement.Refroidissement) OublierFinitions(p.emplacement);
-            pieces[p.emplacement] = p;
-            Changee?.Invoke(p.emplacement);
+            if (remplace || e != Emplacement.Refroidissement) OublierFinitions(e);
+            pieces[e] = p;
+            Changee?.Invoke(e);
             return true;
         }
 
@@ -113,7 +130,7 @@ namespace PCArchitecte
         // Copie independante (pour essayer un changement sans toucher au montage).
         public Configuration Cloner()
         {
-            var copie = new Configuration { Objectif = Objectif, Budget = Budget, Bios = Bios.Copie() };
+            var copie = new Configuration { Objectif = Objectif, Budget = Budget, Bios = Bios.Copie(), Systeme = Systeme, Pilotes = Pilotes };
             foreach (var paire in pieces) copie.pieces[paire.Key] = paire.Value;
             foreach (var f in finitions) copie.finitions.Add(f);
             return copie;
@@ -128,7 +145,7 @@ namespace PCArchitecte
 
         // Remplace tout le montage d'un coup (chargement d'une sauvegarde).
         // Les pieces sans leur support (un processeur sans carte mere) sont ignorees.
-        public void Remplacer(IEnumerable<Piece> nouvelles, Objectif objectif, IEnumerable<Finition> faites = null, int budget = 0)
+        public void Remplacer(IEnumerable<Piece> nouvelles, Objectif objectif, IEnumerable<Finition> faites = null, int budget = 0, Piece secondeCarte = null)
         {
             pieces.Clear();
             finitions.Clear();
@@ -136,6 +153,7 @@ namespace PCArchitecte
             Budget = budget;
             var parEmplacement = new Dictionary<Emplacement, Piece>();
             foreach (var p in nouvelles) parEmplacement[p.emplacement] = p;
+            if (secondeCarte != null && secondeCarte.emplacement == Emplacement.CarteGraphique) parEmplacement[Emplacement.CarteGraphique2] = secondeCarte;
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
                 if (parEmplacement.TryGetValue(e, out var p) && PeutInstaller(e, out _)) pieces[e] = p;
             if (faites != null)

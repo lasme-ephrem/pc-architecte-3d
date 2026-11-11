@@ -19,6 +19,9 @@ namespace PCArchitecte
         public int courbe = 1;
         public int disqueDemarrage;
         public bool eco;
+        public string carteGraphique2;      // seconde carte graphique (vide s'il n'y en a pas)
+        public string systeme;              // systeme installe sur le PC (vide : aucun)
+        public bool pilotes;                // pilotes installes
     }
 
     [Serializable]
@@ -241,7 +244,9 @@ namespace PCArchitecte
                 foreach (var nom in s.finitions)
                     if (Enum.TryParse(nom, out Finition f)) faites.Add(f);
             c.DefinirBios(new ReglagesBios { profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 2), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco });
-            c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer, faites, s.budget);
+            c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer, faites, s.budget,
+                string.IsNullOrEmpty(s.carteGraphique2) ? null : Catalogue.Trouver(s.carteGraphique2));
+            c.DefinirSysteme(s.systeme, s.pilotes);
         }
 
         // Premier nom libre du genre « PC gamer 2 ».
@@ -259,8 +264,15 @@ namespace PCArchitecte
         {
             var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString(), budget = c.Budget,
                 sansProfilMemoire = !c.Bios.profilMemoire, courbe = c.Bios.courbe, disqueDemarrage = c.Bios.disqueDemarrage, eco = c.Bios.eco };
-            foreach (var p in c.Pieces) s.pieces.Add(p.id);
+            foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
+            {
+                var p = c.Obtenir(e);
+                if (p == null) continue;
+                if (e == Emplacement.CarteGraphique2) s.carteGraphique2 = p.id; else s.pieces.Add(p.id);
+            }
             foreach (var f in c.FinitionsFaites) s.finitions.Add(f.ToString());
+            s.systeme = c.Systeme;
+            s.pilotes = c.Pilotes;
             return s;
         }
 

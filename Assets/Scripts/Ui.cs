@@ -6,16 +6,30 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Briques de style de l'interface : tout element visible passe par ici,
-    // pour que couleurs, arrondis et tailles restent ceux de la palette.
+    // Charte graphique de l'interface (version 3) : tout element visible passe par ici,
+    // pour que couleurs, arrondis, espacements et mouvements soient les memes sur tous les ecrans.
+    //   - surfaces opaques en trois niveaux (panneau, carte, survol) : le decor ne se voit plus a travers ;
+    //   - une seule couleur d'accent (bleu), l'or pour les prix, le vert pour ce qui est fait ;
+    //   - boutons principaux en degrade, boutons secondaires sombres, pictogrammes dessines (Pictos).
     public static class Ui
     {
-        // Panneaux en verre sombre, bordes d'un trait clair ; cartes et boutons discrets en blanc tres leger.
-        public static readonly Color Fond = Palette.Alpha(Color.Lerp(Palette.Ombre, Color.black, 0.4f), 0.9f);
-        public static readonly Color FondCarte = new Color(1f, 1f, 1f, 0.055f);
-        public static readonly Color FondSurvol = new Color(1f, 1f, 1f, 0.12f);
-        public static readonly Color FondDiscret = new Color(1f, 1f, 1f, 0.085f);
-        public static readonly Color Trait = new Color(1f, 1f, 1f, 0.1f);
+        public static readonly Color Encre = Hex("#0A0E14");          // voiles et fonds d'ecran
+        public static readonly Color Fond = Palette.Alpha(Hex("#121922"), 0.97f);   // panneaux
+        public static readonly Color FondPlein = Hex("#121922");
+        public static readonly Color FondCarte = Hex("#1A232F");      // cartes posees sur un panneau
+        public static readonly Color FondSurvol = Hex("#28364A");
+        public static readonly Color FondDiscret = Hex("#222D3B");    // boutons secondaires, rails
+        public static readonly Color Trait = new Color(1f, 1f, 1f, 0.09f);
+        public static readonly Color TraitFort = new Color(1f, 1f, 1f, 0.2f);
+        public static readonly Color AccentB = Hex("#5B8DFF");        // seconde couleur du degrade d'accent
+
+        public const int Rayon = 16, RayonCarte = 14, RayonBouton = 11;
+
+        static Color Hex(string h)
+        {
+            ColorUtility.TryParseHtmlString(h, out var c);
+            return c;
+        }
 
         // ------------------------------------------------------------ polices
         // Polices de Windows, lues sur la machine du joueur (rien n'est embarque dans le jeu) :
@@ -46,25 +60,102 @@ namespace PCArchitecte
             if (policeTexte != null) racine.style.unityFontDefinition = new FontDefinition { fontAsset = policeTexte };
         }
 
-        public static void Douceur(VisualElement e)
+        public static void PoliceTitre(VisualElement e)
         {
-            e.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("background-color"), new StylePropertyName("border-color") };
-            e.style.transitionDuration = new List<TimeValue> { new TimeValue(0.12f, TimeUnit.Second) };
+            ChercherPolices();
+            if (policeTitre == null) return;
+            e.style.unityFontDefinition = new FontDefinition { fontAsset = policeTitre };
+            e.style.unityFontStyleAndWeight = FontStyle.Normal;
         }
 
-        static void Border(VisualElement e, float epaisseur, Color couleur)
+        // ------------------------------------------------------------ mouvements
+
+        static readonly List<StylePropertyName> ProprietesDouces = new List<StylePropertyName>
+        {
+            new StylePropertyName("background-color"), new StylePropertyName("border-color"), new StylePropertyName("scale"),
+            new StylePropertyName("translate"), new StylePropertyName("opacity"), new StylePropertyName("-unity-background-image-tint-color")
+        };
+
+        public static void Douceur(VisualElement e, float duree = 0.14f)
+        {
+            e.style.transitionProperty = ProprietesDouces;
+            e.style.transitionDuration = new List<TimeValue> { new TimeValue(duree, TimeUnit.Second) };
+            e.style.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOut) };
+        }
+
+        // L'element grossit un peu sous le pointeur (cartes, tuiles, boutons principaux).
+        public static void Elan(VisualElement e, float echelle = 1.03f)
+        {
+            Douceur(e);
+            e.RegisterCallback<MouseEnterEvent>(_ => e.style.scale = new Scale(new Vector3(echelle, echelle, 1f)));
+            e.RegisterCallback<MouseLeaveEvent>(_ => e.style.scale = new Scale(Vector3.one));
+        }
+
+        // Entree en scene : l'element monte de quelques pixels en devenant opaque. A reserver aux ecrans
+        // construits une fois (menus) : un contenu redessine sans cesse clignoterait.
+        public static void Apparaitre(VisualElement e, float retard = 0f, float decalage = 14f)
+        {
+            e.style.opacity = 0f;
+            e.style.translate = new Translate(0, decalage);
+            e.style.transitionProperty = ProprietesDouces;
+            e.style.transitionDuration = new List<TimeValue> { new TimeValue(0.32f, TimeUnit.Second) };
+            e.style.transitionTimingFunction = new List<EasingFunction> { new EasingFunction(EasingMode.EaseOutCubic) };
+            e.schedule.Execute(() =>
+            {
+                e.style.opacity = 1f;
+                e.style.translate = new Translate(0, 0);
+            }).StartingIn((long)(retard * 1000f) + 20);
+        }
+
+        // ------------------------------------------------------------ degrades
+
+        static readonly Dictionary<string, Texture2D> degrades = new Dictionary<string, Texture2D>();
+
+        // Petite texture en degrade (de a vers b : de gauche a droite, ou de haut en bas).
+        public static Texture2D Degrade(Color a, Color b, bool vertical = false)
+        {
+            string cle = ColorUtility.ToHtmlStringRGBA(a) + ColorUtility.ToHtmlStringRGBA(b) + vertical;
+            if (degrades.TryGetValue(cle, out var t) && t != null) return t;
+            const int n = 64;
+            t = new Texture2D(vertical ? 1 : n, vertical ? n : 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave };
+            for (int i = 0; i < n; i++)
+            {
+                float part = i / (float)(n - 1);
+                var c = Color.Lerp(a, b, vertical ? 1f - part : part);
+                if (vertical) t.SetPixel(0, i, c); else t.SetPixel(i, 0, c);
+            }
+            t.Apply(false, true);
+            degrades[cle] = t;
+            return t;
+        }
+
+        public static void FondDegrade(VisualElement e, Color a, Color b, bool vertical = false)
+        {
+            e.style.backgroundImage = new StyleBackground(Degrade(a, b, vertical));
+            e.style.backgroundSize = new BackgroundSize(Length.Percent(100), Length.Percent(100));
+            e.style.backgroundColor = Color.clear;
+        }
+
+        // ------------------------------------------------------------ surfaces
+
+        public static void Border(VisualElement e, float epaisseur, Color couleur)
         {
             e.style.borderLeftWidth = e.style.borderRightWidth = e.style.borderTopWidth = e.style.borderBottomWidth = epaisseur;
             e.style.borderLeftColor = e.style.borderRightColor = e.style.borderTopColor = e.style.borderBottomColor = couleur;
+        }
+
+        public static void Remplissage(VisualElement e, float horizontal, float vertical)
+        {
+            e.style.paddingLeft = e.style.paddingRight = horizontal;
+            e.style.paddingTop = e.style.paddingBottom = vertical;
         }
 
         public static VisualElement Panneau()
         {
             var p = new VisualElement();
             p.style.backgroundColor = Fond;
-            p.style.paddingLeft = p.style.paddingRight = 18;
-            p.style.paddingTop = p.style.paddingBottom = 16;
-            Arrondir(p, 18);
+            Remplissage(p, 18, 16);
+            Arrondir(p, Rayon);
             Border(p, 1, Trait);
             return p;
         }
@@ -73,13 +164,15 @@ namespace PCArchitecte
         {
             var carte = new VisualElement();
             carte.style.backgroundColor = FondCarte;
-            carte.style.paddingLeft = carte.style.paddingRight = 12;
-            carte.style.paddingTop = carte.style.paddingBottom = 10;
+            Remplissage(carte, 12, 10);
             carte.style.marginBottom = 8;
-            Arrondir(carte, 12);
+            Arrondir(carte, RayonCarte);
             Border(carte, 1, Trait);
-            carte.style.borderLeftWidth = 3;
-            carte.style.borderLeftColor = lisere == Color.clear ? Trait : lisere;
+            if (lisere != Color.clear)
+            {
+                carte.style.borderLeftWidth = 3;
+                carte.style.borderLeftColor = lisere;
+            }
             return carte;
         }
 
@@ -98,14 +191,34 @@ namespace PCArchitecte
             return c;
         }
 
+        public static VisualElement Ressort()
+        {
+            var r = new VisualElement();
+            r.pickingMode = PickingMode.Ignore;
+            r.style.flexGrow = 1;
+            return r;
+        }
+
+        // Trait horizontal fin entre deux blocs.
+        public static VisualElement Separateur(float marge = 10f)
+        {
+            var s = new VisualElement();
+            s.style.height = 1;
+            s.style.backgroundColor = Trait;
+            s.style.marginTop = s.style.marginBottom = marge;
+            s.style.flexShrink = 0;
+            return s;
+        }
+
         // Ajoute un rail a la ligne et renvoie sa partie remplie.
-        public static VisualElement Jauge(VisualElement ligne, int hauteur = 12)
+        public static VisualElement Jauge(VisualElement ligne, int hauteur = 10)
         {
             var rail = new VisualElement();
             rail.style.flexGrow = 1;
             rail.style.height = hauteur;
             rail.style.backgroundColor = FondDiscret;
             Arrondir(rail, hauteur / 2);
+            rail.style.overflow = Overflow.Hidden;
             ligne.Add(rail);
             var remplissage = new VisualElement();
             remplissage.style.height = hauteur;
@@ -139,11 +252,11 @@ namespace PCArchitecte
             ligne.style.alignItems = Align.FlexStart;
             ligne.style.marginTop = 4;
             var point = new VisualElement();
-            point.style.width = point.style.height = 10;
-            point.style.marginTop = 5;
-            point.style.marginRight = 8;
+            point.style.width = point.style.height = 8;
+            point.style.marginTop = 6;
+            point.style.marginRight = 9;
             point.style.flexShrink = 0;
-            Arrondir(point, 5);
+            Arrondir(point, 4);
             point.style.backgroundColor = couleurPoint;
             ligne.Add(point);
             var texte = Texte(contenu, 15, couleurTexte);
@@ -157,11 +270,16 @@ namespace PCArchitecte
 
         public static Label Avertissement(string contenu, Color couleur)
         {
-            var l = Texte(contenu, 15, couleur, true);
+            var l = Texte(contenu, 14, couleur, true);
             l.style.whiteSpace = WhiteSpace.Normal;
             l.style.marginBottom = 8;
+            l.style.backgroundColor = Palette.Alpha(couleur, 0.12f);
+            Remplissage(l, 10, 7);
+            Arrondir(l, 9);
             return l;
         }
+
+        // ------------------------------------------------------------ textes
 
         public static Label Texte(string contenu, int taille, Color couleur, bool gras = false)
         {
@@ -191,15 +309,39 @@ namespace PCArchitecte
             return l;
         }
 
+        // Petit titre de rubrique, en capitales espacees.
+        public static Label TitreSection(string contenu, Color? couleur = null)
+        {
+            var l = Texte(contenu.ToUpperInvariant(), 12, couleur ?? Palette.TexteDoux, true);
+            l.style.letterSpacing = 1.6f;
+            return l;
+        }
+
+        // Etiquette en forme de pilule : une caracteristique, un etat.
+        public static Label Puce(string contenu, Color couleur, bool pleine = false)
+        {
+            var l = Texte(contenu, 12, pleine ? Encre : couleur, true);
+            l.style.backgroundColor = pleine ? couleur : Palette.Alpha(couleur, 0.14f);
+            Remplissage(l, 8, 2);
+            l.style.marginRight = 5;
+            l.style.marginBottom = 4;
+            Arrondir(l, 20);
+            l.style.flexShrink = 0;
+            return l;
+        }
+
+        // ------------------------------------------------------------ boutons
+
+        class EtatBouton { public bool plein; public Color repos; public VisualElement picto; }
+
         public static Button Bouton(string libelle, Action action, bool plein = false)
         {
             var b = new Button(action) { text = libelle };
             Nettoyer(b);
             b.style.fontSize = 15;
             b.style.unityFontStyleAndWeight = FontStyle.Bold;
-            b.style.paddingLeft = b.style.paddingRight = 18;
-            b.style.paddingTop = b.style.paddingBottom = 9;
-            Arrondir(b, 10);
+            Remplissage(b, 18, 9);
+            Arrondir(b, RayonBouton);
             Douceur(b);
             Activer(b, plein);
             SuivreFocus(b);
@@ -210,32 +352,73 @@ namespace PCArchitecte
         {
             var b = Bouton(libelle, action, plein);
             b.style.fontSize = 13;
-            b.style.paddingLeft = b.style.paddingRight = 10;
-            b.style.paddingTop = b.style.paddingBottom = 5;
+            Remplissage(b, 11, 5);
+            Arrondir(b, 9);
+            return b;
+        }
+
+        // Bouton « pictogramme + mot ».
+        public static Button BoutonPicto(string picto, string libelle, Action action, bool plein = false, int taille = 18)
+        {
+            var b = new Button(action);
+            Nettoyer(b);
+            b.style.flexDirection = FlexDirection.Row;
+            b.style.alignItems = Align.Center;
+            b.style.justifyContent = Justify.Center;
+            Remplissage(b, string.IsNullOrEmpty(libelle) ? 9 : 14, 8);
+            Arrondir(b, RayonBouton);
+            Douceur(b);
+            var dessin = Pictos.Creer(picto, taille, Palette.Texte);
+            b.Add(dessin);
+            if (!string.IsNullOrEmpty(libelle))
+            {
+                var texte = Texte(libelle, 14, Palette.Texte, true);
+                texte.name = "libelle";
+                texte.pickingMode = PickingMode.Ignore;
+                texte.style.marginLeft = 7;
+                b.Add(texte);
+            }
+            b.userData = new EtatBouton { picto = dessin };
+            Activer(b, plein);
+            SuivreFocus(b);
             return b;
         }
 
         // Bouton "plein" (actif) ou "discret".
         public static void Activer(Button b, bool actif)
         {
-            Color repos = actif ? Palette.Accent : FondDiscret;
-            b.style.backgroundColor = repos;
-            b.style.color = actif ? Palette.Ombre : Palette.Texte;
-            b.UnregisterCallback<MouseEnterEvent>(SurvolEntree);
-            b.UnregisterCallback<MouseLeaveEvent>(SurvolSortie);
-            b.userData = repos;
-            b.RegisterCallback<MouseEnterEvent>(SurvolEntree);
-            b.RegisterCallback<MouseLeaveEvent>(SurvolSortie);
+            var etat = b.userData as EtatBouton ?? new EtatBouton();
+            bool premiereFois = !(b.userData is EtatBouton) || !b.ClassListContains("ui-bouton");
+            etat.plein = actif;
+            etat.repos = actif ? Palette.Accent : FondDiscret;
+            b.userData = etat;
+            Color encre = actif ? Encre : Palette.Texte;
+            b.style.color = encre;
+            var libelle = b.Q<Label>("libelle");
+            if (libelle != null) libelle.style.color = encre;
+            Pictos.Teinter(etat.picto, encre);
+            Peindre(b, etat, false);
+            if (premiereFois)
+            {
+                b.AddToClassList("ui-bouton");
+                b.RegisterCallback<MouseEnterEvent>(_ => Peindre(b, b.userData as EtatBouton, true));
+                b.RegisterCallback<MouseLeaveEvent>(_ => Peindre(b, b.userData as EtatBouton, false));
+            }
         }
 
-        static void SurvolEntree(MouseEnterEvent evt)
+        static void Peindre(Button b, EtatBouton etat, bool survol)
         {
-            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = c.a < 0.5f ? FondSurvol : Color.Lerp(c, Color.white, 0.22f);
-        }
-
-        static void SurvolSortie(MouseLeaveEvent evt)
-        {
-            if (evt.target is Button b && b.userData is Color c) b.style.backgroundColor = c;
+            if (etat == null) return;
+            if (etat.plein)
+            {
+                FondDegrade(b, Palette.Accent, AccentB);
+                b.style.unityBackgroundImageTintColor = survol ? Color.white : new Color(0.9f, 0.9f, 0.9f, 1f);
+            }
+            else
+            {
+                b.style.backgroundImage = StyleKeyword.None;
+                b.style.backgroundColor = survol ? FondSurvol : etat.repos;
+            }
         }
 
         // Contour visible quand l'element a le focus du clavier.
@@ -274,7 +457,22 @@ namespace PCArchitecte
             e.style.marginLeft = gauche;
         }
 
-        // Ligne cliquable « (pastille numero) titre / detail », utilisee pour les etapes et les scenarios.
+        // Pastille ronde qui porte un pictogramme (famille de piece, embleme de profil).
+        public static VisualElement Pastille(string picto, int taille, Color fond, Color couleurPicto)
+        {
+            var p = new VisualElement();
+            p.pickingMode = PickingMode.Ignore;
+            p.style.width = p.style.height = taille;
+            p.style.flexShrink = 0;
+            p.style.alignItems = Align.Center;
+            p.style.justifyContent = Justify.Center;
+            p.style.backgroundColor = fond;
+            Arrondir(p, taille * 0.32f);
+            p.Add(Pictos.Creer(picto, Mathf.RoundToInt(taille * 0.6f), couleurPicto));
+            return p;
+        }
+
+        // Ligne cliquable « (pastille numero) titre / detail », utilisee pour les scenarios.
         public static Button LigneNumerotee(string numero, string titre, string detail, bool choisi, Color couleurPastille, Color couleurDetail, Action clic)
         {
             var ligne = new Button(clic);
@@ -285,12 +483,12 @@ namespace PCArchitecte
             ligne.style.paddingRight = 10;
             ligne.style.paddingTop = ligne.style.paddingBottom = 7;
             ligne.style.marginBottom = 3;
-            Arrondir(ligne, 10);
+            Arrondir(ligne, 11);
             Douceur(ligne);
-            Color repos = choisi ? FondDiscret : Color.clear;
+            Color repos = choisi ? FondCarte : Color.clear;
             ligne.style.backgroundColor = repos;
-            ligne.style.borderLeftWidth = choisi ? 4 : 0;
-            ligne.style.paddingLeft = choisi ? 6 : 10;
+            ligne.style.borderLeftWidth = choisi ? 3 : 0;
+            ligne.style.paddingLeft = choisi ? 7 : 10;
             ligne.style.borderLeftColor = Palette.Accent;
             ligne.RegisterCallback<MouseEnterEvent>(_ => ligne.style.backgroundColor = FondSurvol);
             ligne.RegisterCallback<MouseLeaveEvent>(_ => ligne.style.backgroundColor = repos);
@@ -307,7 +505,7 @@ namespace PCArchitecte
             pastille.style.justifyContent = Justify.Center;
             pastille.style.marginRight = 10;
             bool sombre = couleurPastille == Palette.Etabli;
-            var chiffre = Texte(numero, 14, sombre ? Palette.TexteDoux : Palette.Ombre, true);
+            var chiffre = Texte(numero, 14, sombre ? Palette.TexteDoux : Encre, true);
             chiffre.style.unityTextAlign = TextAnchor.MiddleCenter;
             chiffre.pickingMode = PickingMode.Ignore;
             pastille.Add(chiffre);
@@ -335,6 +533,7 @@ namespace PCArchitecte
         {
             var e = new VisualElement();
             e.style.width = e.style.height = taille;
+            e.style.flexShrink = 0;
             e.generateVisualContent += ctx =>
             {
                 var trait = ctx.painter2D;
@@ -348,9 +547,9 @@ namespace PCArchitecte
                     if (i == 0) trait.MoveTo(point); else trait.LineTo(point);
                 }
                 trait.ClosePath();
-                trait.fillColor = pleine ? Palette.Or : Palette.Etabli;
+                trait.fillColor = pleine ? Palette.Or : FondDiscret;
                 trait.Fill();
-                trait.strokeColor = pleine ? Palette.Or : Palette.TexteDoux;
+                trait.strokeColor = pleine ? Palette.Or : Palette.Alpha(Palette.TexteDoux, 0.6f);
                 trait.lineWidth = Mathf.Max(1f, taille / 16f);
                 trait.Stroke();
             };
@@ -365,7 +564,7 @@ namespace PCArchitecte
             d.style.flexShrink = 1;
             // Barre fine et sombre, sans les fleches du theme par defaut.
             var barre = d.verticalScroller;
-            barre.style.width = 10;
+            barre.style.width = 8;
             barre.style.marginLeft = 6;
             barre.style.borderLeftWidth = barre.style.borderRightWidth = barre.style.borderTopWidth = barre.style.borderBottomWidth = 0;
             barre.style.backgroundColor = Color.clear;
@@ -377,33 +576,73 @@ namespace PCArchitecte
             {
                 rail.style.backgroundColor = new Color(1f, 1f, 1f, 0.04f);
                 rail.style.borderLeftWidth = rail.style.borderRightWidth = rail.style.borderTopWidth = rail.style.borderBottomWidth = 0;
-                Arrondir(rail, 5);
+                Arrondir(rail, 4);
             }
             var poignee = barre.slider.Q(className: "unity-base-slider__dragger");
             if (poignee != null)
             {
-                poignee.style.backgroundColor = new Color(1f, 1f, 1f, 0.2f);
+                poignee.style.backgroundColor = new Color(1f, 1f, 1f, 0.22f);
                 poignee.style.borderLeftWidth = poignee.style.borderRightWidth = poignee.style.borderTopWidth = poignee.style.borderBottomWidth = 0;
-                poignee.style.width = 10;
+                poignee.style.width = 8;
                 poignee.style.left = 0;
-                Arrondir(poignee, 5);
+                Arrondir(poignee, 4);
             }
             return d;
         }
 
-        // Rangee d'onglets : renvoie la ligne, l'onglet actif est plein.
+        // Rangee d'onglets reunis dans un meme rail : l'onglet actif est plein.
         public static VisualElement Onglets(string[] noms, int actif, Action<int> choisir)
         {
             var ligne = Ligne();
             ligne.style.flexWrap = Wrap.Wrap;
+            ligne.style.alignSelf = Align.FlexStart;
+            ligne.style.backgroundColor = FondDiscret;
+            Remplissage(ligne, 3, 3);
+            Arrondir(ligne, 12);
             for (int i = 0; i < noms.Length; i++)
             {
                 int index = i;
                 var b = PetitBouton(noms[i], () => choisir(index), i == actif);
-                b.style.marginRight = 6;
-                b.style.marginBottom = 4;
+                if (i != actif)
+                {
+                    // Dans le rail, un onglet au repos n'a pas de fond propre.
+                    var etat = b.userData as EtatBouton;
+                    etat.repos = Color.clear;
+                    b.style.backgroundColor = Color.clear;
+                    b.style.color = Palette.TexteDoux;
+                }
+                Remplissage(b, 13, 6);
                 ligne.Add(b);
             }
+            return ligne;
+        }
+
+        // Bouton rond de fermeture, en haut a droite d'un panneau.
+        public static Button Fermer(Action action)
+        {
+            var b = BoutonPicto("fermer", null, action, false, 16);
+            Remplissage(b, 7, 7);
+            Arrondir(b, 20);
+            return b;
+        }
+
+        // En-tete d'un panneau : pictogramme, titre, et bouton de fermeture a droite si une action est donnee.
+        public static VisualElement EnTete(string picto, string titre, Action fermer = null, string sousTitre = null)
+        {
+            var ligne = Ligne();
+            ligne.style.marginBottom = 10;
+            if (picto != null)
+            {
+                var pastille = Pastille(picto, 38, Palette.Alpha(Palette.Accent, 0.14f), Palette.Accent);
+                pastille.style.marginRight = 12;
+                ligne.Add(pastille);
+            }
+            var textes = Colonne();
+            textes.style.flexGrow = 1;
+            textes.Add(Texte(titre, 22, Palette.Texte, true));
+            if (!string.IsNullOrEmpty(sousTitre)) textes.Add(Paragraphe(sousTitre, 14, Palette.TexteDoux));
+            ligne.Add(textes);
+            if (fermer != null) ligne.Add(Fermer(fermer));
             return ligne;
         }
     }

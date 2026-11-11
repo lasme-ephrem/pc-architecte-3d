@@ -28,14 +28,15 @@ namespace PCArchitecte
                 case Finition.CableDisque: return new Vector3(0.75f, 1.0f, 0.3f);
                 case Finition.CableEcran: return new Vector3(-2.75f, 2.3f, 0.3f);
                 case Finition.RangerCables: return new Vector3(1.15f, 2.25f, 0.55f);
+                case Finition.CableCarteGraphique2: return new Vector3(PriseCarteGraphique(c, Emplacement.CarteGraphique2), 2.45f - ModelesPieces.EcartSecondeCarte, -0.75f);
             }
             return Vector3.zero;
         }
 
-        static float PriseCarteGraphique(Configuration c)
+        static float PriseCarteGraphique(Configuration c, Emplacement e = Emplacement.CarteGraphique)
         {
-            var gpu = c.Obtenir(Emplacement.CarteGraphique);
-            float longueur = gpu != null ? gpu.longueurMm / 100f : 3f;
+            var gpu = c.Obtenir(e);
+            float longueur = gpu != null ? gpu.LongueurVisuelle / 100f : 3f;
             return -2.15f + longueur * 0.8f;
         }
 
@@ -97,6 +98,12 @@ namespace PCArchitecte
                     float x = PriseCarteGraphique(c);
                     Cable(t, noir, or, 0.09f,
                         new Vector3(-0.69f, 0.7f, -0.25f), new Vector3(x, 0.95f, -0.62f), new Vector3(x, 2.2f, -0.62f), new Vector3(x, 2.2f, -0.46f));
+                    break;
+
+                case Finition.CableCarteGraphique2:
+                    float x2 = PriseCarteGraphique(c, Emplacement.CarteGraphique2), y2 = 2.2f - ModelesPieces.EcartSecondeCarte;
+                    Cable(t, noir, or, 0.09f,
+                        new Vector3(-0.69f, 0.62f, -0.4f), new Vector3(x2 + 0.25f, 0.8f, -0.72f), new Vector3(x2, y2 - 0.35f, -0.72f), new Vector3(x2, y2, -0.46f));
                     break;
 
                 case Finition.CableDisque:
