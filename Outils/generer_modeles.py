@@ -1047,19 +1047,17 @@ def _coque_souris(m, centre, largeur, hauteur, longueur, materiau, penche=0.0, s
 def _details_souris(m, centre, largeur, hauteur, longueur, sombre, lueur):
     """Ce qui fait reconnaitre une souris : la fente entre les deux boutons, la molette, les boutons du pouce."""
     cx, cy, cz = centre
-    # Fente entre les deux boutons, du nez jusqu'au milieu du dos
-    pas = longueur * 0.058
-    for k in range(7):
-        z = longueur * 0.1 + k * pas
-        m.boite((cx, cy + _dessus_souris(z, hauteur, longueur) - hauteur * 0.012, cz + z), (largeur * 0.024, hauteur * 0.05, pas * 1.25), sombre, 0)
+    # Fente entre les deux boutons : une rainure fine qui suit la courbe du dos, du nez jusqu'au milieu.
+    rainure = []
+    for k in range(9):
+        z = longueur * (0.47 - k * 0.05)
+        rainure.append((cx, cy + _dessus_souris(z, hauteur, longueur) - hauteur * 0.004, cz + z))
+    m.tuyau_souple(rainure, largeur * 0.014, sombre, 6, 4)
     # Molette, a moitie rentree dans la coque
     zm = longueur * 0.27
     m.cylindre((cx, cy + _dessus_souris(zm, hauteur, longueur) - hauteur * 0.08, cz + zm), hauteur * 0.2, largeur * 0.12, "x", sombre, 14)
     if lueur:
         m.anneau((cx, cy + _dessus_souris(zm, hauteur, longueur) - hauteur * 0.08, cz + zm), hauteur * 0.215, hauteur * 0.16, largeur * 0.035, "x", lueur, 14)
-        # Petit voyant sur le dos
-        zd = -longueur * 0.24
-        m.cylindre((cx, cy + _dessus_souris(zd, hauteur, longueur) - hauteur * 0.01, cz + zd), largeur * 0.1, hauteur * 0.03, "y", lueur, 16)
     # Deux boutons sous le pouce, sur le flanc gauche
     for z in (longueur * 0.1, -longueur * 0.07):
         m.boite((cx - largeur * 0.455, cy + hauteur * 0.5, cz + z), (largeur * 0.06, hauteur * 0.17, longueur * 0.14), sombre, hauteur * 0.02)

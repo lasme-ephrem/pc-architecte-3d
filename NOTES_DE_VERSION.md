@@ -1,5 +1,29 @@
 # Notes de version
 
+## 3.1.0 (12 novembre 2026)
+
+### Des sons plus gais, au choix
+- Quatre palettes de sons, à choisir dans le menu, onglet **Son** : **Atelier** (marimba, basse qui rebondit, claquements de doigts), **Arcade** (bips et mélodies de console), **Détente** (piano électrique sur un rythme tranquille), **Néon** (synthétiseurs des années 80). Chacune change ensemble la musique, le clic et l'instrument des effets.
+- Quatre nouvelles musiques, rythmées et en majeur, à la place de la nappe lente d'avant. On passe d'une palette à l'autre en fondu enchaîné.
+- Nouveaux clics : un par palette, dont la hauteur change un peu d'un clic à l'autre. Les onglets, les fermetures de fenêtre et les ajouts ont leur propre son.
+- Les gestes du montage s'entendent : la vis qui tourne, le clip qui se ferme, la prise qui s'enfonce, la seringue de pâte, le levier du socket. Saisir et lâcher une pièce, ouvrir une fenêtre, prendre une photo ont aussi leur son.
+
+### Un pointeur qui dit ce qu'on peut faire
+- Le pointeur de la souris est dessiné aux couleurs du jeu : flèche partout, doigt sur ce qui se clique, **main ouverte** sur ce qui s'attrape, **main fermée** tant qu'on tient quelque chose, deux flèches en rond quand on tourne la vue, barre dans un champ de texte.
+- Il s'agrandit sur les écrans très haute définition.
+
+### Des poignées pour saisir
+- Chaque fiche du catalogue porte une poignée **Glisser** : on l'attrape (ou toute la fiche) pour emporter la pièce vers le PC.
+- Mon setup : un anneau lumineux entoure l'objet sous le pointeur, et une pastille à quatre flèches flotte au-dessus de l'objet choisi ; on l'attrape pour le déplacer sans avoir à viser un petit objet. Les petits objets (souris, manette) se saisissent plus facilement.
+
+### Souris refaite
+- La souris en 3D a une vraie coque bombée, deux boutons séparés par une rainure, une molette et deux boutons sous le pouce, dans Mon setup comme sur l'établi de l'atelier.
+
+### Pour les développeurs
+- L'éditeur Unity garde ses sauvegardes dans un sous-dossier `Editeur` : les essais ne touchent plus à la partie du joueur.
+- `generer_modeles.py` peut ne refaire que quelques modèles (leurs noms après le dossier).
+- 67 tests automatiques.
+
 ## 3.0.0 (11 novembre 2026)
 
 La version « comme en vrai » : de vrais produits à leurs vrais prix, une interface refaite, et trois nouveaux lieux (la liste d'achats, l'écran du PC, la pièce où il vit).

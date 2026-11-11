@@ -279,6 +279,46 @@ namespace PCArchitecte.Tests
             Assert.GreaterOrEqual(conseils.Count(x => !x.bon), 2);
         }
 
+        // ------------------------------------------------------------ sons et pointeur (3.1)
+
+        [Test]
+        public void Sons_ChaquePaletteAUneMusiqueQuiBoucleSansSaturer()
+        {
+            Assert.AreEqual(Sons.Palettes.Length, Sons.Descriptions.Length);
+            for (int p = 0; p < Sons.Palettes.Length; p++)
+            {
+                var d = Musique.Composer(p, out int images);
+                Assert.AreEqual(images * 2, d.Length, Sons.Palettes[p] + " : stereo");
+                Assert.Greater(images / (float)Musique.Frequence, 20f, Sons.Palettes[p] + " : au moins 20 secondes");
+                float pic = 0f;
+                double energie = 0;
+                foreach (float v in d)
+                {
+                    Assert.IsFalse(float.IsNaN(v) || float.IsInfinity(v), Sons.Palettes[p]);
+                    pic = UnityEngine.Mathf.Max(pic, UnityEngine.Mathf.Abs(v));
+                    energie += v * v;
+                }
+                Assert.Less(pic, 0.98f, Sons.Palettes[p] + " : sature");
+                Assert.Greater(energie / d.Length, 1e-4, Sons.Palettes[p] + " : presque muette");
+                // La fin rejoint le debut sans claquement.
+                Assert.Less(UnityEngine.Mathf.Abs(d[0] - d[d.Length - 2]), 0.05f, Sons.Palettes[p] + " : raccord de la boucle");
+            }
+        }
+
+        [Test]
+        public void Pointeur_ChaqueFormeEstDessinee()
+        {
+            foreach (Pointeur.Forme f in System.Enum.GetValues(typeof(Pointeur.Forme)))
+            {
+                var t = Pointeur.Dessiner(f, 32, out var pointe);
+                int pleins = 0;
+                foreach (var c in t.GetPixels32()) if (c.a > 200) pleins++;
+                UnityEngine.Object.DestroyImmediate(t);
+                Assert.Greater(pleins, 40, f + " : forme vide");
+                Assert.IsTrue(pointe.x >= 0f && pointe.x < 32f && pointe.y >= 0f && pointe.y < 32f, f + " : point actif hors de l'image");
+            }
+        }
+
         // ------------------------------------------------------------ traduction des nouveautes
 
         [Test]

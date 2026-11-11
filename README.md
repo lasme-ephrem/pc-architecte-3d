@@ -41,13 +41,13 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 | Mon setup | Une pièce en 3D autour du PC : bureau, chaise et 69 articles réels à placer, trois ambiances, posture notée sur 100, photo. |
 | Profils | Plusieurs joueurs sur le même PC, chacun avec son emblème, sa couleur, ses montages, ses étoiles et ses réglages. |
 | Export | Fiche du montage en texte ou en image et code de partage `PCA1-...` à coller sur l'écran titre. |
-| Réglages | Langue, taille du texte, qualité, plein écran, volumes, couleur de l'éclairage, formes en plus des couleurs. |
+| Réglages | Langue, taille du texte, qualité, plein écran, volumes, palette de sons (Atelier, Arcade, Détente, Néon), couleur de l'éclairage, formes en plus des couleurs. |
 
 ## Commandes
 
 | Clavier et souris | Manette | Effet |
 |---|---|---|
-| Glisser une pièce de la liste vers le boîtier, ou bouton « Installer » | Croix + A sur « Installer » | Poser une pièce |
+| Attraper une fiche du catalogue (ou sa poignée « Glisser ») et la lâcher sur le boîtier, ou bouton « Installer » | Croix + A sur « Installer » | Poser une pièce |
 | Clic sur une étiquette dorée (« + Mémoire vive ») | LB / RB | Choisir un emplacement |
 | Clic sur une étiquette ou une forme verte (« Brancher », « Visser ») | — | Faire le geste |
 | Glisser dans le vide, flèches | Stick droit | Tourner autour du PC |
@@ -56,6 +56,7 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 | Ctrl+Z / Ctrl+Y | — | Annuler / rétablir |
 | E | X | Vue éclatée |
 | L | — | Ma configuration (liste d'achats) |
+| Glisser un objet du plateau ou sa pastille à quatre flèches (dans Mon setup) | — | Déplacer l'objet |
 | R (dans Mon setup) | — | Tourner l'objet choisi |
 | Suppr (au démarrage, dans la vue écran) | — | Entrer dans le BIOS |
 | P, puis Entrée | — (puis A) | Mode photo, puis enregistrer l'image |
@@ -64,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 
 ## Sauvegarde
 
-Tout est gardé tout seul dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` :
+Tout est gardé tout seul dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (l'éditeur Unity, lui, utilise le sous-dossier `Editeur`) :
 `configurations.json` pour le premier profil, `profil-2.json`, `profil-3.json`... pour les suivants, et `profils.json` pour la liste.
 La désinstallation ne les efface pas : une réinstallation retrouve tout.
 
@@ -79,11 +80,11 @@ La désinstallation ne les efface pas : une réinstallation retrouve tout.
 
 | Dossier | Contenu |
 |---|---|
-| `Assets/Scripts` | Tout le code du jeu. `Catalogue.cs`, `CatalogueEtendu.cs` et `CatalogueIA.cs` pour les pièces, `Diagnostic.cs` pour les règles, `Mesures.cs` et `IA.cs` pour les calculs, `Defis.cs` pour les défis, `Conseiller.cs` pour le conseiller de budget, `VueEcran.cs` pour l'écran du PC, `Setup.cs` et `PieceSetup.cs` pour le setup, `Pictos.cs` pour les pictogrammes. |
+| `Assets/Scripts` | Tout le code du jeu. `Catalogue.cs`, `CatalogueEtendu.cs` et `CatalogueIA.cs` pour les pièces, `Diagnostic.cs` pour les règles, `Mesures.cs` et `IA.cs` pour les calculs, `Defis.cs` pour les défis, `Conseiller.cs` pour le conseiller de budget, `VueEcran.cs` pour l'écran du PC, `Sons.cs` et `Musique.cs` pour les sons et les musiques (fabriqués par le code), `Pointeur.cs` pour le pointeur de la souris, `Setup.cs` et `PieceSetup.cs` pour le setup, `Pictos.cs` pour les pictogrammes. |
 | `Outils/prix` | Les relevés de prix (`releves/*.tsv` : produit, référence, prix, date, marchand, lien, caractéristiques). Après un changement : `python Outils/prix/assembler.py`, qui écrit `Assets/Resources/Donnees`. `CONSIGNES.md` explique comment faire un relevé. |
 | `Assets/Resources/Modeles` | Les 104 modèles 3D (pièces, mobilier et accessoires du setup), fabriqués par `Outils/generer_modeles.py` avec Blender. |
 | `Assets/Resources/Textures` | Les textures de matière, fabriquées par le menu **PC Architecte > Fabriquer les textures**. |
-| `Assets/Editor/Tests` | 65 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
+| `Assets/Editor/Tests` | 67 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
 | `Outils/traductions/anglais.tsv` | Les textes anglais. Après un changement : `python Outils/generer_anglais.py`. `python Outils/extraire_textes.py` liste les textes sans traduction. |
 | `Outils/installateur` | L'installateur (un petit programme C# compilé avec le compilateur fourni avec Windows) et son script de désinstallation. |
 
@@ -94,3 +95,5 @@ Refaire les modèles 3D :
 ```bash
 "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --factory-startup --disable-autoexec -b --python Outils/generer_modeles.py -- Assets/Resources/Modeles
 ```
+
+Ajouter des noms de modèles après le dossier (par exemple `setup-souris decor`) ne refait que ceux-là.
