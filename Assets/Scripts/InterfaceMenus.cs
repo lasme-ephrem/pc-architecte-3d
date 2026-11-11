@@ -19,7 +19,7 @@ namespace PCArchitecte
         string messagePause;
 
         static readonly Color Voile = Palette.Alpha(Palette.Ombre, 0.6f);
-        static readonly Color VoileFort = Palette.Alpha(Palette.Ombre, 0.8f);
+        static readonly Color VoileFort = Palette.Alpha(Palette.Ombre, 0.87f);
 
         void Start()
         {
@@ -122,53 +122,67 @@ namespace PCArchitecte
         void RemplirTitre()
         {
             ecranTitre.Clear();
+            // L'atelier reste bien visible : seul le volet de gauche est assombri.
+            ecranTitre.style.backgroundColor = Palette.Alpha(Palette.Ombre, 0.18f);
             ecranTitre.style.flexDirection = FlexDirection.Row;
-            ecranTitre.style.alignItems = Align.Center;
+            ecranTitre.style.alignItems = Align.Stretch;
             ecranTitre.style.justifyContent = Justify.SpaceBetween;
-            ecranTitre.style.paddingLeft = 130;
-            ecranTitre.style.paddingRight = 90;
+            ecranTitre.style.paddingLeft = 0;
+            ecranTitre.style.paddingRight = 70;
 
-            var gauche = new VisualElement();
-            gauche.style.alignItems = Align.FlexStart;
-            gauche.style.width = 560;
-            ecranTitre.Add(gauche);
+            // Volet de verre sombre sur toute la hauteur
+            var volet = new VisualElement();
+            volet.style.width = 610;
+            volet.style.backgroundColor = Palette.Alpha(Color.Lerp(Palette.Ombre, Color.black, 0.45f), 0.95f);
+            volet.style.borderRightWidth = 1;
+            volet.style.borderRightColor = Ui.Trait;
+            volet.style.paddingLeft = 62;
+            volet.style.paddingRight = 46;
+            volet.style.paddingTop = 64;
+            volet.style.paddingBottom = 30;
+            ecranTitre.Add(volet);
 
+            var marque = Ui.Ligne();
             var logo = new Image { image = Resources.Load<Texture2D>("Icone"), scaleMode = ScaleMode.ScaleToFit };
-            logo.style.width = logo.style.height = 104;
-            logo.style.marginBottom = 14;
-            gauche.Add(logo);
-            var nom = Ui.Texte("PC Architecte", 84, Palette.Texte, true);
-            nom.style.textShadow = new TextShadow { offset = new Vector2(0, 6), blurRadius = 18, color = Palette.Ombre };
-            gauche.Add(nom);
-            var accroche = Ui.Paragraphe(Tr.T("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur."), 22, Palette.Alpha(Palette.Texte, 0.85f));
-            accroche.style.marginTop = 6;
-            accroche.style.marginBottom = 30;
-            gauche.Add(accroche);
+            logo.style.width = logo.style.height = 78;
+            logo.style.marginRight = 18;
+            logo.style.flexShrink = 0;
+            marque.Add(logo);
+            marque.Add(Ui.Texte("PC Architecte", 54, Palette.Texte, true));
+            volet.Add(marque);
+            var accroche = Ui.Paragraphe(Tr.T("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur."), 18, Palette.TexteDoux);
+            accroche.style.marginTop = 16;
+            accroche.style.marginBottom = 34;
+            volet.Add(accroche);
 
             bool enCours = Sauvegardes.MontageEnCours;
             bool premiereFois = !enCours && !Sauvegardes.Reglages.tutorielVu;
             if (enCours)
             {
                 int nombre = Sauvegardes.EnCours.pieces.Count;
-                gauche.Add(GrosBouton(Tr.T("Continuer le montage ({0} pièces)", nombre), () =>
+                volet.Add(EntreeMenu(Tr.T("Continuer le montage ({0} pièces)", nombre), Tr.T("Reprendre là où tu t'es arrêté."), () =>
                 {
                     Sauvegardes.Appliquer(Sauvegardes.EnCours, atelier.Config);
                     atelier.AllerA(EtatJeu.Atelier);
                 }, true));
             }
-            gauche.Add(GrosBouton(Tr.T("Nouveau montage"), () =>
+            volet.Add(EntreeMenu(Tr.T("Nouveau montage"), Tr.T("Table vide, toutes les pièces du catalogue."), () =>
             {
                 atelier.Config.Vider();
                 atelier.AllerA(EtatJeu.Atelier);
             }, !enCours && !premiereFois));
-            gauche.Add(GrosBouton(Tr.T("Premier montage guidé"), () => atelier.CommencerTutoriel(), premiereFois));
-            gauche.Add(GrosBouton(Tr.T("Défis ({0} étoiles sur {1})", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), () => atelier.AllerA(EtatJeu.Defis), false));
-            gauche.Add(GrosBouton(Tr.T("Quitter"), Application.Quit, false));
+            volet.Add(EntreeMenu(Tr.T("Premier montage guidé"), Tr.T("15 étapes pour monter ton premier PC."), () => atelier.CommencerTutoriel(), premiereFois));
+            volet.Add(EntreeMenu(Tr.T("Défis ({0} étoiles sur {1})", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3),
+                Tr.T("12 situations à résoudre, de 1 à 3 étoiles."), () => atelier.AllerA(EtatJeu.Defis), false));
+            volet.Add(EntreeMenu(Tr.T("Quitter"), Tr.T("Fermer le jeu."), Application.Quit, false));
+
+            var ressort = new VisualElement();
+            ressort.style.flexGrow = 1;
+            volet.Add(ressort);
 
             // Ouvrir un montage recu sous forme de code de partage
+            volet.Add(Intertitre(Tr.T("Ouvrir un montage partagé")));
             var ligneCode = Ui.Ligne();
-            ligneCode.style.marginTop = 14;
-            ligneCode.style.width = 520;
             var champ = ChampTexte("");
             champ.textEdition.placeholder = Tr.T("Code de partage (PCA1-...)");
             ligneCode.Add(champ);
@@ -182,16 +196,21 @@ namespace PCArchitecte
                     RemplirTitre();
                 }
             }));
-            gauche.Add(ligneCode);
+            volet.Add(ligneCode);
             if (!string.IsNullOrEmpty(messageCode))
             {
                 var m = Ui.Paragraphe(messageCode, 15, Palette.Attention, true);
                 m.style.marginTop = 6;
-                gauche.Add(m);
+                volet.Add(m);
             }
+            var version = Ui.Texte("Version " + Application.version, 13, Palette.Alpha(Palette.TexteDoux, 0.7f));
+            version.style.marginTop = 18;
+            volet.Add(version);
 
             if (Sauvegardes.Liste.Count > 0)
             {
+                var cadre = new VisualElement();
+                cadre.style.justifyContent = Justify.Center;
                 var panneau = Ui.Panneau();
                 panneau.style.width = 520;
                 panneau.style.maxHeight = Length.Percent(78);
@@ -200,8 +219,44 @@ namespace PCArchitecte
                 defilement.style.marginTop = 10;
                 panneau.Add(defilement);
                 foreach (var s in Sauvegardes.Liste) defilement.contentContainer.Add(CarteSauvegarde(s));
-                ecranTitre.Add(panneau);
+                cadre.Add(panneau);
+                ecranTitre.Add(cadre);
             }
+        }
+
+        // Entree du menu principal : un titre, une ligne d'explication, un lisere bleu au survol.
+        static Button EntreeMenu(string titre, string detail, System.Action action, bool principal)
+        {
+            var b = new Button(action);
+            Ui.Nettoyer(b);
+            b.focusable = true;
+            b.style.flexDirection = FlexDirection.Column;
+            b.style.alignItems = Align.FlexStart;
+            b.style.paddingLeft = b.style.paddingRight = 18;
+            b.style.paddingTop = b.style.paddingBottom = 11;
+            b.style.marginBottom = 8;
+            Ui.Arrondir(b, 12);
+            Ui.Douceur(b);
+            Color repos = principal ? Palette.Alpha(Palette.Accent, 0.16f) : Color.clear;
+            b.style.backgroundColor = repos;
+            var trait = Lisere(b, principal);
+            System.Action<bool> survol = dessus =>
+            {
+                b.style.backgroundColor = dessus ? (principal ? Palette.Alpha(Palette.Accent, 0.28f) : Ui.FondSurvol) : repos;
+                trait.style.opacity = dessus || principal ? 1f : 0f;
+            };
+            b.RegisterCallback<MouseEnterEvent>(_ => survol(true));
+            b.RegisterCallback<MouseLeaveEvent>(_ => survol(false));
+            b.RegisterCallback<FocusInEvent>(_ => survol(true));
+            b.RegisterCallback<FocusOutEvent>(_ => survol(false));
+            var nom = Ui.Texte(titre, 22, principal ? Palette.Accent : Palette.Texte, true);
+            nom.pickingMode = PickingMode.Ignore;
+            b.Add(nom);
+            var sous = Ui.Paragraphe(detail, 14, Palette.TexteDoux);
+            sous.pickingMode = PickingMode.Ignore;
+            sous.style.marginTop = 1;
+            b.Add(sous);
+            return b;
         }
 
         VisualElement CarteSauvegarde(ConfigurationSauvee s)
@@ -252,6 +307,8 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ pause
 
+        static int ongletPause;
+
         void RemplirPause()
         {
             ecranPause.Clear();
@@ -259,69 +316,148 @@ namespace PCArchitecte
             ecranPause.style.justifyContent = Justify.Center;
 
             var panneau = Ui.Panneau();
-            panneau.style.width = 620;
-            panneau.style.maxHeight = Length.Percent(92);
-            panneau.style.paddingLeft = panneau.style.paddingRight = 28;
-            panneau.style.paddingTop = panneau.style.paddingBottom = 24;
+            panneau.style.width = 1040;
+            panneau.style.height = Length.Percent(72);
+            panneau.style.flexDirection = FlexDirection.Row;
+            panneau.style.paddingLeft = panneau.style.paddingRight = panneau.style.paddingTop = panneau.style.paddingBottom = 0;
+            panneau.style.overflow = Overflow.Hidden;
             ecranPause.Add(panneau);
 
-            var enTete = Ui.Ligne();
-            enTete.style.justifyContent = Justify.SpaceBetween;
-            enTete.Add(Ui.Texte(Tr.T("Menu"), 34, Palette.Texte, true));
-            enTete.Add(Ui.Bouton(Tr.T("Reprendre"), () => atelier.AllerA(EtatJeu.Atelier), true));
-            panneau.Add(enTete);
-
-            var defilement = Ui.Defilement();
-            defilement.style.marginTop = 6;
-            panneau.Add(defilement);
-            var contenu = defilement.contentContainer;
-
-            // Enregistrer la configuration (pas pendant un defi : le montage est celui du defi)
-            if (atelier.DefiCourant == null)
+            // Colonne de navigation : les onglets en haut, les sorties en bas
+            var nav = new VisualElement();
+            nav.style.width = 260;
+            nav.style.flexShrink = 0;
+            nav.style.backgroundColor = new Color(1f, 1f, 1f, 0.035f);
+            nav.style.borderRightWidth = 1;
+            nav.style.borderRightColor = Ui.Trait;
+            nav.style.paddingLeft = nav.style.paddingRight = 20;
+            nav.style.paddingTop = 26;
+            nav.style.paddingBottom = 22;
+            panneau.Add(nav);
+            var titre = Ui.Texte(Tr.T("Menu"), 32, Palette.Texte, true);
+            titre.style.marginBottom = 18;
+            titre.style.marginLeft = 10;
+            nav.Add(titre);
+            string[] noms = { Tr.T("Partie"), Tr.T("Son"), Tr.T("Image"), Tr.T("Confort"), Tr.T("Clavier") };
+            for (int i = 0; i < noms.Length; i++)
             {
-                contenu.Add(Intertitre(Tr.T("Enregistrer cette configuration")));
-                bool vide = atelier.Config.Nombre == 0;
-                var bloc = Ui.Ligne();
-                var champ = ChampTexte(vide ? "" : Sauvegardes.NomPropose(atelier.Config));
-                bloc.Add(champ);
-                bloc.Add(Ui.Bouton(Tr.T("Enregistrer"), () =>
+                int index = i;
+                nav.Add(OngletMenu(noms[i], i == ongletPause, () =>
                 {
-                    string nom = string.IsNullOrWhiteSpace(champ.value) ? Sauvegardes.NomPropose(atelier.Config) : champ.value.Trim();
-                    Sauvegardes.Enregistrer(nom, atelier.Config);
-                    messagePause = Tr.T("« {0} » est enregistrée. Tu la retrouveras sur l'écran titre.", nom);
+                    ongletPause = index;
                     RemplirPause();
-                }, true));
-                bloc.SetEnabled(!vide);
-                contenu.Add(bloc);
-                string message = vide ? Tr.T("Rien à enregistrer : aucune pièce n'est montée.") : messagePause;
-                if (!string.IsNullOrEmpty(message))
-                {
-                    var m = Ui.Paragraphe(message, 15, vide ? Palette.TexteDoux : Palette.Valide);
-                    m.style.marginTop = 6;
-                    contenu.Add(m);
-                }
-                VueExport.Ajouter(contenu, atelier, () => RemplirPause());
+                }));
             }
-
-            VueReglages.Ajouter(contenu, atelier, () => RemplirPause());
-
-            var sortie = Ui.Ligne();
-            sortie.style.marginTop = 22;
-            sortie.style.flexWrap = Wrap.Wrap;
+            var ressort = new VisualElement();
+            ressort.style.flexGrow = 1;
+            nav.Add(ressort);
+            nav.Add(Ui.Bouton(Tr.T("Reprendre"), () => atelier.AllerA(EtatJeu.Atelier), true));
             if (atelier.DefiCourant != null)
             {
                 var abandon = Ui.Bouton(Tr.T("Abandonner le défi"), () => atelier.AllerA(EtatJeu.Defis));
-                abandon.style.marginRight = 8;
-                sortie.Add(abandon);
+                abandon.style.marginTop = 8;
+                nav.Add(abandon);
             }
-            sortie.Add(Ui.Bouton(Tr.T("Retour à l'écran titre"), () => atelier.AllerA(EtatJeu.Titre)));
-            contenu.Add(sortie);
-            if (atelier.DefiCourant == null)
+            var sortie = Ui.Bouton(Tr.T("Retour à l'écran titre"), () => atelier.AllerA(EtatJeu.Titre));
+            sortie.style.marginTop = 8;
+            nav.Add(sortie);
+
+            // Contenu de l'onglet choisi
+            var zone = new VisualElement();
+            zone.style.flexGrow = 1;
+            zone.style.flexBasis = 0;
+            zone.style.paddingLeft = zone.style.paddingRight = 30;
+            zone.style.paddingTop = 28;
+            zone.style.paddingBottom = 22;
+            panneau.Add(zone);
+            zone.Add(Ui.Texte(noms[ongletPause], 28, Palette.Texte, true));
+            var defilement = Ui.Defilement();
+            defilement.style.marginTop = 14;
+            defilement.style.flexGrow = 1;
+            zone.Add(defilement);
+            var contenu = defilement.contentContainer;
+
+            if (ongletPause != 0)
             {
-                var rappel = Ui.Texte(Tr.T("Ton montage en cours est gardé automatiquement."), 14, Palette.TexteDoux);
-                rappel.style.marginTop = 6;
-                contenu.Add(rappel);
+                VueReglages.Ajouter(contenu, atelier, () => RemplirPause(), ongletPause);
+                return;
             }
+
+            // Onglet Partie : enregistrer et exporter (pas pendant un defi : le montage est celui du defi)
+            if (atelier.DefiCourant != null)
+            {
+                contenu.Add(Ui.Paragraphe(Tr.T("Tu es en plein défi : {0}.", atelier.DefiCourant.titre), 17, Palette.Texte, true));
+                return;
+            }
+            var debut = Intertitre(Tr.T("Enregistrer cette configuration"));
+            debut.style.marginTop = 0;
+            contenu.Add(debut);
+            bool vide = atelier.Config.Nombre == 0;
+            var bloc = Ui.Ligne();
+            var champ = ChampTexte(vide ? "" : Sauvegardes.NomPropose(atelier.Config));
+            bloc.Add(champ);
+            bloc.Add(Ui.Bouton(Tr.T("Enregistrer"), () =>
+            {
+                string nom = string.IsNullOrWhiteSpace(champ.value) ? Sauvegardes.NomPropose(atelier.Config) : champ.value.Trim();
+                Sauvegardes.Enregistrer(nom, atelier.Config);
+                messagePause = Tr.T("« {0} » est enregistrée. Tu la retrouveras sur l'écran titre.", nom);
+                RemplirPause();
+            }, true));
+            bloc.SetEnabled(!vide);
+            contenu.Add(bloc);
+            string message = vide ? Tr.T("Rien à enregistrer : aucune pièce n'est montée.") : messagePause;
+            if (!string.IsNullOrEmpty(message))
+            {
+                var m = Ui.Paragraphe(message, 15, vide ? Palette.TexteDoux : Palette.Valide);
+                m.style.marginTop = 6;
+                contenu.Add(m);
+            }
+            VueExport.Ajouter(contenu, atelier, () => RemplirPause());
+            var rappel = Ui.Texte(Tr.T("Ton montage en cours est gardé automatiquement."), 14, Palette.TexteDoux);
+            rappel.style.marginTop = 16;
+            contenu.Add(rappel);
+        }
+
+        // Petit trait bleu colle au bord gauche d'une entree de menu.
+        static VisualElement Lisere(VisualElement parent, bool visible)
+        {
+            var trait = new VisualElement();
+            trait.pickingMode = PickingMode.Ignore;
+            trait.style.position = Position.Absolute;
+            trait.style.left = 0;
+            trait.style.top = trait.style.bottom = 9;
+            trait.style.width = 3;
+            trait.style.backgroundColor = Palette.Accent;
+            trait.style.opacity = visible ? 1f : 0f;
+            Ui.Arrondir(trait, 2);
+            parent.Add(trait);
+            return trait;
+        }
+
+        // Onglet de la colonne de navigation : plein et lisere de bleu quand il est choisi.
+        static Button OngletMenu(string nom, bool choisi, System.Action action)
+        {
+            // Le nom est un texte pose dans le bouton : un bouton qui porte lui-meme son texte ne peut pas contenir le lisere.
+            var b = new Button(action);
+            Ui.Nettoyer(b);
+            b.focusable = true;
+            b.style.alignItems = Align.FlexStart;
+            var texte = Ui.Texte(nom, 17, choisi ? Palette.Accent : Palette.Texte, true);
+            texte.pickingMode = PickingMode.Ignore;
+            b.Add(texte);
+            b.style.paddingLeft = 14;
+            b.style.paddingTop = b.style.paddingBottom = 10;
+            b.style.marginBottom = 4;
+            Ui.Arrondir(b, 10);
+            Ui.Douceur(b);
+            Color repos = choisi ? Ui.FondDiscret : Color.clear;
+            b.style.backgroundColor = repos;
+            Lisere(b, choisi);
+            b.RegisterCallback<MouseEnterEvent>(_ => b.style.backgroundColor = Ui.FondSurvol);
+            b.RegisterCallback<MouseLeaveEvent>(_ => b.style.backgroundColor = repos);
+            b.RegisterCallback<FocusInEvent>(_ => b.style.backgroundColor = Ui.FondSurvol);
+            b.RegisterCallback<FocusOutEvent>(_ => b.style.backgroundColor = repos);
+            return b;
         }
 
         // ------------------------------------------------------------ defis
@@ -338,6 +474,13 @@ namespace PCArchitecte
             var titres = new VisualElement();
             titres.Add(Ui.Texte(Tr.T("Défis"), 40, Palette.Texte, true));
             titres.Add(Ui.Texte(Tr.T("{0} étoiles sur {1}. Réussir un défi ouvre le suivant.", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), 17, Palette.TexteDoux));
+            var progres = Ui.Ligne();
+            progres.style.width = 460;
+            progres.style.marginTop = 10;
+            var plein = Ui.Jauge(progres, 8);
+            plein.style.width = Length.Percent(100f * Sauvegardes.TotalEtoiles / Mathf.Max(1, Defis.Liste.Count * 3));
+            plein.style.backgroundColor = Palette.Or;
+            titres.Add(progres);
             enTete.Add(titres);
             enTete.Add(Ui.Bouton(Tr.T("Retour"), () => atelier.AllerA(EtatJeu.Titre)));
             ecranDefis.Add(enTete);
@@ -514,9 +657,9 @@ namespace PCArchitecte
             var saisie = champ.Q(className: "unity-base-text-field__input");
             if (saisie != null)
             {
-                saisie.style.backgroundColor = Palette.Etabli;
+                saisie.style.backgroundColor = Ui.FondDiscret;
                 saisie.style.color = Palette.Texte;
-                saisie.style.borderLeftColor = saisie.style.borderRightColor = saisie.style.borderTopColor = saisie.style.borderBottomColor = Palette.Panneau;
+                saisie.style.borderLeftColor = saisie.style.borderRightColor = saisie.style.borderTopColor = saisie.style.borderBottomColor = Ui.Trait;
                 saisie.style.paddingLeft = saisie.style.paddingRight = 10;
                 saisie.style.paddingTop = saisie.style.paddingBottom = 7;
                 Ui.Arrondir(saisie, 8);

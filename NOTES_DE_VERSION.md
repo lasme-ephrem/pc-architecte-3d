@@ -1,5 +1,12 @@
 # Notes de version
 
+## 1.4.0 (11 novembre 2026)
+
+- Écran titre refait : un volet sombre à gauche avec le logo, le nom du jeu et des entrées de menu qui disent chacune ce qu'elles font ; l'atelier reste visible à droite. Numéro de version en bas.
+- Menu de pause refait : cinq onglets à gauche (Partie, Son, Image, Confort, Clavier), un réglage par rangée avec son explication, touches du clavier dessinées.
+- Défis : barre de progression des étoiles sous le titre.
+- Champs de saisie accordés au nouveau style.
+
 ## 1.3.0 (11 novembre 2026)
 
 - Sons refaits, doux et modernes : notes de cloche feutrées pour choisir, poser, retirer et réussir ; erreur grave et ronde au lieu d'un signal carré ; bips arrondis.

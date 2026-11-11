@@ -46,7 +46,7 @@ namespace PCArchitecte
             if (policeTexte != null) racine.style.unityFontDefinition = new FontDefinition { fontAsset = policeTexte };
         }
 
-        static void Douceur(VisualElement e)
+        public static void Douceur(VisualElement e)
         {
             e.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("background-color"), new StylePropertyName("border-color") };
             e.style.transitionDuration = new List<TimeValue> { new TimeValue(0.12f, TimeUnit.Second) };

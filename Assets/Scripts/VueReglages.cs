@@ -4,106 +4,160 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Reglages du jeu, affiches dans le menu de pause.
+    // Reglages du jeu, affiches dans le menu de pause : un onglet par famille (son, image, confort, clavier),
+    // une rangee par reglage (son nom et son aide a gauche, sa commande a droite).
     public static class VueReglages
     {
-        public static void Ajouter(VisualElement contenu, Atelier atelier, Action rafraichir)
+        public const int Son = 1, Image = 2, Confort = 3, Clavier = 4;
+
+        public static void Ajouter(VisualElement contenu, Atelier atelier, Action rafraichir, int section)
         {
             var r = Sauvegardes.Reglages;
             var sons = atelier.GetComponent<Sons>();
 
-            contenu.Add(InterfaceMenus.Intertitre(Tr.T("Son")));
-            contenu.Add(Curseur(Tr.T("Effets sonores"), r.volumeSons, v =>
+            if (section == Son)
             {
-                r.volumeSons = v;
-                sons.AppliquerVolumes();
-            }, () => sons.Jouer(Sons.Type.Pose)));
-            contenu.Add(Curseur(Tr.T("Musique d'ambiance"), r.volumeMusique, v =>
-            {
-                r.volumeMusique = v;
-                sons.AppliquerVolumes();
-            }, null));
-
-            Choix(contenu, Tr.T("Langue"), new[] { "Français", "English" }, r.langue == "en" ? 1 : 0, i =>
-            {
-                Reglages.ChoisirLangue(i == 1 ? "en" : "fr");
-                atelier.LangueChangee();
-                rafraichir();
-            });
-
-            int taille = Mathf.Max(0, Array.IndexOf(Reglages.TaillesTexte, r.tailleTexte));
-            Choix(contenu, Tr.T("Taille du texte"), new[] { Tr.T("Petit"), Tr.T("Normal"), Tr.T("Grand"), Tr.T("Très grand") }, taille, i =>
-            {
-                r.tailleTexte = Reglages.TaillesTexte[i];
-                Sauvegardes.EnregistrerReglages();
-                Reglages.AppliquerTexte();
-                rafraichir();
-            });
-
-            Choix(contenu, Tr.T("Qualité de l'image"), new[] { Tr.T("Légère"), Tr.T("Équilibrée"), Tr.T("Belle") }, r.qualite, i =>
-            {
-                r.qualite = i;
-                Sauvegardes.EnregistrerReglages();
-                Reglages.AppliquerQualite();
-                rafraichir();
-            });
-
-            Choix(contenu, Tr.T("Affichage"), new[] { Tr.T("Plein écran"), Tr.T("Fenêtre") }, r.pleinEcran ? 0 : 1, i =>
-            {
-                if ((i == 0) != r.pleinEcran) Reglages.BasculerPleinEcran();
-                rafraichir();
-            });
-
-            Choix(contenu, Tr.T("Distinguer les flux par leur forme (utile si l'on confond les couleurs)"), new[] { Tr.T("Non"), Tr.T("Oui") }, r.formesRenforcees ? 1 : 0, i =>
-            {
-                r.formesRenforcees = i == 1;
-                Sauvegardes.EnregistrerReglages();
-                atelier.Comprendre.Redessiner();
-                rafraichir();
-            });
-
-            // Couleur des lumieres du PC : cinq pastilles
-            contenu.Add(InterfaceMenus.Intertitre(Tr.T("Couleur des lumières du PC")));
-            var pastilles = Ui.Ligne();
-            string[] noms = { Tr.T("Bleu"), Tr.T("Vert"), Tr.T("Ambre"), Tr.T("Corail"), Tr.T("Blanc") };
-            for (int i = 0; i < Reglages.CouleursEclairage.Length; i++)
-            {
-                int index = i;
-                bool choisie = r.couleurEclairage == i;
-                var b = Ui.PetitBouton(noms[i], () =>
+                Rangee(contenu, Tr.T("Effets sonores"), null, Curseur(r.volumeSons, v =>
                 {
-                    Reglages.ChoisirCouleurEclairage(index, atelier);
-                    rafraichir();
-                }, false);
-                b.style.marginRight = 6;
-                b.style.borderBottomWidth = 5;
-                b.style.borderBottomColor = Reglages.CouleursEclairage[i];
-                if (choisie)
+                    r.volumeSons = v;
+                    sons.AppliquerVolumes();
+                }, () => sons.Jouer(Sons.Type.Pose)));
+                Rangee(contenu, Tr.T("Musique d'ambiance"), null, Curseur(r.volumeMusique, v =>
                 {
-                    b.style.backgroundColor = Reglages.CouleursEclairage[i];
-                    b.style.color = Palette.Ombre;
-                }
-                pastilles.Add(b);
+                    r.volumeMusique = v;
+                    sons.AppliquerVolumes();
+                }, null));
             }
-            contenu.Add(pastilles);
 
-            contenu.Add(InterfaceMenus.Intertitre(Tr.T("Raccourcis du clavier")));
-            contenu.Add(Ui.Paragraphe(Tr.T("Tab : passer d'un bouton à l'autre  ·  Entrée : appuyer  ·  1 et 2 : Monter et Comprendre  ·  Flèches : tourner la vue  ·  Page haut et bas : zoomer  ·  Échap : ce menu"), 14, Palette.TexteDoux));
+            if (section == Image)
+            {
+                Rangee(contenu, Tr.T("Qualité de l'image"), Tr.T("Légère pour une machine modeste, Belle pour le flou d'arrière-plan."),
+                    Ui.Onglets(new[] { Tr.T("Légère"), Tr.T("Équilibrée"), Tr.T("Belle") }, r.qualite, i =>
+                    {
+                        r.qualite = i;
+                        Sauvegardes.EnregistrerReglages();
+                        Reglages.AppliquerQualite();
+                        rafraichir();
+                    }));
+                Rangee(contenu, Tr.T("Affichage"), null, Ui.Onglets(new[] { Tr.T("Plein écran"), Tr.T("Fenêtre") }, r.pleinEcran ? 0 : 1, i =>
+                {
+                    if ((i == 0) != r.pleinEcran) Reglages.BasculerPleinEcran();
+                    rafraichir();
+                }));
+
+                // Couleur des lumieres du PC : cinq pastilles
+                var pastilles = Ui.Ligne();
+                string[] noms = { Tr.T("Bleu"), Tr.T("Vert"), Tr.T("Ambre"), Tr.T("Corail"), Tr.T("Blanc") };
+                for (int i = 0; i < Reglages.CouleursEclairage.Length; i++)
+                {
+                    int index = i;
+                    bool choisie = r.couleurEclairage == i;
+                    var b = Ui.PetitBouton(noms[i], () =>
+                    {
+                        Reglages.ChoisirCouleurEclairage(index, atelier);
+                        rafraichir();
+                    }, false);
+                    b.style.marginLeft = 6;
+                    b.style.borderBottomWidth = 4;
+                    b.style.borderBottomColor = Reglages.CouleursEclairage[i];
+                    if (choisie)
+                    {
+                        b.style.backgroundColor = Reglages.CouleursEclairage[i];
+                        b.style.color = Palette.Ombre;
+                    }
+                    pastilles.Add(b);
+                }
+                Rangee(contenu, Tr.T("Couleur des lumières du PC"), Tr.T("Couleur du ruban, des ventilateurs et des liserés."), pastilles);
+            }
+
+            if (section == Confort)
+            {
+                Rangee(contenu, Tr.T("Langue"), null, Ui.Onglets(new[] { "Français", "English" }, r.langue == "en" ? 1 : 0, i =>
+                {
+                    Reglages.ChoisirLangue(i == 1 ? "en" : "fr");
+                    atelier.LangueChangee();
+                    rafraichir();
+                }));
+                int taille = Mathf.Max(0, Array.IndexOf(Reglages.TaillesTexte, r.tailleTexte));
+                Rangee(contenu, Tr.T("Taille du texte"), null,
+                    Ui.Onglets(new[] { Tr.T("Petit"), Tr.T("Normal"), Tr.T("Grand"), Tr.T("Très grand") }, taille, i =>
+                    {
+                        r.tailleTexte = Reglages.TaillesTexte[i];
+                        Sauvegardes.EnregistrerReglages();
+                        Reglages.AppliquerTexte();
+                        rafraichir();
+                    }));
+                Rangee(contenu, Tr.T("Distinguer les flux par leur forme"), Tr.T("Utile si l'on confond les couleurs."),
+                    Ui.Onglets(new[] { Tr.T("Non"), Tr.T("Oui") }, r.formesRenforcees ? 1 : 0, i =>
+                    {
+                        r.formesRenforcees = i == 1;
+                        Sauvegardes.EnregistrerReglages();
+                        atelier.Comprendre.Redessiner();
+                        rafraichir();
+                    }));
+            }
+
+            if (section == Clavier)
+            {
+                Rangee(contenu, Tr.T("Passer d'un bouton à l'autre"), null, Touches("Tab"));
+                Rangee(contenu, Tr.T("Appuyer sur le bouton choisi"), null, Touches(Tr.T("Entrée")));
+                Rangee(contenu, Tr.T("Passer de Monter à Comprendre"), null, Touches("1", "2"));
+                Rangee(contenu, Tr.T("Tourner la vue"), null, Touches(Tr.T("Flèches")));
+                Rangee(contenu, Tr.T("Zoomer"), null, Touches(Tr.T("Page haut"), Tr.T("Page bas")));
+                Rangee(contenu, Tr.T("Ouvrir ou fermer ce menu"), null, Touches(Tr.T("Échap")));
+            }
         }
 
-        static void Choix(VisualElement contenu, string titre, string[] options, int actuel, Action<int> choisir)
+        // Une rangee : nom et aide a gauche, commande a droite.
+        static void Rangee(VisualElement contenu, string titre, string aide, VisualElement commande)
         {
-            contenu.Add(InterfaceMenus.Intertitre(titre));
-            contenu.Add(Ui.Onglets(options, actuel, choisir));
+            var rangee = Ui.Carte(Color.clear);
+            rangee.style.flexDirection = FlexDirection.Row;
+            rangee.style.alignItems = Align.Center;
+            rangee.style.justifyContent = Justify.SpaceBetween;
+            rangee.style.paddingTop = rangee.style.paddingBottom = 12;
+            var textes = new VisualElement();
+            textes.style.flexGrow = 1;
+            textes.style.flexShrink = 1;
+            textes.style.flexBasis = 0;
+            textes.style.marginRight = 16;
+            textes.Add(Ui.Paragraphe(titre, 16, Palette.Texte, true));
+            if (!string.IsNullOrEmpty(aide))
+            {
+                var detail = Ui.Paragraphe(aide, 13, Palette.TexteDoux);
+                detail.style.marginTop = 2;
+                textes.Add(detail);
+            }
+            rangee.Add(textes);
+            commande.style.flexShrink = 0;
+            rangee.Add(commande);
+            contenu.Add(rangee);
         }
 
-        static VisualElement Curseur(string nom, float valeur, Action<float> changer, Action essayer)
+        // Touches du clavier, dessinees comme des capuchons.
+        static VisualElement Touches(params string[] noms)
         {
             var ligne = Ui.Ligne();
-            ligne.style.marginBottom = 6;
-            var etiquette = Ui.Texte(nom, 15, Palette.Texte);
-            etiquette.style.width = 200;
-            ligne.Add(etiquette);
+            foreach (var nom in noms)
+            {
+                var touche = Ui.Texte(nom, 14, Palette.Texte, true);
+                touche.style.backgroundColor = Ui.FondDiscret;
+                touche.style.paddingLeft = touche.style.paddingRight = 11;
+                touche.style.paddingTop = touche.style.paddingBottom = 5;
+                touche.style.marginLeft = 6;
+                touche.style.borderLeftWidth = touche.style.borderRightWidth = touche.style.borderTopWidth = 1;
+                touche.style.borderBottomWidth = 3;
+                touche.style.borderLeftColor = touche.style.borderRightColor = touche.style.borderTopColor = touche.style.borderBottomColor = Ui.Trait;
+                Ui.Arrondir(touche, 7);
+                ligne.Add(touche);
+            }
+            return ligne;
+        }
+
+        static VisualElement Curseur(float valeur, Action<float> changer, Action essayer)
+        {
+            var ligne = Ui.Ligne();
+            ligne.style.width = 380;
             var curseur = new Slider(0f, 1f) { value = valeur };
             curseur.style.flexGrow = 1;
             curseur.style.marginLeft = curseur.style.marginRight = 0;
