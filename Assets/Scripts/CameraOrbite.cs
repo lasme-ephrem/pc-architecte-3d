@@ -13,6 +13,9 @@ namespace PCArchitecte
         public float lacet = 18f;     // degres, 0 = face a l'ouverture du boitier
         public float tangage = 12f;
         public float lacetMax = 75f;
+        public float lacetMin = float.NaN;   // sans valeur : l'oppose de lacetMax (vue symetrique)
+        public bool verrou;                  // la souris deplace autre chose (un objet du setup) : la vue ne bouge pas
+        float LacetMin => float.IsNaN(lacetMin) ? -lacetMax : lacetMin;
         public float tangageMin = 3f;
         public float tangageMax = 55f;
         public float sensibilite = 0.25f;
@@ -41,7 +44,7 @@ namespace PCArchitecte
         // Vise un angle et une distance precis (vue eclatee).
         public void Viser(float lacetCible, float tangageCible, float distanceCible)
         {
-            lacetVise = Mathf.Clamp(lacetCible, -lacetMax, lacetMax);
+            lacetVise = Mathf.Clamp(lacetCible, LacetMin, lacetMax);
             tangageVise = Mathf.Clamp(tangageCible, tangageMin, tangageMax);
             distanceVisee = Mathf.Clamp(distanceCible, distanceMin, distanceMax);
         }
@@ -53,9 +56,20 @@ namespace PCArchitecte
             tangageMin = libre ? -4f : 3f;
             tangageMax = libre ? 70f : 55f;
             distanceMin = libre ? 2.5f : 4f;
-            lacetVise = Mathf.Clamp(lacetVise, -lacetMax, lacetMax);
+            lacetVise = Mathf.Clamp(lacetVise, LacetMin, lacetMax);
             tangageVise = Mathf.Clamp(tangageVise, tangageMin, tangageMax);
             distanceVisee = Mathf.Clamp(distanceVisee, distanceMin, distanceMax);
+        }
+
+        // Place la camera tout de suite sur ce qu'elle vise, sans glissement (changement de lieu).
+        public void Sauter()
+        {
+            lacet = lacetVise;
+            tangage = tangageVise;
+            distance = distanceVisee;
+            partRegard = 0f;
+            finRegard = 0f;
+            Placer();
         }
 
         // Revient a la vue de face (en quittant l'ecran titre).
@@ -81,12 +95,13 @@ namespace PCArchitecte
                 Vector2 pos = souris.position.ReadValue();
                 if (souris.leftButton.wasPressedThisFrame || souris.rightButton.wasPressedThisFrame)
                     glisse = !InterfaceAtelier.PointeurSurInterface(pos);
+                if (verrou) glisse = false;
                 if (!souris.leftButton.isPressed && !souris.rightButton.isPressed) glisse = false;
 
                 if (glisse)
                 {
                     Vector2 d = souris.delta.ReadValue();
-                    lacetVise = Mathf.Clamp(lacetVise + d.x * sensibilite, -lacetMax, lacetMax);
+                    lacetVise = Mathf.Clamp(lacetVise + d.x * sensibilite, LacetMin, lacetMax);
                     tangageVise = Mathf.Clamp(tangageVise - d.y * sensibilite, tangageMin, tangageMax);
                 }
 
@@ -100,8 +115,8 @@ namespace PCArchitecte
             if (clavier != null && !orbiteAuto && !InterfaceAtelier.SaisieEnCours)
             {
                 float pas = 70f * Time.unscaledDeltaTime;
-                if (clavier.leftArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise + pas, -lacetMax, lacetMax);
-                if (clavier.rightArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise - pas, -lacetMax, lacetMax);
+                if (clavier.leftArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise + pas, LacetMin, lacetMax);
+                if (clavier.rightArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise - pas, LacetMin, lacetMax);
                 if (clavier.upArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise + pas, tangageMin, tangageMax);
                 if (clavier.downArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise - pas, tangageMin, tangageMax);
                 if (clavier.pageUpKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee - 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
@@ -116,7 +131,7 @@ namespace PCArchitecte
                 Vector2 stick = manette.rightStick.ReadValue();
                 if (stick.sqrMagnitude > 0.02f)
                 {
-                    lacetVise = Mathf.Clamp(lacetVise - stick.x * 90f * dt, -lacetMax, lacetMax);
+                    lacetVise = Mathf.Clamp(lacetVise - stick.x * 90f * dt, LacetMin, lacetMax);
                     tangageVise = Mathf.Clamp(tangageVise - stick.y * 70f * dt, tangageMin, tangageMax);
                 }
                 float zoom = manette.rightTrigger.ReadValue() - manette.leftTrigger.ReadValue();

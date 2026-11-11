@@ -25,6 +25,7 @@ namespace PCArchitecte
         public MiseANiveau Annees { get; private set; }
         public Reconnaissance Reconnaissance { get; private set; }
         public CameraOrbite Orbite => orbite;
+        public PieceSetup Salle { get; private set; }
         public Outil OutilOuvert { get; private set; }
         public event Action InterfaceChange;   // une vue de l'interface doit etre redessinee
         public string FichePhoto { get; private set; }     // nom de la fiche en cours de photo (null sinon)
@@ -75,6 +76,7 @@ namespace PCArchitecte
             Annees = gameObject.AddComponent<MiseANiveau>();
             Reconnaissance = gameObject.AddComponent<Reconnaissance>();
             gameObject.AddComponent<Vignettes>();
+            Salle = gameObject.AddComponent<PieceSetup>();
             Eclatee.Change += ReconstruireReperes;
             Photo.Change += ReconstruireReperes;
             Panne.Change += ReconstruireReperes;

@@ -896,6 +896,380 @@ def decor(m):
     m.sphere(tuple(tete[i] + vers[i] * 0.4 for i in range(3)), 0.26, "LueurLampe")
 
 
+# ---------------------------------------------------------------- mode « Mon setup »
+# Mobilier et peripheriques, a l'echelle reelle (1 unite = 10 cm), poses sur leur base a l'origine :
+# X vers la droite, Y vers le haut, Z vers le fond de la piece (le joueur est du cote des Z negatifs).
+# Roles de materiaux propres au setup : Plateau, Pied, Tissu, Principal (couleur de l'article), Touche, Retro
+# (retroeclairage du clavier), Feuille, LueurA/B/C (panneaux lumineux), Affiche.
+
+def _ellipsoide(m, centre, rayons, materiau, segments=18):
+    """Sphere etiree : rayons (x, y, z) dans le repere Unity."""
+    bmesh.ops.create_uvsphere(m.bm, u_segments=segments, v_segments=max(8, segments // 2), radius=1.0,
+                              matrix=Matrix.Translation(vb(centre)) @ Matrix.Diagonal((rayons[0], rayons[2], rayons[1], 1)))
+    m._marquer(materiau, lambda f: True)
+
+
+def bureau(m, largeur, profondeur, hauteur=7.4, debout=False):
+    e = 0.25
+    m.boite((0, hauteur - e / 2, 0), (largeur, e, profondeur), "Plateau", 0.05)
+    if debout:
+        # Deux colonnes telescopiques reliees par une traverse ; le bas des colonnes est ajoute par le jeu, selon la hauteur.
+        for cote in (-1, 1):
+            x = cote * (largeur / 2 - 1.6)
+            m.boite((x, hauteur - e - 1.5, 0.4), (0.7, 3.0, 0.5), "Pied", 0.03)
+            m.boite((x, hauteur - e - 0.06, 0.2), (0.9, 0.12, profondeur * 0.72), "Pied", 0.02)
+        m.boite((0, hauteur - e - 0.3, 0.4), (largeur - 3.2, 0.35, 0.3), "Pied", 0.02)
+        m.boite((largeur / 2 - 1.2, hauteur - e - 0.09, -profondeur / 2 + 0.25), (1.5, 0.18, 0.35), "Noir", 0.02)
+    else:
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                m.boite((sx * (largeur / 2 - 0.4), (hauteur - e) / 2, sz * (profondeur / 2 - 0.4)), (0.4, hauteur - e, 0.4), "Pied", 0.03)
+        m.boite((0, hauteur - e - 0.6, profondeur / 2 - 0.4), (largeur - 1.2, 0.9, 0.12), "Pied", 0.02)
+
+
+def bureau_angle(m):
+    hauteur, e = 7.5, 0.25
+    m.boite((0, hauteur - e / 2, 0), (14.2, e, 5.0), "Plateau", 0.05)
+    # Retour vers le joueur, a droite
+    m.boite((4.6, hauteur - e / 2, -5.0), (5.0, e, 5.0), "Plateau", 0.05)
+    for x, z in ((-6.7, 2.1), (-6.7, -2.1), (6.7, 2.1), (2.5, -7.1), (6.7, -7.1)):
+        m.boite((x, (hauteur - e) / 2, z), (0.4, hauteur - e, 0.4), "Pied", 0.03)
+    # Caisson de rangement sous le plateau, a gauche
+    m.boite((-5.0, 4.4, 0), (3.6, 5.6, 4.6), "Plateau", 0.04)
+    for k in range(3):
+        m.boite((-5.0, 2.6 + k * 1.8, -2.32), (3.2, 1.5, 0.05), "Pied", 0.02)
+        m.boite((-5.0, 2.6 + k * 1.8, -2.37), (1.0, 0.12, 0.06), "Metal", 0.01)
+
+
+def chaise_base(m, tabouret=False):
+    """Pietement a cinq branches et verin : commun a toutes les chaises."""
+    if tabouret:
+        m.cylindre((0, 0.12, 0), 2.1, 0.24, "y", "Sombre", 40)
+        m.cylindre((0, 2.9, 0), 0.28, 5.4, "y", "Metal", 16)
+        return
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        bout = (2.9 * math.cos(a), 0.55, 2.9 * math.sin(a))
+        m.tube((0, 0.9, 0), bout, 0.2, "Sombre", 10)
+        m.sphere((bout[0], 0.3, bout[2]), 0.3, "Noir")
+    m.cylindre((0, 1.0, 0), 0.5, 0.6, "y", "Sombre", 18)
+    m.cylindre((0, 3.0, 0), 0.22, 4.4, "y", "Metal", 14)
+
+
+def chaise_assise(m, sorte, tete=False):
+    """Assise, dossier et accoudoirs ; le dessus de l'assise est a la hauteur zero (le jeu la place)."""
+    if sorte == "tabouret":
+        m.cylindre((0, -0.3, 0), 1.9, 0.6, "y", "Tissu", 36)
+        return
+    largeur = 5.0 if sorte != "gaming" else 5.4
+    m.boite((0, -0.45, 0), (largeur, 0.9, 4.8), "Tissu", 0.25)
+    m.boite((0, -1.0, 0), (largeur - 1.2, 0.3, 3.4), "Sombre", 0.05)
+    if sorte == "simple":
+        m.boite((0, 2.9, -2.3), (4.4, 4.2, 0.5), "Tissu", 0.2)
+        m.boite((0, 0.6, -2.4), (0.9, 1.6, 0.25), "Sombre", 0.05)
+        return
+    haut = 6.4 if sorte == "ergo" else 8.4
+    if sorte == "ergo":
+        # Dossier en resille tendu sur un cadre, soutien lombaire
+        m.boite((0, 0.6 + haut / 2, -2.35), (4.6, haut, 0.25), "Tissu", 0.12)
+        for cote in (-1, 1):
+            m.boite((cote * 2.35, 0.6 + haut / 2, -2.4), (0.25, haut, 0.4), "Sombre", 0.08)
+        m.boite((0, 0.6 + haut, -2.4), (4.9, 0.3, 0.4), "Sombre", 0.08)
+        m.boite((0, 2.0, -2.2), (3.6, 1.0, 0.3), "Sombre", 0.1)
+        m.boite((0, 0.3, -2.5), (1.0, 1.4, 0.3), "Sombre", 0.05)
+    else:
+        # Baquet : dossier haut a ailes, coussins d'appui-tete et de lombaires
+        m.boite((0, 0.5 + haut / 2, -2.4), (4.4, haut, 0.7), "Tissu", 0.3)
+        for cote in (-1, 1):
+            m.boite((cote * 2.45, 3.2, -2.15), (0.7, 3.4, 1.1), "Tissu", 0.25)
+            m.boite((cote * 2.3, 7.0, -2.2), (0.8, 2.4, 0.9), "Tissu", 0.25)
+            m.boite((cote * 2.55, -0.2, 0.3), (0.5, 0.9, 3.8), "Tissu", 0.2)
+        m.boite((0, 7.6, -1.95), (2.6, 1.3, 0.5), "Principal", 0.2)
+        m.boite((0, 2.3, -1.95), (3.2, 1.5, 0.5), "Principal", 0.2)
+    if tete and sorte == "ergo":
+        m.boite((0, 0.6 + haut + 1.0, -2.3), (2.8, 1.3, 0.5), "Tissu", 0.2)
+        m.boite((0, 0.6 + haut + 0.3, -2.45), (0.5, 0.8, 0.2), "Sombre", 0.05)
+    # Accoudoirs
+    for cote in (-1, 1):
+        x = cote * (largeur / 2 + 0.2)
+        m.boite((x, 0.9, -0.3), (0.35, 2.0, 0.5), "Sombre", 0.08)
+        m.boite((x, 2.0, 0.1), (0.8, 0.3, 2.6), "Noir", 0.1)
+
+
+def clavier(m, largeur, profondeur=1.4, rangees=6):
+    m.boite((0, 0.11, 0), (largeur, 0.22, profondeur), "Principal", 0.05)
+    m.boite((0, 0.225, 0), (largeur - 0.12, 0.02, profondeur - 0.12), "Retro", 0)
+    pas = 0.19
+    colonnes = int((largeur - 0.2) / pas)
+    depart_x = -(colonnes - 1) * pas / 2
+    depart_z = (rangees - 1) * pas / 2
+    for r in range(rangees):
+        for c in range(colonnes):
+            # La barre d'espace : une seule longue touche au milieu de la premiere rangee
+            if r == rangees - 1 and colonnes * 0.3 < c < colonnes * 0.62:
+                continue
+            m.boite((depart_x + c * pas, 0.29, depart_z - r * pas), (0.16, 0.1, 0.16), "Touche", 0.02)
+    m.boite((depart_x + colonnes * 0.46 * pas, 0.29, depart_z - (rangees - 1) * pas), (colonnes * 0.3 * pas, 0.1, 0.16), "Touche", 0.02)
+
+
+def souris(m, verticale=False):
+    if verticale:
+        _ellipsoide(m, (0, 0.38, 0), (0.36, 0.42, 0.6), "Principal")
+        _ellipsoide(m, (0.12, 0.62, 0.05), (0.3, 0.38, 0.5), "Principal")
+        m.boite((0, 0.03, 0), (0.7, 0.06, 1.1), "Noir", 0.02)
+    else:
+        _ellipsoide(m, (0, 0.14, 0), (0.33, 0.24, 0.62), "Principal")
+        m.cylindre((0, 0.33, 0.22), 0.07, 0.1, "x", "Sombre", 12)
+        m.boite((0, 0.3, 0.3), (0.012, 0.1, 0.5), "Sombre", 0)
+
+
+def casque(m, micro=False):
+    arc = [(0.85 * math.cos(a), 0.75 + 1.2 * math.sin(a), 0) for a in (math.pi * k / 8 for k in range(9))]
+    m.tuyau_souple(arc, 0.11, "Principal", 10, 6)
+    m.tuyau_souple([(p[0] * 0.96, p[1] - 0.04, 0) for p in arc[2:7]], 0.14, "Tissu", 10, 6)
+    for cote in (-1, 1):
+        m.cylindre((cote * 0.9, 0.5, 0), 0.5, 0.36, "x", "Principal", 26)
+        m.cylindre((cote * 0.7, 0.5, 0), 0.42, 0.16, "x", "Tissu", 26)
+        m.cylindre((cote * 1.09, 0.5, 0), 0.3, 0.02, "x", "Retro", 20)
+    if micro:
+        m.tuyau_souple([(-0.95, 0.4, 0), (-0.9, 0.15, -0.45), (-0.55, 0.12, -0.8)], 0.035, "Noir", 8, 6)
+        _ellipsoide(m, (-0.5, 0.12, -0.84), (0.08, 0.08, 0.12), "Sombre", 10)
+
+
+def micro(m, xlr=False):
+    m.cylindre((0, 0.06, 0), 0.62, 0.12, "y", "Sombre", 30)
+    m.tube((0, 0.1, 0), (0, 1.5, 0), 0.07, "Metal", 10)
+    if xlr:
+        # Micro de scene, incline sur sa pince
+        m.tube((0, 1.5, 0), (0, 2.0, -0.6), 0.16, "Principal", 14)
+        _ellipsoide(m, (0, 2.12, -0.74), (0.26, 0.26, 0.3), "Metal", 14)
+    else:
+        m.cylindre((0, 2.1, 0), 0.3, 1.2, "y", "Principal", 22)
+        m.cylindre((0, 2.25, 0), 0.31, 0.7, "y", "Metal", 22)
+        m.anneau((0, 1.62, 0), 0.34, 0.3, 0.06, "y", "Retro", 22)
+
+
+def webcam(m):
+    m.boite((0, 0.22, 0), (1.0, 0.36, 0.3), "Principal", 0.08)
+    m.cylindre((0, 0.22, -0.16), 0.13, 0.06, "z", "Noir", 16)
+    m.cylindre((0, 0.22, -0.19), 0.07, 0.02, "z", "Verre", 12)
+    m.boite((0, 0.02, 0.05), (0.5, 0.06, 0.4), "Sombre", 0.02)
+
+
+def enceinte(m, studio=False):
+    l, h, p = (1.4, 2.3, 1.7) if studio else (0.9, 1.7, 1.0)
+    m.boite((0, h / 2, 0), (l, h, p), "Principal", 0.06)
+    m.cylindre((0, h * 0.36, -p / 2 - 0.005), l * 0.34, 0.03, "z", "Sombre", 24)
+    m.cylindre((0, h * 0.36, -p / 2 - 0.02), l * 0.14, 0.03, "z", "Noir", 16)
+    m.cylindre((0, h * 0.76, -p / 2 - 0.005), l * 0.16, 0.03, "z", "Sombre", 18)
+
+
+def caisson_basses(m):
+    m.boite((0, 1.15, 0), (2.2, 2.3, 2.4), "Principal", 0.08)
+    m.cylindre((0, 1.15, -1.21), 0.8, 0.04, "z", "Sombre", 30)
+    m.cylindre((0, 1.15, -1.23), 0.3, 0.04, "z", "Noir", 18)
+
+
+def manette(m):
+    m.boite((0, 0.28, 0), (1.0, 0.36, 0.7), "Principal", 0.14)
+    for cote in (-1, 1):
+        _ellipsoide(m, (cote * 0.62, 0.22, -0.18), (0.28, 0.22, 0.5), "Principal", 14)
+        m.cylindre((cote * 0.3, 0.5, 0.05 * cote), 0.11, 0.1, "y", "Noir", 14)
+    for k in range(4):
+        a = math.pi * k / 2
+        m.cylindre((0.42 + 0.13 * math.cos(a), 0.47, 0.14 + 0.13 * math.sin(a)), 0.045, 0.03, "y", "Retro", 10)
+
+
+def bras_ecran(m, double=False):
+    """Bras articule : pince au bord du plateau, colonne, deux segments. La platine arrive a l'origine en X, a 4,3 de haut."""
+    m.boite((0, 0.1, 0.5), (1.2, 0.2, 1.0), "Metal", 0.03)
+    m.boite((0, -0.25, 0.75), (1.0, 0.5, 0.3), "Metal", 0.03)
+    m.cylindre((0, 2.0, 0.5), 0.2, 3.6, "y", "Metal", 16)
+    for cote in ((-1, 1) if double else (0,)):
+        cx = cote * 3.4
+        m.tube((0, 3.6, 0.5), (cx * 0.5 + (0.9 if cote == 0 else 0), 3.9, -0.5), 0.17, "Metal", 12)
+        m.sphere((cx * 0.5 + (0.9 if cote == 0 else 0), 3.9, -0.5), 0.22, "Sombre")
+        m.tube((cx * 0.5 + (0.9 if cote == 0 else 0), 3.9, -0.5), (cx, 4.3, -0.2), 0.15, "Metal", 12)
+        m.boite((cx, 4.3, -0.3), (1.0, 1.0, 0.12), "Sombre", 0.03)
+
+
+def lampe(m):
+    m.cylindre((0, 0.08, 0), 0.8, 0.16, "y", "Principal", 30)
+    m.tube((0, 0.15, 0), (0.2, 3.2, 0.5), 0.07, "Principal", 10)
+    m.sphere((0.2, 3.2, 0.5), 0.12, "Sombre")
+    m.tube((0.2, 3.2, 0.5), (-0.9, 4.3, -0.7), 0.07, "Principal", 10)
+    m.boite((-1.3, 4.25, -1.1), (1.6, 0.14, 0.5), "Principal", 0.04)
+    m.boite((-1.3, 4.17, -1.1), (1.4, 0.03, 0.36), "LueurLampe", 0)
+
+
+def barre_ecran(m):
+    m.cylindre((0, 0.16, -0.1), 0.11, 4.5, "x", "Principal", 16)
+    m.boite((0, 0.08, 0.12), (0.7, 0.3, 0.5), "Sombre", 0.04)
+    m.boite((0, 0.08, -0.16), (4.2, 0.03, 0.1), "LueurLampe", 0)
+
+
+def panneaux(m):
+    """Neuf hexagones lumineux poses en nid d'abeille sur le mur du fond."""
+    r = 1.15
+    places = [(-2, 0), (-1, 1), (0, 0), (1, 1), (2, 0), (-1, -1), (1, -1), (3, 1), (-3, 1)]
+    for k, (cx, cy) in enumerate(places):
+        centre = (cx * r * 0.87, cy * r * 1.5 * 0.58 + (0 if cx % 2 == 0 else 0), -0.06)
+        mat = Matrix.Translation(vb(centre)) @ AXES["z"] @ Matrix.Rotation(math.pi / 6, 4, "Z")
+        bmesh.ops.create_cone(m.bm, cap_ends=True, cap_tris=False, segments=6, radius1=r * 0.48, radius2=r * 0.48, depth=0.1, matrix=mat)
+        m._marquer(("LueurA", "LueurB", "LueurC")[k % 3], lambda f: False)
+
+
+def projecteur(m):
+    m.boite((0, 0.1, 0.4), (1.0, 0.2, 0.9), "Metal", 0.03)
+    m.cylindre((0, 3.0, 0.4), 0.12, 5.8, "y", "Metal", 12)
+    m.boite((0, 6.2, 0.3), (3.4, 2.2, 0.25), "Principal", 0.06)
+    m.boite((0, 6.2, 0.16), (3.1, 1.9, 0.03), "LueurLampe", 0)
+
+
+def multiprise(m):
+    m.boite((0, 0.2, 0), (3.9, 0.4, 0.6), "Clair", 0.06)
+    for k in range(6):
+        m.cylindre((-1.45 + k * 0.58, 0.41, 0), 0.2, 0.02, "y", "Sombre", 16)
+    m.boite((1.8, 0.42, 0), (0.2, 0.04, 0.3), "Rouge", 0.01)
+
+
+def onduleur(m):
+    m.boite((0, 1.1, 0), (1.0, 2.2, 2.6), "Sombre", 0.06)
+    m.boite((0, 1.6, -1.31), (0.7, 0.5, 0.02), "Noir", 0)
+    m.cylindre((0, 0.7, -1.31), 0.12, 0.03, "z", "LueurVert", 12)
+
+
+def support_casque(m):
+    m.boite((0, 0.07, 0), (1.3, 0.14, 1.3), "Bois", 0.04)
+    m.boite((0, 1.45, 0.3), (0.35, 2.7, 0.2), "Bois", 0.04)
+    m.boite((0, 2.72, -0.05), (0.9, 0.2, 0.9), "Bois", 0.06)
+
+
+def repose_pieds(m):
+    mat = Matrix.Translation(vb((0, 0.5, 0))) @ Matrix.Rotation(math.radians(-12), 4, "X") @ Matrix.Diagonal((4.5, 3.3, 0.3, 1))
+    m.boite(None, None, "Sombre", matrice=mat)
+    m.boite((0, 0.2, 1.3), (4.3, 0.4, 0.3), "Noir", 0.04)
+    m.boite((0, 0.1, -1.3), (4.3, 0.2, 0.3), "Noir", 0.04)
+
+
+def repose_poignets(m):
+    m.boite((0, 0.12, 0), (4.4, 0.24, 0.9), "Sombre", 0.1)
+
+
+def goulotte(m):
+    m.boite((0, -0.4, 0), (8.0, 0.06, 1.25), "Noir", 0.01)
+    for z in (-0.6, 0.6):
+        m.boite((0, -0.1, z), (8.0, 0.6, 0.05), "Noir", 0.01)
+    for x in (-3.5, 3.5):
+        m.boite((x, -0.05, 0), (0.3, 0.7, 0.2), "Metal", 0.02)
+
+
+def rehausse(m):
+    m.boite((0, 0.95, 0), (4.7, 0.1, 2.6), "Sombre", 0.02)
+    for cote in (-1, 1):
+        m.boite((cote * 2.25, 0.45, 0), (0.1, 0.9, 2.6), "Sombre", 0.02)
+    m.boite((0, 0.3, 0.1), (4.2, 0.5, 2.2), "Noir", 0.03)
+    m.boite((0, 0.3, -1.02), (1.2, 0.08, 0.05), "Metal", 0.01)
+
+
+def hub(m):
+    m.boite((0, 0.07, 0), (1.25, 0.14, 0.5), "Metal", 0.03)
+    for k in range(4):
+        m.boite((-0.4 + k * 0.27, 0.07, -0.26), (0.14, 0.06, 0.02), "Noir", 0)
+
+
+def tableau_perfore(m):
+    m.boite((0, 0, -0.06), (7.6, 5.6, 0.12), "Clair", 0.04)
+    for x in range(-17, 18, 2):
+        for y in range(-12, 13, 2):
+            m.cylindre((x * 0.2, y * 0.2, -0.125), 0.035, 0.01, "z", "Sombre", 6)
+    # Une tablette, un pot a crayons et deux crochets
+    m.boite((-2.0, -1.2, -0.6), (2.6, 0.08, 1.0), "Clair", 0.02)
+    m.cylindre((-2.6, -0.75, -0.6), 0.3, 0.8, "y", "Principal", 16)
+    for x in (1.2, 2.4):
+        m.tube((x, 1.0, -0.12), (x, 0.9, -0.6), 0.04, "Metal", 6)
+
+
+def plante(m, grande=True):
+    if grande:
+        m.cylindre((0, 1.0, 0), 1.05, 2.0, "y", "Clair", 28)
+        m.cylindre((0, 2.02, 0), 0.95, 0.04, "y", "Bois", 24)
+        for k in range(7):
+            a = 2 * math.pi * k / 7 + 0.3
+            pied = (0.35 * math.cos(a), 2.0, 0.35 * math.sin(a))
+            haut = (0.9 * math.cos(a + 0.4), 10.5 + 1.2 * math.sin(k * 2.1) + (5.5 if k % 2 == 0 else 2.5), 0.9 * math.sin(a + 0.4))
+            m.tube(pied, haut, 0.06, "Feuille", 6)
+            for j in range(6):
+                t = 0.35 + 0.11 * j
+                c = tuple(pied[i] + (haut[i] - pied[i]) * t for i in range(3))
+                b = 2 * math.pi * (j * 0.37 + k * 0.21)
+                _ellipsoide(m, (c[0] + 0.55 * math.cos(b), c[1] + 0.25, c[2] + 0.55 * math.sin(b)), (0.7, 0.12, 0.2), "Feuille", 8)
+    else:
+        # Trois petits pots de plantes en briques
+        for k, x in enumerate((-0.8, 0, 0.8)):
+            m.boite((x, 0.25, 0), (0.6, 0.5, 0.6), ("Principal", "Clair", "Bois")[k], 0.04)
+            for j in range(4):
+                a = 2 * math.pi * j / 4 + k
+                m.boite((x + 0.16 * math.cos(a), 0.75 + 0.12 * j, 0.16 * math.sin(a)), (0.2, 0.5, 0.2), ("Feuille", "Rouge", "Feuille")[k], 0.03)
+
+
+def etagere(m):
+    m.boite((0, 0, -1.3), (11.0, 0.5, 2.6), "Bois", 0.04)
+    x = -4.6
+    for k in range(9):
+        l = 0.3 + 0.12 * (k % 3)
+        h = 1.9 + 0.3 * ((k * 7) % 4)
+        m.boite((x + l / 2, 0.25 + h / 2, -1.2), (l, h, 1.5), ("Principal", "Clair", "Rouge", "Sombre")[k % 4], 0.02)
+        x += l + 0.03
+    m.boite((2.6, 0.75, -1.3), (1.4, 1.0, 1.0), "Sombre", 0.05)
+
+
+def caisson_tiroirs(m):
+    m.boite((0, 3.5, 0), (3.6, 7.0, 5.8), "Clair", 0.05)
+    for k in range(5):
+        m.boite((0, 0.9 + k * 1.32, -2.92), (3.3, 1.2, 0.05), "Clair", 0.03)
+        m.boite((0, 1.35 + k * 1.32, -2.96), (1.0, 0.08, 0.04), "Sombre", 0.01)
+
+
+def cadre(m):
+    m.boite((0, 0, -0.1), (5.2, 7.2, 0.2), "Noir", 0.04)
+    m.boite((0, 0, -0.21), (4.4, 6.4, 0.02), "Clair", 0)
+    m.boite((0, 0.3, -0.225), (3.4, 4.0, 0.02), "Affiche", 0)
+    m.boite((0, -2.4, -0.225), (2.4, 0.25, 0.02), "Sombre", 0)
+
+
+def ecran_pixels(m):
+    m.boite((0, 1.4, 0), (2.6, 2.6, 0.35), "Noir", 0.06)
+    for i in range(8):
+        for j in range(8):
+            if (i * 3 + j * 5 + i * j) % 3 == 0:
+                m.boite((-0.98 + i * 0.28, 0.42 + j * 0.28, -0.185), (0.22, 0.22, 0.02), ("LueurA", "LueurB", "LueurC")[(i + j) % 3], 0)
+    m.boite((0, 0.06, 0.3), (1.2, 0.12, 0.8), "Noir", 0.03)
+
+
+MODELES_SETUP = {
+    "setup-bureau-105": (bureau, (10.5, 5.0)), "setup-bureau-140": (bureau, (14.0, 6.0)), "setup-bureau-160": (bureau, (16.0, 8.0)),
+    "setup-bureau-debout": (bureau, (16.0, 8.0, 7.4, True)), "setup-bureau-angle": (bureau_angle, ()),
+    "setup-chaise-base": (chaise_base, ()), "setup-chaise-base-tabouret": (chaise_base, (True,)),
+    "setup-chaise-simple": (chaise_assise, ("simple",)), "setup-chaise-ergo": (chaise_assise, ("ergo",)),
+    "setup-chaise-ergo-tete": (chaise_assise, ("ergo", True)), "setup-chaise-gaming": (chaise_assise, ("gaming",)),
+    "setup-chaise-tabouret": (chaise_assise, ("tabouret",)),
+    "setup-clavier-100": (clavier, (4.4,)), "setup-clavier-tkl": (clavier, (3.6,)), "setup-clavier-75": (clavier, (3.2,)),
+    "setup-clavier-65": (clavier, (3.1, 1.1, 5)),
+    "setup-souris": (souris, ()), "setup-souris-verticale": (souris, (True,)),
+    "setup-casque": (casque, ()), "setup-casque-micro": (casque, (True,)),
+    "setup-micro": (micro, ()), "setup-micro-xlr": (micro, (True,)), "setup-webcam": (webcam, ()),
+    "setup-enceinte": (enceinte, ()), "setup-enceinte-studio": (enceinte, (True,)), "setup-caisson-basses": (caisson_basses, ()),
+    "setup-manette": (manette, ()), "setup-bras": (bras_ecran, ()), "setup-bras-double": (bras_ecran, (True,)),
+    "setup-lampe": (lampe, ()), "setup-barre-ecran": (barre_ecran, ()), "setup-panneaux": (panneaux, ()), "setup-projecteur": (projecteur, ()),
+    "setup-multiprise": (multiprise, ()), "setup-onduleur": (onduleur, ()), "setup-support-casque": (support_casque, ()),
+    "setup-repose-pieds": (repose_pieds, ()), "setup-repose-poignets": (repose_poignets, ()), "setup-goulotte": (goulotte, ()),
+    "setup-rehausse": (rehausse, ()), "setup-hub": (hub, ()), "setup-tableau-perfore": (tableau_perfore, ()),
+    "setup-plante": (plante, ()), "setup-plantes-briques": (plante, (False,)), "setup-etagere": (etagere, ()),
+    "setup-caisson-tiroirs": (caisson_tiroirs, ()), "setup-cadre": (cadre, ()), "setup-ecran-pixels": (ecran_pixels, ()),
+}
+
+
 # Cle du modele -> (fonction, arguments). Les cles sont celles de Piece.CleModele() dans Unity.
 MODELES = {"alim": (alimentation, ()), "cm-atx": (carte_mere, (True,)), "cm-matx": (carte_mere, (False,)),
            "cpu-amd": (processeur, (False,)), "cpu-intel": (processeur, (True,)),
@@ -919,6 +1293,7 @@ for longueur in (220, 240, 250, 270, 300, 305, 320, 330, 340):
 for pouces in (24, 27, 32, 34):
     MODELES[f"ecran-{pouces}"] = (ecran, (pouces,))
 MODELES["decor"] = (decor, ())
+MODELES.update(MODELES_SETUP)
 
 
 def principal():

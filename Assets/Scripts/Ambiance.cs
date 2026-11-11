@@ -102,6 +102,13 @@ namespace PCArchitecte
             if (instance != null) instance.prochainReflet = Time.unscaledTime + 0.7f;
         }
 
+        // Le flou d'arriere-plan est regle pour l'atelier : on le coupe ailleurs (piece du setup).
+        public static void FlouPermis(bool permis)
+        {
+            if (instance == null || instance.flou == null) return;
+            instance.flou.active = permis && Mathf.Clamp(Sauvegardes.Reglages.qualite, 0, 2) == 2;
+        }
+
         public static void AppliquerQualite(int niveau)
         {
             if (instance == null) return;
