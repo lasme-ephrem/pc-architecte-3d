@@ -101,6 +101,16 @@ class Maillage:
         self.cylindre(None, rayon, direction.length, None, materiau, segments,
                       matrice=Matrix.Translation((va + vbb) / 2) @ rot)
 
+    def cone(self, a, b, rayon_a, rayon_b, materiau, segments=28):
+        """Tronc de cone de a (rayon_a) vers b (rayon_b)."""
+        va, vbb = vb(a), vb(b)
+        direction = vbb - va
+        rot = Vector((0, 0, 1)).rotation_difference(direction.normalized()).to_matrix().to_4x4()
+        bmesh.ops.create_cone(self.bm, cap_ends=True, cap_tris=False, segments=segments,
+                              radius1=rayon_a, radius2=rayon_b, depth=direction.length,
+                              matrix=Matrix.Translation((va + vbb) / 2) @ rot)
+        self._marquer(materiau, lambda f: len(f.verts) == 4)
+
     def tuyau(self, points, rayon, materiau):
         """Tube souple : segments relies par des rotules."""
         for i in range(len(points) - 1):
@@ -493,6 +503,118 @@ def ecran(m, pouces):
     m.boite((x, y - hauteur / 2 - 0.02, z - 0.01), (0.3, 0.02, 0.02), "LueurAccent", 0)
 
 
+def decor(m):
+    """L'atelier autour du PC : etabli, mur, panneau a outils, etagere, lampe, objets poses."""
+    # Etabli en planches
+    m.boite((0, -0.2, 0.6), (18, 0.4, 8.4), "Etabli", 0.04)
+    m.boite((0, -0.2, -3.62), (18.1, 0.46, 0.14), "Bord", 0.03)
+    for i in range(9):
+        m.boite((-8 + i * 2, 0.003, 0.6), (0.025, 0.004, 8.4), "Bord", 0)
+
+    # Tapis antistatique quadrille
+    m.boite((0, 0.014, -0.2), (7.4, 0.03, 4.2), "Tapis", 0.012)
+    for i in range(1, 15):
+        m.boite((-3.7 + i * 0.5, 0.031, -0.2), (0.012, 0.004, 4.1), "TapisTrait", 0)
+    for i in range(1, 9):
+        m.boite((0, 0.031, -2.3 + i * 0.5), (7.3, 0.004, 0.012), "TapisTrait", 0)
+    m.boite((0, 0.034, -2.25), (7.4, 0.02, 0.05), "LueurAccent", 0)
+
+    # Mur lambrisse et plinthe
+    m.boite((0, 5, 4.9), (30, 14, 0.3), "Mur", 0)
+    for i in range(16):
+        m.boite((-15 + i * 2, 5, 4.74), (0.03, 14, 0.02), "MurTrait", 0)
+    m.boite((0, 0.3, 4.7), (18, 0.6, 0.12), "Bord", 0.02)
+
+    # Panneau perfore
+    m.boite((-4.6, 4.6, 4.72), (4.6, 3.0, 0.08), "Bord", 0.02)
+    for ix in range(17):
+        for iy in range(11):
+            m.cylindre((-6.68 + ix * 0.26, 3.3 + iy * 0.26, 4.677), 0.03, 0.01, "z", "Noir", 8)
+    z = 4.6
+    # Tournevis plat et cruciforme
+    for x, manche, haut in ((-6.1, "Or", 5.25), (-5.55, "Accent", 5.3)):
+        m.cylindre((x, haut, z), 0.12, 0.8, "y", manche, 16)
+        m.cylindre((x, haut - 0.45, z), 0.07, 0.1, "y", "Metal", 12)
+        m.cylindre((x, haut - 0.95, z), 0.035, 0.9, "y", "Metal", 10)
+    # Tournevis de precision
+    for i in range(3):
+        m.cylindre((-5.05 + i * 0.18, 5.55, z), 0.05, 0.4, "y", "Sombre", 10)
+        m.cylindre((-5.05 + i * 0.18, 5.2, z), 0.018, 0.34, "y", "Metal", 8)
+    # Pince
+    m.tube((-4.35, 5.7, z), (-4.2, 4.95, z), 0.045, "Metal", 10)
+    m.tube((-4.05, 5.7, z), (-4.2, 4.95, z), 0.045, "Metal", 10)
+    m.tube((-4.2, 4.95, z), (-4.42, 4.2, z), 0.06, "Accent", 10)
+    m.tube((-4.2, 4.95, z), (-3.98, 4.2, z), 0.06, "Accent", 10)
+    m.cylindre((-4.2, 4.95, z), 0.07, 0.1, "z", "Sombre", 12)
+    # Cle plate
+    m.boite((-3.55, 4.9, z), (0.14, 1.3, 0.05), "Metal", 0.01)
+    m.anneau((-3.55, 5.65, z), 0.17, 0.09, 0.05, "z", "Metal", 20)
+    # Bracelet antistatique et son fil
+    m.anneau((-2.95, 5.4, z), 0.3, 0.24, 0.07, "z", "Tapis", 28)
+    m.tuyau([(-2.95, 5.1, z), (-2.85, 4.6, z), (-3.05, 4.1, z), (-2.95, 3.6, z)], 0.02, "Or")
+    # Metre ruban
+    m.cylindre((-3.0, 3.75, 4.58), 0.26, 0.16, "z", "Or", 24)
+    m.cylindre((-3.0, 3.75, 4.49), 0.1, 0.02, "z", "Sombre", 16)
+
+    # Etagere, equerres et cartons de pieces
+    m.boite((4.8, 5.3, 4.45), (5.0, 0.12, 0.8), "Bord", 0.02)
+    for x in (3.0, 6.6):
+        m.boite((x, 5.05, 4.6), (0.08, 0.4, 0.5), "Metal", 0.01)
+    m.boite((3.6, 5.76, 4.45), (1.7, 0.8, 0.6), "Sombre", 0.02)
+    m.boite((3.6, 5.76, 4.145), (1.7, 0.14, 0.02), "LueurVert", 0)
+    m.boite((5.05, 5.61, 4.45), (0.6, 0.5, 0.5), "Circuit", 0.02)
+    m.boite((5.05, 5.61, 4.195), (0.3, 0.3, 0.012), "Or", 0)
+    m.boite((6.1, 5.66, 4.45), (0.95, 0.6, 0.3), "Or", 0.02)
+    m.boite((6.9, 5.56, 4.45), (0.5, 0.4, 0.55), "Panneau", 0.02)
+    m.boite((6.9, 5.9, 4.45), (0.42, 0.28, 0.45), "Sombre", 0.02)
+
+    # Bac a vis compartimente
+    m.boite((-5.6, 0.05, -1.6), (1.4, 0.06, 0.9), "Sombre", 0.01)
+    for bord in (-0.44, 0.44):
+        m.boite((-5.6, 0.12, -1.6 + bord), (1.4, 0.2, 0.04), "Sombre", 0.008)
+    for x in (-6.28, -5.83, -5.37, -4.92):
+        m.boite((x, 0.12, -1.6), (0.04, 0.2, 0.9), "Sombre", 0.008)
+    for i in range(12):
+        m.cylindre((-6.1 + (i % 3) * 0.45 + (i % 2) * 0.06, 0.1, -1.85 + (i // 3) * 0.17), 0.035, 0.05, "y", "Or", 8)
+
+    # Tournevis, tube de pate thermique, ventilateur de rechange, tasse
+    m.tube((4.9, 0.11, -2.0), (5.75, 0.11, -2.4), 0.1, "Or", 14)
+    m.tube((5.75, 0.11, -2.4), (6.7, 0.09, -2.85), 0.03, "Metal", 8)
+    m.tube((3.9, 0.07, -2.9), (4.45, 0.07, -3.1), 0.07, "Clair", 12)
+    m.tube((4.45, 0.07, -3.1), (4.6, 0.07, -3.155), 0.045, "Accent", 10)
+    m.anneau((6.6, 0.13, -0.6), 0.6, 0.54, 0.25, "y", "Sombre")
+    m.cylindre((6.6, 0.13, -0.6), 0.18, 0.2, "y", "Sombre", 20)
+    for k in range(9):
+        a = 2 * math.pi * k / 9
+        m.tube((6.6 + 0.16 * math.cos(a), 0.13, -0.6 + 0.16 * math.sin(a)),
+               (6.6 + 0.52 * math.cos(a + 0.5), 0.13, -0.6 + 0.52 * math.sin(a + 0.5)), 0.05, "Pale", 6)
+    m.cylindre((-7.3, 0.3, 1.4), 0.28, 0.6, "y", "Clair", 24)
+    m.cylindre((-7.3, 0.602, 1.4), 0.24, 0.01, "y", "Noir", 24)
+    m.anneau((-6.98, 0.3, 1.4), 0.2, 0.14, 0.07, "z", "Clair", 20)
+
+    # Clavier et souris devant l'ecran
+    m.boite((-4.9, 0.06, 0.75), (2.9, 0.1, 0.95), "Sombre", 0.03)
+    for rang in range(5):
+        for col in range(14):
+            m.boite((-6.2 + col * 0.2, 0.125, 1.1 - rang * 0.17), (0.16, 0.03, 0.13), "Panneau", 0.008)
+    m.boite((-4.9, 0.115, 0.36), (1.2, 0.012, 0.03), "LueurAccent", 0)
+    m.boite((-2.95, 0.08, 0.8), (0.36, 0.14, 0.6), "Sombre", 0.06)
+    m.cylindre((-2.95, 0.15, 0.95), 0.04, 0.05, "x", "LueurAccent", 10)
+
+    # Lampe d'etabli articulee
+    pied, coude, tete = (6.2, 0.06, 2.2), (6.4, 3.4, 2.4), (4.6, 5.6, 1.2)
+    vers = Vector((0 - tete[0], 2.2 - tete[1], 0 - tete[2])).normalized()
+    m.cylindre(pied, 0.65, 0.12, "y", "Sombre", 32)
+    m.tube(pied, coude, 0.07, "Metal")
+    m.tube(coude, tete, 0.07, "Metal")
+    m.sphere(coude, 0.16, "Sombre")
+    m.sphere(tete, 0.18, "Sombre")
+    sommet = tuple(tete[i] - vers[i] * 0.1 for i in range(3))
+    bouche = tuple(tete[i] + vers[i] * 0.55 for i in range(3))
+    m.cone(sommet, bouche, 0.2, 0.6, "Sombre")
+    m.sphere(tuple(tete[i] + vers[i] * 0.4 for i in range(3)), 0.26, "LueurLampe")
+
+
 # Cle du modele -> (fonction, arguments). Les cles sont celles de Piece.CleModele() dans Unity.
 MODELES = {"alim": (alimentation, ()), "cm-atx": (carte_mere, (True,)), "cm-matx": (carte_mere, (False,)),
            "cpu-amd": (processeur, (False,)), "cpu-intel": (processeur, (True,)),
@@ -512,6 +634,7 @@ for longueur in (220, 240, 250, 270, 300, 305, 320, 330, 340):
     MODELES[f"gpu-{longueur}"] = (carte_graphique, (longueur,))
 for pouces in (24, 27, 32, 34):
     MODELES[f"ecran-{pouces}"] = (ecran, (pouces,))
+MODELES["decor"] = (decor, ())
 
 
 def principal():

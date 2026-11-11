@@ -303,6 +303,31 @@ namespace PCArchitecte
             var d = new ScrollView(ScrollViewMode.Vertical);
             d.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             d.style.flexShrink = 1;
+            // Barre fine et sombre, sans les fleches du theme par defaut.
+            var barre = d.verticalScroller;
+            barre.style.width = 10;
+            barre.style.marginLeft = 6;
+            barre.style.borderLeftWidth = barre.style.borderRightWidth = barre.style.borderTopWidth = barre.style.borderBottomWidth = 0;
+            barre.style.backgroundColor = Color.clear;
+            barre.lowButton.style.display = DisplayStyle.None;
+            barre.highButton.style.display = DisplayStyle.None;
+            barre.slider.style.marginTop = barre.slider.style.marginBottom = 0;
+            var rail = barre.slider.Q(className: "unity-base-slider__tracker");
+            if (rail != null)
+            {
+                rail.style.backgroundColor = Palette.Alpha(Palette.Etabli, 0.6f);
+                rail.style.borderLeftWidth = rail.style.borderRightWidth = rail.style.borderTopWidth = rail.style.borderBottomWidth = 0;
+                Arrondir(rail, 5);
+            }
+            var poignee = barre.slider.Q(className: "unity-base-slider__dragger");
+            if (poignee != null)
+            {
+                poignee.style.backgroundColor = Palette.Panneau;
+                poignee.style.borderLeftWidth = poignee.style.borderRightWidth = poignee.style.borderTopWidth = poignee.style.borderBottomWidth = 0;
+                poignee.style.width = 10;
+                poignee.style.left = 0;
+                Arrondir(poignee, 5);
+            }
             return d;
         }
 

@@ -49,7 +49,10 @@ namespace PCArchitecte
         {
             if (!Sauvegardes.AjouterSucces(id)) return;
             var fiche = Liste.Find(f => f.id == id);
-            if (atelier != null) atelier.Dire(Tr.T("Succès débloqué : {0}. {1}", fiche.titre, fiche.description), Niveau.Ok);
+            if (atelier == null) return;
+            atelier.Dire(Tr.T("Succès débloqué : {0}. {1}", fiche.titre, fiche.description), Niveau.Ok);
+            var sons = atelier.GetComponent<Sons>();
+            if (sons) sons.Jouer(Sons.Type.Etoile);
         }
 
         // Succes qui dependent du montage : a verifier quand il change.

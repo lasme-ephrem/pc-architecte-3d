@@ -40,6 +40,7 @@ namespace PCArchitecte
 
         void Awake()
         {
+            Sauvegardes.Charger();
             Formes.Initialiser(matiereBase, matiereLumineuse);
             Decor.Construire(transform);
             racinePieces = Formes.Groupe(transform, "Pieces", Vector3.zero).transform;
@@ -51,11 +52,12 @@ namespace PCArchitecte
             Comprendre.Change += ReconstruireReperes;
             Banc = gameObject.AddComponent<Banc>();
             Tutoriel = gameObject.AddComponent<Tutoriel>();
+            gameObject.AddComponent<FluxAir>();
+            EtatChange += ReconstruireReperes;
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
             if (orbite) orbite.orbiteAuto = true;
-            Sauvegardes.Charger();
-            AudioListener.volume = Sauvegardes.Reglages.volumeSons;
+            if (sons) sons.AppliquerVolumes();
             // Le dernier montage sert de decor a l'ecran titre.
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
             // Le montage en cours est garde a chaque changement.
@@ -136,6 +138,7 @@ namespace PCArchitecte
             Sauvegardes.NoterDefi(DefiCourant.id, etoiles);
             Succes.VerifierDefis(this);
             AllerA(EtatJeu.Fin);
+            if (sons) sons.Jouer(Sons.Type.Reussite);
         }
 
         // Lance le premier montage guide, sur un etabli vide.
@@ -223,6 +226,7 @@ namespace PCArchitecte
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
             if (Comprendre != null && Comprendre.Actif) return;
+            if (Etat != EtatJeu.Atelier && Etat != EtatJeu.Pause) return;   // pas de reperes derriere les menus
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
                 if (Config.Obtenir(e) != null || !Config.PeutInstaller(e, out _)) continue;

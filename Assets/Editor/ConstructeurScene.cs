@@ -87,7 +87,7 @@ namespace PCArchitecte.Outils
             ui.GetComponent<UIDocument>().panelSettings = reglagesPanneau;
 
             // ---- Atelier
-            var atelier = new GameObject("Atelier", typeof(AudioSource), typeof(Sons), typeof(Atelier));
+            var atelier = new GameObject("Atelier", typeof(Sons), typeof(Atelier));
             var so = new SerializedObject(atelier.GetComponent<Atelier>());
             so.FindProperty("matiereBase").objectReferenceValue = mate;
             so.FindProperty("matiereLumineuse").objectReferenceValue = lumineuse;

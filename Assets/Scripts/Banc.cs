@@ -117,7 +117,7 @@ namespace PCArchitecte
             Etat = EtatBanc.Demarrage;
             ventilateursEnPanne = false;
             Change?.Invoke();
-            if (sons) sons.Jouer(Sons.Type.Pose);
+            if (sons) sons.Jouer(Sons.Type.Demarrage);
             yield return new WaitForSeconds(DelaiLigne);
 
             // 1. Le courant arrive-t-il jusqu'a la carte mere ?
@@ -150,7 +150,7 @@ namespace PCArchitecte
             var ram = c.Obtenir(Emplacement.Memoire);
             if (ram == null || !c.Faite(Finition.ClipsMemoire) || Refus(c, Emplacement.Memoire))
             {
-                if (sons) sons.Jouer(Sons.Type.Erreur);
+                if (sons) sons.Jouer(Sons.Type.Bip);
                 Tomber(Tr.T("Trois bips longs, écran noir. Le voyant « DRAM » de la carte mère est allumé."),
                     ram == null ? Tr.T("Il n'y a pas de mémoire vive.")
                     : Refus(c, Emplacement.Memoire) ? Diagnostic.RaisonRefus(c, ram)
@@ -293,7 +293,7 @@ namespace PCArchitecte
             atelier.SignalerTestReussi();
             Verdict = FormulerVerdict(c, rapport, mesures, surchauffe);
             deroulement = null;
-            if (sons) sons.Jouer(Sons.Type.Pose);
+            if (sons) sons.Jouer(Sons.Type.Reussite);
             Change?.Invoke();
         }
 

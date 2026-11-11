@@ -13,9 +13,9 @@ namespace PCArchitecte
             volume.style.marginLeft = volume.style.marginRight = 0;
             volume.RegisterValueChangedCallback(evt =>
             {
-                AudioListener.volume = evt.newValue;
                 Sauvegardes.Reglages.volumeSons = evt.newValue;
                 Sauvegardes.EnregistrerReglages();
+                atelier.GetComponent<Sons>().AppliquerVolumes();
             });
             contenu.Add(volume);
         }

@@ -181,10 +181,8 @@ namespace PCArchitecte
             gauche.style.maxHeight = Length.Percent(100);
             titreGauche = Ui.Texte("", 20, Palette.Texte, true);
             gauche.Add(titreGauche);
-            var defilementGauche = new ScrollView(ScrollViewMode.Vertical);
-            defilementGauche.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            var defilementGauche = Ui.Defilement();
             defilementGauche.style.marginTop = 10;
-            defilementGauche.style.flexShrink = 1;
             gauche.Add(defilementGauche);
             listeGauche = defilementGauche.contentContainer;
             piedGauche = new VisualElement();
@@ -251,9 +249,8 @@ namespace PCArchitecte
             droite.Add(texteDroite);
             outilsDroite = new VisualElement();
             droite.Add(outilsDroite);
-            var defilement = new ScrollView(ScrollViewMode.Vertical);
+            var defilement = Ui.Defilement();
             defilement.style.flexGrow = 1;
-            defilement.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             droite.Add(defilement);
             listeDroite = defilement.contentContainer;
             zoneMilieu.Add(droite);
