@@ -37,6 +37,7 @@ namespace PCArchitecte
             atelier = FindFirstObjectByType<Atelier>();
             comprendre = atelier.Comprendre;
             cam = Camera.main;
+            Reglages.Initialiser(document);
             Construire();
             atelier.Config.Changee += _ => Rafraichir();
             atelier.SelectionChangee += Rafraichir;
@@ -51,6 +52,19 @@ namespace PCArchitecte
         }
 
         void OnDestroy() => FiltresCatalogue.Change -= Rafraichir;
+
+        // Vrai quand le joueur tape dans un champ de texte : les raccourcis du clavier se taisent.
+        public static bool SaisieEnCours
+        {
+            get
+            {
+                if (instance == null || instance.document == null) return false;
+                var foyer = instance.document.rootVisualElement?.focusController?.focusedElement as VisualElement;
+                for (var e = foyer; e != null; e = e.parent)
+                    if (e is TextField) return true;
+                return false;
+            }
+        }
 
         // Vrai si la souris est au-dessus d'un panneau de l'interface (coordonnees ecran, origine en bas).
         public static bool PointeurSurInterface(Vector2 positionEcran)
@@ -360,6 +374,13 @@ namespace PCArchitecte
         void Update()
         {
             PlacerEtiquettes();
+            // Raccourcis : 1 = Monter, 2 = Comprendre.
+            var clavier = UnityEngine.InputSystem.Keyboard.current;
+            if (clavier != null && atelier.Etat == EtatJeu.Atelier && !SaisieEnCours)
+            {
+                if (clavier.digit1Key.wasPressedThisFrame || clavier.numpad1Key.wasPressedThisFrame) comprendre.Activer(false);
+                if (clavier.digit2Key.wasPressedThisFrame || clavier.numpad2Key.wasPressedThisFrame) comprendre.Activer(true);
+            }
             if (bulle != null && bulle.style.display == DisplayStyle.Flex)
             {
                 float reste = finBulle - Time.unscaledTime;

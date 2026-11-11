@@ -37,6 +37,16 @@ namespace PCArchitecte
             Change?.Invoke();
         }
 
+        // Reecrit les consignes dans la langue en cours, sans perdre l'etape.
+        public void Retraduire()
+        {
+            if (!Actif) return;
+            int etape = Index;
+            Construire();
+            Index = Mathf.Min(etape, pas.Count - 1);
+            Change?.Invoke();
+        }
+
         public void Arreter()
         {
             if (!Actif) return;

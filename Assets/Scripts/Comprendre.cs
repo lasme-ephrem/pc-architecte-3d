@@ -271,6 +271,14 @@ namespace PCArchitecte
             return new[] { a, new Vector3(b.x, a.y, PlanSchema), b };
         }
 
+        // Redessine les flux de l'etape en cours (apres un changement de reglage d'affichage).
+        public void Redessiner()
+        {
+            if (!Actif || Blocage != null) return;
+            MontrerEtape();
+            Change?.Invoke();
+        }
+
         // Ou afficher le debit d'un flux : au coude de son trajet.
         public static Vector3 PointDebit(Noeud de, Noeud vers)
         {

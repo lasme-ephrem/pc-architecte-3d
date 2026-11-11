@@ -37,7 +37,9 @@ namespace PCArchitecte
     public class Piece
     {
         public string id;
-        public string nom;
+        // Nom affiche : ecrit en francais dans le catalogue, traduit a la lecture.
+        public string nom { get => Tr.NomPiece(nomFrancais); set => nomFrancais = value; }
+        string nomFrancais;
         public string marque;
         public Emplacement emplacement;
         public int prix;            // euros, indicatif

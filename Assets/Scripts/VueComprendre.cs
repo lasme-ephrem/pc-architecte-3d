@@ -195,10 +195,11 @@ namespace PCArchitecte
             bloc.style.paddingTop = 8;
             bloc.style.borderTopWidth = 1;
             bloc.style.borderTopColor = Palette.Panneau;
-            bloc.Add(Ui.LignePoint(Tr.T("Énergie électrique"), Palette.Or, Palette.TexteDoux));
-            bloc.Add(Ui.LignePoint(Tr.T("Données"), Palette.Accent, Palette.TexteDoux));
-            bloc.Add(Ui.LignePoint(Tr.T("Image vers l'écran"), Palette.Valide, Palette.TexteDoux));
-            bloc.Add(Ui.LignePoint(Tr.T("Goulot : ça bouchonne"), Palette.Erreur, Palette.TexteDoux));
+            bool formes = Reglages.FormesRenforcees;
+            bloc.Add(Ui.LignePoint(Tr.T("Énergie électrique") + (formes ? Tr.T(" (cubes)") : ""), Palette.Or, Palette.TexteDoux));
+            bloc.Add(Ui.LignePoint(Tr.T("Données") + (formes ? Tr.T(" (billes)") : ""), Palette.Accent, Palette.TexteDoux));
+            bloc.Add(Ui.LignePoint(Tr.T("Image vers l'écran") + (formes ? Tr.T(" (bâtonnets)") : ""), Palette.Valide, Palette.TexteDoux));
+            bloc.Add(Ui.LignePoint(Tr.T("Goulot : ça bouchonne") + (formes ? Tr.T(" (gros cubes)") : ""), Palette.Erreur, Palette.TexteDoux));
             return bloc;
         }
 

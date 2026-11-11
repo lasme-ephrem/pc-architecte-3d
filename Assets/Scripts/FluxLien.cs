@@ -34,8 +34,24 @@ namespace PCArchitecte
             int nombre = Mathf.Max(2, Mathf.RoundToInt(longueur / ecart));
             var matiere = Formes.Lumineux(teinte, 3.5f);
             grains = new Transform[nombre];
+            // Avec les formes renforcees, on reconnait un flux sans sa couleur :
+            // cubes pour l'energie, batonnets pour l'image, billes pour les donnees, gros cubes pour un goulot.
+            bool formes = Reglages.FormesRenforcees;
+            float taille = sature ? 0.17f : 0.13f;
             for (int i = 0; i < nombre; i++)
-                grains[i] = Formes.Sphere(transform, "Grain", points[0], sature ? 0.17f : 0.13f, matiere).transform;
+            {
+                GameObject grain;
+                if (formes && (sature || couleur == Palette.Or))
+                {
+                    grain = Formes.Bloc(transform, "Grain", points[0], Vector3.one * (sature ? 0.2f : 0.12f), matiere, sature ? new Vector3(45, 45, 0) : (Vector3?)null);
+                    Destroy(grain.GetComponent<Collider>());
+                }
+                else if (formes && couleur == Palette.Valide)
+                    grain = Formes.Cylindre(transform, "Grain", points[0], 0.07f, 0.26f, 1, matiere);
+                else
+                    grain = Formes.Sphere(transform, "Grain", points[0], taille, matiere);
+                grains[i] = grain.transform;
+            }
             Placer();
         }
 

@@ -153,6 +153,19 @@ namespace PCArchitecte
             Tutoriel.Commencer();
         }
 
+        // Redessine les pieces (apres un changement de couleur d'eclairage).
+        public void RafraichirModeles() => Reconstruire(null);
+
+        // Tout ce qui affiche du texte se reconstruit dans la nouvelle langue.
+        public void LangueChangee()
+        {
+            Comprendre.Activer(false);
+            Banc.Eteindre();
+            Tutoriel.Retraduire();
+            InterfaceAtelier.ToutReconstruire();
+            InterfaceMenus.ToutReconstruire();
+        }
+
         public void Dire(string texte, Niveau niveau = Niveau.Conseil) => Message?.Invoke(texte, niveau);
 
         public void Selectionner(Emplacement e)

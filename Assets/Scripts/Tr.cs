@@ -24,6 +24,18 @@ namespace PCArchitecte
             return valeurs.Length == 0 ? texte : string.Format(texte, valeurs);
         }
 
+        // Nom d'une piece : traduction exacte si elle existe, sinon mot a mot (« 32 Go DDR5 6000 » devient « 32 GB DDR5 6000 »).
+        public static string NomPiece(string francais)
+        {
+            if (table == null || string.IsNullOrEmpty(francais)) return francais;
+            if (table.TryGetValue(francais, out var traduit)) return traduit;
+            string nom = francais;
+            // Mot entier seulement : « Go » ne doit pas toucher « Gold ».
+            foreach (var paire in TextesAnglais.Mots)
+                nom = System.Text.RegularExpressions.Regex.Replace(nom, System.Text.RegularExpressions.Regex.Escape(paire.Key) + @"(?![A-Za-zÀ-ÿ])", paire.Value);
+            return nom;
+        }
+
         // Nombre avec separateur de milliers selon la langue (espace en francais, virgule en anglais).
         public static string Nombre(int n)
         {

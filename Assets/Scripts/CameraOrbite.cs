@@ -66,6 +66,19 @@ namespace PCArchitecte
                     distanceVisee = Mathf.Clamp(distanceVisee - Mathf.Sign(molette) * 0.9f, distanceMin, distanceMax);
             }
 
+            // Au clavier : fleches pour tourner, Page haut et bas pour zoomer (sauf pendant une saisie de texte).
+            var clavier = Keyboard.current;
+            if (clavier != null && !orbiteAuto && !InterfaceAtelier.SaisieEnCours)
+            {
+                float pas = 70f * Time.unscaledDeltaTime;
+                if (clavier.leftArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise + pas, -lacetMax, lacetMax);
+                if (clavier.rightArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise - pas, -lacetMax, lacetMax);
+                if (clavier.upArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise + pas, tangageMin, tangageMax);
+                if (clavier.downArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise - pas, tangageMin, tangageMax);
+                if (clavier.pageUpKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee - 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
+                if (clavier.pageDownKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee + 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
+            }
+
             float k = 1f - Mathf.Exp(-12f * Time.deltaTime);
             lacet = Mathf.Lerp(lacet, lacetVise, k);
             tangage = Mathf.Lerp(tangage, tangageVise, k);
