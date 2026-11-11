@@ -1012,3 +1012,324 @@ Table vide, toutes les pièces du catalogue.	Empty bench, every part in the cata
 Fermer le jeu.	Close the game.
 Ouvrir un montage partagé	Open a shared build
 Tu es en plein défi : {0}.	You are in the middle of a challenge: {0}.
+Mode économie : le processeur est limité à {0} W.	Eco mode: the processor is limited to {0} W.
+Mémoire réglée à {0} MHz au lieu de {1} : le profil mémoire est désactivé dans le BIOS.	Memory running at {0} MHz instead of {1}: the memory profile is disabled in the BIOS.
+« Aucun système d'exploitation trouvé. » Le PC s'arrête sur l'écran du BIOS.	"No operating system found." The PC stops on the BIOS screen.
+Le BIOS démarre d'abord sur le second disque, qui ne contient pas le système. Remets le SSD en premier dans le BIOS.	The BIOS boots from the second drive first, which does not hold the system. Put the SSD first again in the BIOS.
+Second disque : introuvable.	Second drive: not found.
+Ventilateurs du boîtier : aucun signal.	Case fans: no signal.
+Diffuser sa partie en direct	Stream your game live
+Jouer et envoyer l'image en même temps à des spectateurs.	Playing while sending the picture to viewers at the same time.
+Le jeu tourne comme d'habitude	The game runs as usual
+Le processeur fait vivre le monde du jeu, la carte graphique dessine les images. Rien ne change pour l'instant.	The processor runs the game world, the graphics card draws the frames. Nothing changes yet.
+Chaque image est recopiée	Every frame is copied
+Le logiciel de diffusion récupère une copie de chaque image affichée, avant même qu'elle parte vers l'écran.	The streaming software grabs a copy of every displayed frame, even before it leaves for the screen.
+La puce d'encodage compresse la vidéo	The encoder chip compresses the video
+Ta carte graphique a une puce réservée à la compression vidéo : elle travaille à côté du jeu sans lui voler de puissance.	Your graphics card has a chip dedicated to video compression: it works alongside the game without stealing its power.
+Ta carte graphique a sa propre puce de compression vidéo : le jeu ne perd que quelques images par seconde.	Your graphics card has its own video compression chip: the game only loses a few frames per second.
+La vidéo part sur Internet	The video goes out to the Internet
+Le processeur découpe la vidéo en petits paquets. La puce réseau de la carte mère les envoie : environ 6 mégabits par seconde, une goutte d'eau pour une connexion moderne.	The processor cuts the video into small packets. The motherboard's network chip sends them: about 6 megabits per second, a drop in the ocean for a modern connection.
+Avec {0} cœurs, le processeur jongle entre le jeu et la diffusion : laisse bien la compression à la carte graphique.	With {0} cores, the processor juggles the game and the stream: leave the compression to the graphics card.
+Copier un gros dossier	Copy a big folder
+200 Go de vidéos changent de disque : qui fixe la vitesse ?	200 GB of videos move to another drive: what sets the speed?
+Le système prépare la copie	The system prepares the copy
+Le processeur liste les fichiers et réserve la place à l'arrivée. Il ne travaille presque pas pendant une copie.	The processor lists the files and reserves the space at the destination. It barely works during a copy.
+Les données passent par la mémoire vive	The data goes through the RAM
+Les fichiers sont lus par gros morceaux sur le SSD (jusqu'à {0} Go par seconde) et posés un instant en mémoire vive, comme sur un quai.	The files are read in big chunks from the SSD (up to {0} GB per second) and set down in RAM for a moment, like on a platform.
+Les données sont écrites à l'arrivée	The data is written at the destination
+Le disque dur écrit à environ {0} Mo/s seulement : ses plateaux tournent et sa tête se déplace. C'est lui qui fixe la vitesse de toute la copie.	The hard drive only writes about {0} MB/s: its platters spin and its head moves. It sets the speed of the whole copy.
+Le second SSD SATA écrit à environ {0} Mo/s : moins vite que le NVMe, mais sans pièce mobile.	The second SATA SSD writes about {0} MB/s: slower than NVMe, but with no moving parts.
+Sans second disque, la copie se fait sur le même SSD : il lit et écrit à la fois, chaque sens va un peu moins vite.	With no second drive, the copy stays on the same SSD: it reads and writes at once, each direction goes a little slower.
+Goulot : 200 Go à {0} Mo/s, c'est environ {1} minutes, alors que le SSD pourrait tout lire en moins d'une minute.	Bottleneck: 200 GB at {0} MB/s takes about {1} minutes, while the SSD could read it all in under a minute.
+La copie se termine	The copy finishes
+Le système vérifie que tout est arrivé et libère la mémoire vive. Pour copier vite, c'est le disque le plus lent qu'il faut regarder.	The system checks that everything arrived and frees the RAM. To copy fast, look at the slowest drive.
+Compiler un programme	Compile a program
+Des milliers de fichiers de code deviennent un logiciel prêt à lancer.	Thousands of code files become software ready to run.
+Les fichiers de code sont lus	The code files are read
+Des milliers de petits fichiers texte sont lus sur le SSD. Pour des petits fichiers, c'est le temps de réponse du SSD qui compte plus que son débit.	Thousands of small text files are read from the SSD. For small files, the SSD's response time matters more than its throughput.
+Chaque cœur traduit un fichier	Each core translates a file
+Le compilateur traduit le code en instructions pour le processeur. Chaque fichier peut être traduit à part : les {0} cœurs travaillent tous en même temps.	The compiler translates the code into processor instructions. Each file can be translated on its own: all {0} cores work at the same time.
+Chaque cœur occupe environ 1 à 2 Go de mémoire vive : avec {0} Go, il faut en faire travailler moins à la fois.	Each core uses about 1 to 2 GB of RAM: with {0} GB, fewer can work at once.
+Les morceaux sont assemblés	The pieces are linked
+Un seul cœur relie tous les morceaux traduits en un programme. Cette étape ne se partage pas : c'est la vitesse d'un cœur qui compte.	A single core links all the translated pieces into one program. This step cannot be shared: the speed of one core is what counts.
+Le programme est écrit	The program is written
+Le logiciel terminé est écrit sur le SSD. Avec ce processeur, un gros projet se compile en environ {0} minutes.	The finished software is written to the SSD. With this processor, a big project compiles in about {0} minutes.
+Tour moyenne économique	Budget mid tower
+Mini-tour vitrée	Glass mini tower
+Mini-tour silencieuse	Quiet mini tower
+Tour moyenne blanche aérée	White airflow mid tower
+Tour moyenne grand flux d'air	High-airflow mid tower
+Grande tour panoramique	Panoramic full tower
+Carte mère A620 micro-ATX	A620 micro-ATX motherboard
+Carte mère B650 ATX	B650 ATX motherboard
+Carte mère X870E ATX Extrême	X870E ATX Extreme motherboard
+Carte mère H810 micro-ATX	H810 micro-ATX motherboard
+Carte mère Z890 micro-ATX	Z890 micro-ATX motherboard
+Carte mère Z890 ATX Extrême	Z890 ATX Extreme motherboard
+Ventirad bas profil performant	High-performance low-profile air cooler
+Ventirad tour silencieux	Quiet tower air cooler
+Ventirad double tour premium	Premium dual-tower air cooler
+Watercooling tout-en-un 360 mm à écran	All-in-one liquid cooler 360 mm with screen
+SSD NVMe 1 To PCIe 5.0	NVMe SSD 1 TB PCIe 5.0
+SSD NVMe 2 To QLC	NVMe SSD 2 TB QLC
+SSD NVMe 4 To QLC	NVMe SSD 4 TB QLC
+Radeon RX 9060 XT 8 Go	Radeon RX 9060 XT 8 GB
+GeForce RTX 5060 Ti 8 Go	GeForce RTX 5060 Ti 8 GB
+Disque dur 8 To	8 TB hard drive
+Disque dur 16 To	16 TB hard drive
+SSD SATA 1 To	SATA SSD 1 TB
+SSD SATA 4 To	SATA SSD 4 TB
+2 ventilateurs silencieux en haut	2 quiet top fans
+3 ventilateurs lumineux en haut	3 RGB top fans
+Carte Wi-Fi 6E	Wi-Fi 6E card
+Carte réseau 2,5 Gbit/s	2.5 Gbit/s network card
+Écran 24 pouces 1080p 100 Hz	24-inch 1080p 100 Hz monitor
+Écran 24 pouces 1080p 180 Hz	24-inch 1080p 180 Hz monitor
+Écran 27 pouces 1440p 240 Hz OLED	27-inch 1440p 240 Hz OLED monitor
+Écran 27 pouces 4K 160 Hz	27-inch 4K 160 Hz monitor
+Écran 32 pouces 4K 240 Hz OLED	32-inch 4K 240 Hz OLED monitor
+Écran 34 pouces ultralarge 1440p 175 Hz OLED	34-inch ultrawide 1440p 175 Hz OLED monitor
+Le moins cher qui accepte une carte ATX : tôle fine, peu de place pour le watercooling.	The cheapest one that takes an ATX board: thin steel, little room for liquid cooling.
+Compacte avec une vitre : on voit les pièces, mais il faut choisir des pièces courtes.	Compact with a glass panel: you see the parts, but you need short ones.
+Petite et feutrée : idéale pour un bureau, à condition de rester sur des pièces sobres.	Small and muffled: ideal for an office, as long as the parts stay frugal.
+La tour aérée classique, en blanc : même place, même flux d'air.	The classic airflow tower, in white: same room, same airflow.
+Façade entièrement grillagée et trois gros ventilateurs : la plus fraîche, un peu plus bruyante.	Fully meshed front and three big fans: the coolest, a little louder.
+Deux faces vitrées et beaucoup de volume : pour exposer une configuration haut de gamme.	Two glass sides and lots of room: to show off a high-end build.
+Juste pour un PC sans grosse carte graphique.	Only for a PC without a big graphics card.
+La puissance d'une 750 W, avec moins de pertes et moins de bruit.	The power of a 750 W unit, with less waste and less noise.
+Le haut de gamme raisonnable : rendement élevé, ventilateur qui s'arrête au repos.	Sensible high end: high efficiency, a fan that stops at idle.
+Pour les cartes graphiques gourmandes, avec un excellent rendement.	For power-hungry graphics cards, with excellent efficiency.
+Beaucoup de puissance à prix contenu : pour une très grosse carte graphique et un processeur de calcul.	Lots of power at a fair price: for a very big graphics card and a workstation processor.
+L'entrée de gamme la plus simple : peu de ports, pensée pour les processeurs sobres.	The simplest entry level: few ports, designed for frugal processors.
+Le grand format abordable chez AMD, Wi-Fi compris, en PCIe 4.0.	AMD's affordable full size, Wi-Fi included, PCIe 4.0.
+Pour pousser les processeurs les plus puissants : alimentation surdimensionnée, réseau 10 Gbit/s.	To push the most powerful processors: oversized power delivery, 10 Gbit/s networking.
+L'entrée de gamme Intel : l'essentiel, sans Wi-Fi, en PCIe 4.0.	Intel's entry level: the essentials, no Wi-Fi, PCIe 4.0.
+Le haut de gamme Intel dans un format compact.	Intel's high end in a compact size.
+Le sommet Intel : alimentation renforcée, Thunderbolt et réseau 10 Gbit/s.	Intel's top board: reinforced power delivery, Thunderbolt and 10 Gbit/s networking.
+La version poussée du 7600 : un peu plus rapide, un peu plus chaude.	The pushed version of the 7600: a little faster, a little hotter.
+6 cœurs récents, réglés pour consommer peu : idéal dans un petit boîtier.	6 recent cores tuned to draw little power: ideal in a small case.
+8 cœurs sobres de la génération précédente : un bon compromis.	8 frugal cores from the previous generation: a good compromise.
+12 cœurs avec le grand cache du jeu : excellent partout.	12 cores with the big gaming cache: excellent everywhere.
+16 cœurs et grand cache, génération précédente : encore très fort en jeu et en calcul.	16 cores and a big cache, previous generation: still very strong in games and computing.
+10 cœurs (6 rapides + 4 économes), sobre : l'entrée de gamme Intel actuelle.	10 cores (6 fast + 4 efficient), frugal: Intel's current entry level.
+Le 265K sans partie graphique intégrée : un peu moins cher, il lui faut une carte graphique.	The 265K without integrated graphics: a little cheaper, it needs a graphics card.
+24 cœurs réglés pour consommer moins que le 285K : presque aussi fort en calcul.	24 cores tuned to draw less than the 285K: almost as strong in computing.
+Toujours plat, mais avec des caloducs en plus : pour un processeur de 8 cœurs dans une mini-tour.	Still flat, but with extra heat pipes: for an 8-core processor in a mini tower.
+Un grand ventilateur qui tourne lentement : presque inaudible.	A big fan spinning slowly: almost silent.
+Le meilleur refroidissement à air : rivalise avec un watercooling, sans pompe.	The best air cooling: rivals liquid cooling, with no pump.
+Pompe surmontée d'un petit écran, ventilateurs plus silencieux : même radiateur que le 360 mm classique.	A pump topped with a small screen, quieter fans: same radiator as the classic 360 mm.
+Très bon marché parce qu'elle est d'une ancienne génération : elle ne rentre dans aucune carte mère de ce catalogue.	Very cheap because it is an old generation: it fits no motherboard in this catalogue.
+32 Go un peu plus rapides : un léger gain en jeu pour quelques euros de plus.	32 GB a little faster: a slight gain in games for a few euros more.
+Beaucoup de mémoire et rapide : pour jouer, monter des vidéos et faire tourner de l'IA.	Lots of fast memory: for gaming, video editing and running AI.
+Quatre barrettes de 64 Go : ce que les cartes mères récentes acceptent de plus.	Four 64 GB sticks: the most that recent motherboards accept.
+Le débit du PCIe 5.0 sans payer la grande capacité.	PCIe 5.0 speed without paying for a large capacity.
+Moins cher grâce à des cellules qui stockent 4 bits : il ralentit pendant les très longues copies.	Cheaper thanks to cells that store 4 bits: it slows down during very long copies.
+Beaucoup de place pour peu d'argent, un peu moins endurant que les autres.	Lots of room for little money, a little less durable than the others.
+La moins chère du catalogue : 10 Go de mémoire vidéo pour jouer en 1080p.	The cheapest in the catalogue: 10 GB of video memory for 1080p gaming.
+La plus petite carte récente de Nvidia : pour les jeux peu gourmands.	Nvidia's smallest recent card: for undemanding games.
+La même puce que la 16 Go, avec moitié moins de mémoire vidéo : vite à l'étroit au-delà du 1080p.	The same chip as the 16 GB, with half the video memory: quickly cramped beyond 1080p.
+Rapide mais limitée par ses 8 Go : la version 16 Go vaut souvent le supplément.	Fast but limited by its 8 GB: the 16 GB version is often worth the extra.
+Génération précédente, à l'aise en 1440p avec 12 Go.	Previous generation, comfortable at 1440p with 12 GB.
+Génération précédente : 16 Go de mémoire vidéo pour le 1440p, à bon prix.	Previous generation: 16 GB of video memory for 1440p, at a good price.
+Génération précédente, sobre et efficace en 1440p.	Previous generation, frugal and efficient at 1440p.
+Une 9070 XT poussée en usine, avec un plus gros radiateur : un peu plus rapide, plus longue.	A factory-overclocked 9070 XT with a bigger heatsink: a little faster, longer.
+Une 5070 Ti poussée en usine, avec un plus gros radiateur.	A factory-overclocked 5070 Ti with a bigger heatsink.
+Génération précédente, encore très solide en 4K.	Previous generation, still very solid in 4K.
+Le bon compromis pour les sauvegardes et les vidéos.	The right compromise for backups and videos.
+De quoi archiver des années de photos et de vidéos.	Enough to archive years of photos and videos.
+Un petit SSD d'appoint pour ranger quelques jeux de plus.	A small extra SSD to store a few more games.
+Beaucoup de place, sans bruit, dans un emplacement de disque classique.	Lots of room, silent, in a regular drive bay.
+Deux extracteurs lents : un peu d'air en plus sans se faire entendre.	Two slow exhaust fans: a bit more air without being heard.
+Comme les modèles standards, avec un éclairage réglable.	Like the standard models, with adjustable lighting.
+Moins chère que le Wi-Fi 7, déjà très rapide à la maison.	Cheaper than Wi-Fi 7, already very fast at home.
+Deux fois et demie le débit d'une prise réseau ordinaire : utile avec une box ou un serveur récents.	Two and a half times an ordinary network port: useful with a recent router or server.
+L'écran de bureau d'aujourd'hui : un peu plus fluide que les vieux 60 Hz.	Today's office monitor: a little smoother than the old 60 Hz ones.
+Très fluide pour les jeux compétitifs, sans demander une grosse carte graphique.	Very smooth for competitive games, without needing a big graphics card.
+Noirs parfaits et réponse instantanée : le confort OLED en 1440p.	Perfect blacks and instant response: OLED comfort at 1440p.
+La finesse de la 4K et la fluidité du jeu, sur une taille raisonnable.	4K sharpness and gaming smoothness, at a reasonable size.
+Le plus exigeant du catalogue : aucune carte graphique ne le remplit dans les jeux lourds.	The most demanding in the catalogue: no graphics card fills it in heavy games.
+L'image panoramique en OLED : très immersif.	The panoramic picture in OLED: very immersive.
+Jouer en 1080p	Gaming at 1080p
+Jouer en 1440p	Gaming at 1440p
+Jouer en 4K	Gaming in 4K
+IA locale	Local AI
+la pièce qui compte le plus en jeu : la plus forte que permet le budget.	the part that matters most in games: the strongest the budget allows.
+{0} Go de mémoire vidéo : c'est elle qui fixe la taille des modèles qui tournent vite.	{0} GB of video memory: it decides how big the models that run fast can be.
+assez rapide pour nourrir la carte graphique, sans lui voler son budget.	fast enough to feed the graphics card, without stealing its budget.
+{0} cœurs pour préparer les données et aider quand un modèle déborde de la mémoire vidéo.	{0} cores to prepare the data and help when a model overflows the video memory.
+la moins chère au socket {0} : une carte plus chère n'ajoute pas d'images par seconde.	the cheapest with socket {0}: a pricier board adds no frames per second.
+{0} Go suffisent pour jouer en 2026.	{0} GB is enough for gaming in 2026.
+{0} Go pour accueillir la partie d'un modèle qui ne tient pas en mémoire vidéo.	{0} GB to hold the part of a model that does not fit in video memory.
+{0} de place pour le système, les logiciels et {1}.	{0} of room for the system, the software and {1}.
+les jeux	the games
+les modèles	the models
+{0} W pour {1} W consommés en charge : la marge conseillée, sans payer de puissance inutile.	{0} W for {1} W drawn under load: the advised margin, without paying for useless power.
+évacue {0} W pour un processeur qui en dégage {1}.	removes {0} W for a processor that gives off {1}.
+le moins cher qui accepte la carte mère, la carte graphique et le refroidisseur choisis.	the cheapest one that takes the chosen motherboard, graphics card and cooler.
+{0} à {1} Hz : ce que l'usage demande.	{0} at {1} Hz: what the use calls for.
+Les câbles pendent devant la carte mère : range-les derrière le plateau, l'air circulera mieux.	The cables hang in front of the motherboard: route them behind the tray, the air will flow better.
+Ranger les câbles derrière le plateau	Route the cables behind the tray
+Les câbles passent derrière le plateau de la carte mère et ressortent par les passe-câbles : l'air circule mieux, et c'est plus propre.	The cables run behind the motherboard tray and come out through the grommets: the air flows better, and it looks cleaner.
+Annulé.	Undone.
+Rétabli.	Redone.
+Mode photo  ·  Glisser : tourner  ·  Molette : zoomer  ·  Entrée : enregistrer l'image  ·  Échap : quitter	Photo mode · Drag: rotate · Wheel: zoom · Enter: save the picture · Esc: leave
+Photo enregistrée : {0}	Photo saved: {0}
+Profil :	Profile:
+Changer de profil	Switch profile
+{0} étoiles  ·  {1} succès  ·  {2} montages enregistrés  ·  {3} pannes trouvées	{0} stars · {1} achievements · {2} saved builds · {3} faults found
+Confirmer la suppression	Confirm deletion
+Nom du nouveau profil	New profile name
+Créer	Create
+Supprimer « {0} » efface ses montages, ses étoiles et ses réglages, sans retour possible.	Deleting "{0}" erases its builds, stars and settings, with no way back.
+Donne un nom au profil.	Give the profile a name.
+Ce profil existe déjà.	This profile already exists.
+Joueur	Player
+Il faut un PC qui démarre pour le faire vieillir.	You need a PC that boots to age it.
+Le PC doit démarrer avant de passer à l'année suivante.	The PC must boot before moving to the next year.
+Tu dépasses ta cagnotte de {0}.	You are {0} over your savings.
+Le montage a changé : la panne mystère s'arrête.	The build changed: the mystery fault stops.
+Non : si le geste « {0} » manquait, le PC aurait montré un autre symptôme. Relis ce qu'il a affiché.	No: if the step "{0}" were missing, the PC would have shown another symptom. Read again what it displayed.
+Bien vu ! La cause était : {0}. Le geste est refait, le PC repart.	Well spotted! The cause was: {0}. The step is redone, the PC works again.
+La cause était : {0}. Le geste est refait.	The cause was: {0}. The step is redone.
+Qui compresse la vidéo d'une diffusion en direct sur un PC récent ?	What compresses the video of a live stream on a recent PC?
+Une puce dédiée de la carte graphique	A dedicated chip on the graphics card
+Les cartes graphiques ont une puce d'encodage vidéo à part : le jeu garde presque toute sa puissance.	Graphics cards have a separate video encoding chip: the game keeps almost all its power.
+Pourquoi un processeur à 6 cœurs peut-il peiner en diffusant ?	Why can a 6-core processor struggle while streaming?
+Il doit faire vivre le jeu et préparer la diffusion à la fois	It must run the game and prepare the stream at the same time
+Il chauffe l'écran	It heats the screen
+Il n'a pas de Wi-Fi	It has no Wi-Fi
+Le jeu occupe déjà plusieurs cœurs ; la diffusion en demande d'autres.	The game already takes several cores; the stream needs others.
+Par où la vidéo part-elle vers Internet ?	How does the video reach the Internet?
+Par la puce réseau de la carte mère	Through the motherboard's network chip
+La carte mère porte la puce réseau (filaire ou Wi-Fi) qui envoie les paquets.	The motherboard carries the network chip (wired or Wi-Fi) that sends the packets.
+Qu'est-ce qui fixe la vitesse d'une copie entre deux disques ?	What sets the speed of a copy between two drives?
+Le disque le plus lent des deux	The slower of the two drives
+Les données ne peuvent pas arriver plus vite que le disque d'arrivée ne sait les écrire.	Data cannot arrive faster than the destination drive can write it.
+Pourquoi un disque dur est-il lent ?	Why is a hard drive slow?
+Ses plateaux tournent et sa tête de lecture se déplace	Its platters spin and its read head moves
+Il n'a pas de mémoire vive	It has no RAM
+Il est branché sur l'écran	It is plugged into the screen
+Des pièces mécaniques : environ 250 Mo/s, contre plusieurs milliers pour un SSD NVMe.	Mechanical parts: about 250 MB/s, against several thousand for an NVMe SSD.
+Pendant une copie, le processeur...	During a copy, the processor...
+travaille à fond	works flat out
+se met en veille	goes to sleep
+travaille très peu	works very little
+Il organise la copie, mais ce sont les disques qui font le travail.	It organises the copy, but the drives do the work.
+Pourquoi beaucoup de cœurs accélèrent-ils la compilation ?	Why do many cores speed up compiling?
+Chaque fichier de code peut être traduit à part, en même temps	Each code file can be translated separately, at the same time
+Les cœurs refroidissent le SSD	The cores cool the SSD
+Ils écrivent plus vite sur l'écran	They write faster to the screen
+C'est un travail qui se découpe bien : chaque cœur prend un fichier.	It is work that splits well: each core takes a file.
+Quelle étape n'utilise qu'un seul cœur ?	Which step uses only one core?
+La lecture des fichiers	Reading the files
+L'assemblage final des morceaux	The final linking of the pieces
+La traduction des fichiers	Translating the files
+Relier les morceaux en un seul programme ne se partage pas.	Linking the pieces into one program cannot be shared.
+Pourquoi faut-il assez de mémoire vive pour compiler ?	Why do you need enough RAM to compile?
+Pour afficher le code en couleur	To show the code in colour
+Pour garder le SSD au frais	To keep the SSD cool
+Chaque cœur au travail occupe de la mémoire	Each working core takes up memory
+Compter environ 1 à 2 Go par cœur qui compile en même temps.	Count about 1 to 2 GB per core compiling at the same time.
+Monte au moins quatre pièces en plus du boîtier pour jouer.	Install at least four parts besides the case to play.
+Monte au moins la carte mère pour voir la vue éclatée.	Install at least the motherboard to see the exploded view.
+Tous les scénarios du mode Comprendre suivis jusqu'au bout.	Every Understand scenario followed to the end.
+Détective	Detective
+Une panne mystère trouvée du premier coup.	A mystery fault found on the first try.
+Sous le capot du BIOS	Inside the BIOS
+Des réglages du BIOS enregistrés.	BIOS settings saved.
+Travail propre	Clean work
+Les câbles rangés derrière le plateau d'un PC qui démarre.	Cables routed behind the tray of a PC that boots.
+Photographe	Photographer
+Une photo prise en mode photo.	A picture taken in photo mode.
+Œil de lynx	Eagle eye
+Dix pièces reconnues sur dix.	Ten parts recognised out of ten.
+Visionnaire	Visionary
+Un PC qui a suivi les trois années de la mise à niveau.	A PC that kept up through all three upgrade years.
+Micrologiciel UEFI  ·  {0}	UEFI firmware · {0}
+Fermer sans rien changer	Close without changes
+Processeur : {0}   Mémoire : {1} Go à {2} MHz	Processor: {0}   Memory: {1} GB at {2} MHz
+Profil mémoire ({0})	Memory profile ({0})
+Sans ce profil, la mémoire DDR5 démarre prudemment à 4800 MHz au lieu de {0} MHz : un peu moins d'images par seconde. Sur un vrai PC neuf, il faut l'activer soi-même.	Without this profile, DDR5 memory starts carefully at 4800 MHz instead of {0} MHz: slightly fewer frames per second. On a real new PC, you have to enable it yourself.
+Désactivé	Disabled
+Activé	Enabled
+Courbe des ventilateurs	Fan curve
+Silencieuse : moins de bruit, quelques degrés de plus. Performance : plus frais, mais on l'entend.	Quiet: less noise, a few degrees more. Performance: cooler, but you hear it.
+Silencieuse	Quiet
+Disque de démarrage	Boot drive
+Le système est installé sur le SSD. Si le BIOS cherche d'abord sur le second disque, il ne trouve rien à démarrer.	The system is installed on the SSD. If the BIOS looks at the second drive first, it finds nothing to boot.
+Le système est installé sur le SSD, le seul disque de ce PC.	The system is installed on the SSD, this PC's only drive.
+Mode économie du processeur	Processor eco mode
+Limite la puissance du processeur à 60 % : il chauffe et consomme bien moins, et ne perd que quelques pourcents en jeu (davantage en calcul).	Limits the processor to 60% power: it runs much cooler and draws much less, losing only a few percent in games (more in computing).
+Enregistrer et redémarrer	Save and restart
+Réglages du BIOS enregistrés. Allume le PC pour voir leur effet.	BIOS settings saved. Turn on the PC to see their effect.
+Valeurs conseillées	Recommended values
+Glisser une pièce vers le PC  ·  Étiquette verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer  ·  E : vue éclatée  ·  Ctrl+Z : annuler	Drag a part onto the PC · Green label: do the step · Drag in empty space: rotate · Wheel: zoom · E: exploded view · Ctrl+Z: undo
+ : conseillé	: advised
+ : après les câbles	: after the cables
+Annuler	Undo
+Rétablir	Redo
+Vue éclatée	Exploded view
+Photo	Photo
+Comparer des montages	Compare builds
+Conseiller de budget	Budget advisor
+Panne mystère	Mystery fault
+Reconnais la pièce	Name that part
+Trois ans plus tard	Three years later
+Usage	Use
+Donne un budget et un usage : le conseiller cherche le montage le plus apte qui tient dedans, et explique chaque choix. Pour le jeu, l'écran est compris dans le budget.	Give a budget and a use: the advisor looks for the most capable build that fits, and explains each choice. For gaming, the monitor is included in the budget.
+Proposer un montage	Suggest a build
+Budget trop serré pour cet usage : le montage le moins cher qui convient coûte {0}.	Budget too tight for this use: the cheapest suitable build costs {0}.
+Aucun montage ne convient.	No build fits.
+Jeu d'aventure : environ {0} images par seconde sur l'écran proposé.	Adventure game: about {0} frames per second on the suggested monitor.
+Modèle moyen : environ {0} jetons par seconde.	Medium model: about {0} tokens per second.
+Monter cette proposition (remplace le montage en cours)	Build this suggestion (replaces the current build)
+Proposition montée, gestes compris. « Annuler » rend le montage précédent.	Suggestion built, steps included. "Undo" brings back the previous build.
+Enregistre au moins un montage (Menu, onglet Partie) pour le comparer au montage en cours.	Save at least one build (Menu, Game tab) to compare it with the current build.
+Démarre	Boots
+oui	yes
+non	no
+Aptitude ({0})	Score ({0})
+jeu	gaming
+Consommation à la prise	Power at the wall
+Électricité par an	Electricity per year
+Manche {0} sur {1}  ·  {2} bonne(s) réponse(s)	Round {0} of {1} · {2} correct
+Résultat : {0} sur {1}.	Result: {0} out of {1}.
+Meilleur score : {0} sur {1}.	Best score: {0} out of {1}.
+Quelle est la pièce qui brille en doré ?	Which part is glowing gold?
+Exact !	Right!
+Non, c'était : {0}.	No, it was: {0}.
+Voir le résultat	See the result
+Pièce suivante	Next part
+{0} essai(s)	{0} attempt(s)
+Un geste du montage a été défait en secret. Comme un vrai réparateur, allume le PC et observe ce qu'il fait : voyants, bips, image, messages.	One step of the build has been secretly undone. Like a real repairer, turn on the PC and watch what it does: lights, beeps, picture, messages.
+D'après ce que tu as vu, quel geste manque ?	From what you saw, which step is missing?
+Abandonner et voir la réponse	Give up and see the answer
+Trois ans plus tard : le bilan	Three years later: the results
+Trois ans plus tard  ·  nous sommes en {0}	Three years later · the year is {0}
+Terminer	Finish
+Arrêter	Stop
+images/s dans le jeu d'aventure	frames/s in the adventure game
+jetons/s sur le modèle moyen	tokens/s on the medium model
+Ton PC a suivi {0} année(s) sur {1}, pour {2} dépensés en améliorations.	Your PC kept up {0} year(s) out of {1}, for {2} spent on upgrades.
+Bien joué : acheter équilibré au départ, puis changer la bonne pièce au bon moment, coûte moins cher que tout racheter.	Well played: buying balanced at first, then changing the right part at the right time, costs less than buying everything again.
+Astuce : la carte graphique vieillit le plus vite en jeu, la mémoire vidéo en IA. C'est souvent elle qu'il faut changer en premier.	Tip: the graphics card ages fastest in games, video memory in AI. It is often the first thing to change.
+Les nouveautés de {0} demandent environ 30 % de puissance en plus. Ton PC y ferait {1} {2} (objectif : {3}).	The new releases of {0} need about 30% more power. Your PC would get {1} {2} (target: {3}).
+Cagnotte : {0}  ·  dépensé cette année : {1}. Les pièces retirées ne rapportent rien.	Savings: {0} · spent this year: {1}. Removed parts are worth nothing.
+Passer en {0}	Move on to {0}
+Commandes	Controls
+Annuler, rétablir	Undo, redo
+Mode photo	Photo mode
+Entrée enregistre l'image dans Documents, PC Architecte.	Enter saves the picture in Documents, PC Architecte.
+À la manette	With a gamepad
+Naviguer, appuyer, revenir	Navigate, press, go back
+Croix	D-pad
+Tourner la vue, zoomer	Rotate the view, zoom
+Stick droit	Right stick
+Gâchettes	Triggers
+Emplacement précédent, suivant	Previous, next slot
+Allumer ou éteindre le PC	Turn the PC on or off
+Monter ou Comprendre	Build or Understand
+Vue	View
+Conseiller	Advisor
+Trois ans	Three years
+SATA, vers le second disque	SATA, to the second drive

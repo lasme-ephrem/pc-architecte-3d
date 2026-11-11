@@ -14,6 +14,7 @@ namespace PCArchitecte
         public Color couleur;
         public float debit = 1f;   // 1 = normal, moins = plus lent
         public bool sature;        // goulot : le flux passe au rouge et ralentit
+        public Debits.Liaison? liaison;   // liaison imposee par le scenario (un disque dur au lieu du SSD, par exemple)
     }
 
     // Une etape d'un scenario : ce qui circule, et ce que cela occupe dans la machine.

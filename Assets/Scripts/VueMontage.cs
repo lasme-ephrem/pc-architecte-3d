@@ -15,7 +15,7 @@ namespace PCArchitecte
             var atelier = ui.atelier;
             var config = atelier.Config;
 
-            ui.aide.text = Tr.T("Glisser une pièce vers le PC  ·  Étiquette : choisir l'emplacement  ·  Étiquette verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer");
+            ui.aide.text = Tr.T("Glisser une pièce vers le PC  ·  Étiquette verte : faire le geste  ·  Glisser dans le vide : tourner  ·  Molette : zoomer  ·  E : vue éclatée  ·  Ctrl+Z : annuler");
 
             // ---- Gauche : etapes et gestes de finition
             ui.titreGauche.text = Tr.T("Étapes du montage");
@@ -44,8 +44,10 @@ namespace PCArchitecte
                     piece != null ? Palette.Valide : !accessible ? Palette.Etabli : indispensable ? Palette.Or : Palette.Panneau,
                     piece != null ? Palette.Valide : Palette.TexteDoux,
                     () => atelier.Selectionner(emplacement)));
-                foreach (var f in Finitions.Toutes)
-                    if (Finitions.Etape(f) == e && config.Concerne(f)) ui.listeGauche.Add(LigneFinition(ui, f));
+                // Pendant une panne mystere, la liste des gestes donnerait la reponse : on la cache.
+                if (!atelier.Panne.Actif)
+                    foreach (var f in Finitions.Toutes)
+                        if (Finitions.Etape(f) == e && config.Concerne(f)) ui.listeGauche.Add(LigneFinition(ui, f));
             }
             ui.piedGauche.Add(BlocBudget(config, rapport));
 
@@ -68,7 +70,9 @@ namespace PCArchitecte
                 VueComparaison.Remplir(ui.panneauFlottant);
             }
 
-            VueDiagnostic.Remplir(ui, rapport);
+            if (atelier.Panne.Actif) VueOutils.Panne(ui);
+            else if (atelier.Reconnaissance.Actif) VueOutils.Reconnaitre(ui);
+            else VueDiagnostic.Remplir(ui, rapport);
         }
 
         // Tri, marque et filtres du catalogue.
@@ -206,7 +210,7 @@ namespace PCArchitecte
             }
             ligne.Add(marque);
 
-            string suffixe = faite ? "" : manquee ? Tr.T(" : oubliée") : Tr.T(" : à faire");
+            string suffixe = faite ? "" : manquee ? Tr.T(" : oubliée") : Finitions.Facultative(f) ? (possible ? Tr.T(" : conseillé") : Tr.T(" : après les câbles")) : Tr.T(" : à faire");
             var texte = Ui.Paragraphe(Finitions.Nom(f) + suffixe, 13, faite ? Palette.TexteDoux : manquee ? Palette.Erreur : Palette.Texte, !faite);
             texte.pickingMode = PickingMode.Ignore;
             // La largeur est fixee avant la mesure : un texte sur deux lignes agrandit bien sa ligne.
@@ -225,8 +229,14 @@ namespace PCArchitecte
             var enTete = new VisualElement();
             enTete.style.flexDirection = FlexDirection.Row;
             enTete.style.justifyContent = Justify.SpaceBetween;
-            enTete.Add(Ui.Paragraphe(Tr.T(piece.nom), 17, Palette.Texte, true));
-            enTete.Add(Ui.Texte(Tr.Prix(piece.prix), 17, Palette.Or, true));
+            var nom = Ui.Paragraphe(Tr.T(piece.nom), 17, Palette.Texte, true);
+            nom.style.flexGrow = 1;
+            nom.style.flexBasis = 0;
+            nom.style.marginRight = 8;
+            enTete.Add(nom);
+            var prix = Ui.Texte(Tr.Prix(piece.prix), 17, Palette.Or, true);
+            prix.style.flexShrink = 0;
+            enTete.Add(prix);
             carte.Add(enTete);
 
             var specs = Ui.Paragraphe(piece.LigneSpecs(), 14, Palette.Accent);

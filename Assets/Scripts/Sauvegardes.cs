@@ -14,6 +14,29 @@ namespace PCArchitecte
         public int budget;
         public List<string> pieces = new List<string>();
         public List<string> finitions = new List<string>();
+        // BIOS (valeurs par defaut quand le champ manque dans un ancien fichier)
+        public bool sansProfilMemoire;
+        public int courbe = 1;
+        public int disqueDemarrage;
+        public bool eco;
+    }
+
+    [Serializable]
+    public class Statistiques
+    {
+        public int pannesTrouvees;
+        public int photos;
+        public int anneesReussies;          // meilleur parcours de mise a niveau
+        public int meilleureReconnaissance; // sur 10
+        public int propositions;            // montages proposes par le conseiller
+    }
+
+    [Serializable]
+    class ListeProfils
+    {
+        public string courant;
+        public List<string> noms = new List<string>();
+        public List<string> fichiers = new List<string>();
     }
 
     [Serializable]
@@ -52,11 +75,97 @@ namespace PCArchitecte
             public List<string> succes = new List<string>();
             public List<string> scenariosVus = new List<string>();
             public List<string> interieursVus = new List<string>();
+            public Statistiques stats = new Statistiques();
         }
 
         static Fichier donnees = new Fichier();
 
-        public static string Chemin => Path.Combine(Application.persistentDataPath, "configurations.json");
+        // ---- Profils : un fichier par joueur. Le premier garde le nom historique « configurations.json ».
+        static ListeProfils profils;
+        static string CheminProfils => Path.Combine(Application.persistentDataPath, "profils.json");
+
+        static void ChargerProfils()
+        {
+            if (profils != null) return;
+            try
+            {
+                if (File.Exists(CheminProfils)) profils = JsonUtility.FromJson<ListeProfils>(File.ReadAllText(CheminProfils));
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("[PC Architecte] Liste des profils illisible : " + e.Message);
+            }
+            if (profils == null || profils.noms == null || profils.noms.Count == 0 || profils.fichiers == null || profils.fichiers.Count != profils.noms.Count)
+                profils = new ListeProfils { courant = "Joueur", noms = new List<string> { "Joueur" }, fichiers = new List<string> { "configurations.json" } };
+            if (!profils.noms.Contains(profils.courant)) profils.courant = profils.noms[0];
+        }
+
+        static void EcrireProfils()
+        {
+            try { File.WriteAllText(CheminProfils, JsonUtility.ToJson(profils, true)); }
+            catch (Exception e) { Debug.LogError("[PC Architecte] Impossible d'écrire la liste des profils : " + e.Message); }
+        }
+
+        public static string Profil { get { ChargerProfils(); return profils.courant; } }
+        public static IReadOnlyList<string> Profils { get { ChargerProfils(); return profils.noms; } }
+
+        public static string Chemin
+        {
+            get
+            {
+                ChargerProfils();
+                return Path.Combine(Application.persistentDataPath, profils.fichiers[profils.noms.IndexOf(profils.courant)]);
+            }
+        }
+
+        // Cree un profil vide (en gardant la langue du profil actuel) et le choisit. Renvoie null ou ce qui cloche.
+        public static string CreerProfil(string nom)
+        {
+            ChargerProfils();
+            nom = (nom ?? "").Trim();
+            if (nom.Length == 0) return Tr.T("Donne un nom au profil.");
+            if (profils.noms.Contains(nom)) return Tr.T("Ce profil existe déjà.");
+            int n = 2;
+            string fichier;
+            do fichier = "profil-" + n++ + ".json"; while (profils.fichiers.Contains(fichier) || File.Exists(Path.Combine(Application.persistentDataPath, fichier)));
+            string langue = donnees.reglages.langue;
+            Ecrire();
+            profils.noms.Add(nom);
+            profils.fichiers.Add(fichier);
+            profils.courant = nom;
+            EcrireProfils();
+            donnees = new Fichier();
+            donnees.reglages.langue = langue;
+            Ecrire();
+            return null;
+        }
+
+        public static void ChangerProfil(string nom)
+        {
+            ChargerProfils();
+            if (!profils.noms.Contains(nom) || nom == profils.courant) return;
+            Ecrire();
+            profils.courant = nom;
+            EcrireProfils();
+            Charger();
+        }
+
+        // Supprime un autre profil que celui en cours, et son fichier.
+        public static void SupprimerProfil(string nom)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(nom);
+            if (i < 0 || nom == profils.courant) return;
+            try { File.Delete(Path.Combine(Application.persistentDataPath, profils.fichiers[i])); }
+            catch (Exception e) { Debug.LogWarning("[PC Architecte] Fichier du profil non supprimé : " + e.Message); }
+            profils.noms.RemoveAt(i);
+            profils.fichiers.RemoveAt(i);
+            EcrireProfils();
+        }
+
+        public static Statistiques Stats => donnees.stats;
+        public static void EnregistrerStats() => Ecrire();
+        public static int NombreConfigurations => donnees.configurations.Count;
 
         public static IReadOnlyList<ConfigurationSauvee> Liste => donnees.configurations;
 
@@ -87,6 +196,7 @@ namespace PCArchitecte
             if (donnees.succes == null) donnees.succes = new List<string>();
             if (donnees.scenariosVus == null) donnees.scenariosVus = new List<string>();
             if (donnees.interieursVus == null) donnees.interieursVus = new List<string>();
+            if (donnees.stats == null) donnees.stats = new Statistiques();
         }
 
         // A appeler apres avoir modifie Reglages.
@@ -130,6 +240,7 @@ namespace PCArchitecte
             if (s.finitions != null)
                 foreach (var nom in s.finitions)
                     if (Enum.TryParse(nom, out Finition f)) faites.Add(f);
+            c.DefinirBios(new ReglagesBios { profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 2), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco });
             c.Remplacer(pieces, s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer, faites, s.budget);
         }
 
@@ -146,7 +257,8 @@ namespace PCArchitecte
 
         public static ConfigurationSauvee Copier(string nom, Configuration c)
         {
-            var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString(), budget = c.Budget };
+            var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString(), budget = c.Budget,
+                sansProfilMemoire = !c.Bios.profilMemoire, courbe = c.Bios.courbe, disqueDemarrage = c.Bios.disqueDemarrage, eco = c.Bios.eco };
             foreach (var p in c.Pieces) s.pieces.Add(p.id);
             foreach (var f in c.FinitionsFaites) s.finitions.Add(f.ToString());
             return s;

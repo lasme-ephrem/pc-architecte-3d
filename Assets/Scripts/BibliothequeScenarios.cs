@@ -31,7 +31,7 @@ namespace PCArchitecte
             p.debitSsd = rapide ? 14 : Mathf.Min(7, Mathf.RoundToInt(p.ssd.debitMo / 1000f));
             p.vitesseSsd = rapide ? 1.5f : 0.9f;
 
-            return new List<Scenario> { Demarrage(p), Jeu(p), UneImage(p), IALocale(p), MontageVideo(p), Navigation(p), Entrainement(p), Veille(p) };
+            return new List<Scenario> { Demarrage(p), Jeu(p), UneImage(p), IALocale(p), MontageVideo(p), Navigation(p), Entrainement(p), Veille(p), Diffusion(p), Copie(p), Compilation(p) };
         }
 
         class Pieces
@@ -381,6 +381,120 @@ namespace PCArchitecte
             Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie);
             Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.6f);
             Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image);
+            return s;
+        }
+
+        static Scenario Diffusion(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Diffuser sa partie en direct"), resume = Tr.T("Jouer et envoyer l'image en même temps à des spectateurs.") };
+            bool nvidia = p.gpu.marque == "Nvidia";
+
+            var e = Ajouter(s, Tr.T("Le jeu tourne comme d'habitude"),
+                Tr.T("Le processeur fait vivre le monde du jeu, la carte graphique dessine les images. Rien ne change pour l'instant."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 14;
+            e.vramGo = Mathf.Min(10, p.gpu.vramGo);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.4f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.4f);
+
+            e = Ajouter(s, Tr.T("Chaque image est recopiée"),
+                Tr.T("Le logiciel de diffusion récupère une copie de chaque image affichée, avant même qu'elle parte vers l'écran."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 16;
+            e.vramGo = Mathf.Min(11, p.gpu.vramGo);
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.4f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Memoire, Image, 1.2f);
+
+            e = Ajouter(s, Tr.T("La puce d'encodage compresse la vidéo"),
+                nvidia ? Tr.T("Ta carte graphique a une puce réservée à la compression vidéo : elle travaille à côté du jeu sans lui voler de puissance.")
+                       : Tr.T("Ta carte graphique a sa propre puce de compression vidéo : le jeu ne perd que quelques images par seconde."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 16;
+            e.vramGo = Mathf.Min(11, p.gpu.vramGo);
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.5f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Memoire, Donnees, 1.2f);
+
+            e = Ajouter(s, Tr.T("La vidéo part sur Internet"),
+                Tr.T("Le processeur découpe la vidéo en petits paquets. La puce réseau de la carte mère les envoie : environ 6 mégabits par seconde, une goutte d'eau pour une connexion moderne."));
+            e.coeurs = Mathf.Min(10, p.cpu.coeurs);
+            e.ramGo = 16;
+            e.vramGo = Mathf.Min(11, p.gpu.vramGo);
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees);
+            Relier(e, Noeud.Processeur, Noeud.CarteMere, Donnees);
+            if (p.cpu.coeurs <= 6)
+                e.alerte = Tr.T("Avec {0} cœurs, le processeur jongle entre le jeu et la diffusion : laisse bien la compression à la carte graphique.", p.cpu.coeurs);
+            return s;
+        }
+
+        static Scenario Copie(Pieces p)
+        {
+            bool dur = p.disque != null && p.disque.EstDisqueDur;
+            var s = new Scenario { nom = Tr.T("Copier un gros dossier"), resume = Tr.T("200 Go de vidéos changent de disque : qui fixe la vitesse ?") };
+
+            var e = Ajouter(s, Tr.T("Le système prépare la copie"),
+                Tr.T("Le processeur liste les fichiers et réserve la place à l'arrivée. Il ne travaille presque pas pendant une copie."));
+            e.coeurs = 1;
+            e.ramGo = 6;
+            Relier(e, Noeud.Processeur, Noeud.Stockage, Donnees, 0.6f);
+
+            e = Ajouter(s, Tr.T("Les données passent par la mémoire vive"),
+                Tr.T("Les fichiers sont lus par gros morceaux sur le SSD (jusqu'à {0} Go par seconde) et posés un instant en mémoire vive, comme sur un quai.", p.debitSsd));
+            e.coeurs = 1;
+            e.ramGo = 10;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
+
+            e = Ajouter(s, Tr.T("Les données sont écrites à l'arrivée"),
+                dur ? Tr.T("Le disque dur écrit à environ {0} Mo/s seulement : ses plateaux tournent et sa tête se déplace. C'est lui qui fixe la vitesse de toute la copie.", p.disque.debitMo)
+                    : p.disque != null ? Tr.T("Le second SSD SATA écrit à environ {0} Mo/s : moins vite que le NVMe, mais sans pièce mobile.", p.disque.debitMo)
+                    : Tr.T("Sans second disque, la copie se fait sur le même SSD : il lit et écrit à la fois, chaque sens va un peu moins vite."));
+            e.coeurs = 1;
+            e.ramGo = 10;
+            Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, dur ? 0.35f : 0.8f, dur);
+            if (p.disque != null)
+                e.liens[e.liens.Count - 1].liaison = new Debits.Liaison { nom = Tr.T("SATA, vers le second disque"), debit = Tr.T("{0} Go/s", (p.disque.debitMo / 1000f).ToString("0.##")) };
+            if (dur)
+                e.alerte = Tr.T("Goulot : 200 Go à {0} Mo/s, c'est environ {1} minutes, alors que le SSD pourrait tout lire en moins d'une minute.", p.disque.debitMo, Mathf.RoundToInt(200000f / p.disque.debitMo / 60f));
+
+            e = Ajouter(s, Tr.T("La copie se termine"),
+                Tr.T("Le système vérifie que tout est arrivé et libère la mémoire vive. Pour copier vite, c'est le disque le plus lent qu'il faut regarder."));
+            e.coeurs = 1;
+            e.ramGo = 6;
+            Relier(e, Noeud.Stockage, Noeud.Processeur, Donnees, 0.6f);
+            return s;
+        }
+
+        static Scenario Compilation(Pieces p)
+        {
+            var s = new Scenario { nom = Tr.T("Compiler un programme"), resume = Tr.T("Des milliers de fichiers de code deviennent un logiciel prêt à lancer.") };
+            int minutes = Mathf.Max(1, Mathf.RoundToInt(40f / Mathf.Max(1, p.cpu.coeurs - p.cpu.coeursEconomes * 0.5f)));
+
+            var e = Ajouter(s, Tr.T("Les fichiers de code sont lus"),
+                Tr.T("Des milliers de petits fichiers texte sont lus sur le SSD. Pour des petits fichiers, c'est le temps de réponse du SSD qui compte plus que son débit."));
+            e.coeurs = 2;
+            e.ramGo = 8;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
+
+            e = Ajouter(s, Tr.T("Chaque cœur traduit un fichier"),
+                Tr.T("Le compilateur traduit le code en instructions pour le processeur. Chaque fichier peut être traduit à part : les {0} cœurs travaillent tous en même temps.", p.cpu.coeurs));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = Mathf.Min(24, p.ram.capaciteGo - 2);
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.6f);
+            Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees, 1.6f);
+            Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie, 1.5f);
+            if (p.ram.capaciteGo < 32)
+                e.alerte = Tr.T("Chaque cœur occupe environ 1 à 2 Go de mémoire vive : avec {0} Go, il faut en faire travailler moins à la fois.", p.ram.capaciteGo);
+
+            e = Ajouter(s, Tr.T("Les morceaux sont assemblés"),
+                Tr.T("Un seul cœur relie tous les morceaux traduits en un programme. Cette étape ne se partage pas : c'est la vitesse d'un cœur qui compte."));
+            e.coeurs = 1;
+            e.ramGo = 10;
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees);
+
+            e = Ajouter(s, Tr.T("Le programme est écrit"),
+                Tr.T("Le logiciel terminé est écrit sur le SSD. Avec ce processeur, un gros projet se compile en environ {0} minutes.", minutes));
+            e.coeurs = 1;
+            e.ramGo = 6;
+            Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, p.vitesseSsd);
             return s;
         }
 

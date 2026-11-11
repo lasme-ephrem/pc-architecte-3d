@@ -202,7 +202,7 @@ namespace PCArchitecte.Tests
         {
             foreach (var f in Finitions.Toutes)
             {
-                if (f == Finition.CableDisque || f == Finition.CableEcran) continue;   // pieces facultatives, testees a part
+                if (f == Finition.CableDisque || f == Finition.CableEcran || Finitions.Facultative(f)) continue;   // pieces ou gestes facultatifs, testes a part
                 var c = Monter(PcGamer, finir: false);
                 foreach (var autre in Finitions.Toutes) if (autre != f) c.Faire(autre);
                 var r = Diagnostic.Analyser(c);

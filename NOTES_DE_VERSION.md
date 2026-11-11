@@ -1,5 +1,32 @@
 # Notes de version
 
+## 2.0.0 (11 novembre 2026)
+
+### Nouveautés
+- Catalogue élargi : 145 pièces au lieu de 83 (62 de plus dans toutes les familles : boîtiers, alimentations, cartes mères, processeurs, refroidissements, mémoire, SSD, cartes graphiques, disques, ventilateurs, cartes réseau, écrans). Les anciens codes de partage restent valables.
+- Panne mystère : un geste est défait en secret, il faut allumer le PC, observer le symptôme et trouver la cause.
+- BIOS : profil mémoire (EXPO/XMP), courbe des ventilateurs, disque de démarrage, mode économie du processeur, avec leur effet sur les mesures et au démarrage.
+- Comparer deux montages côte à côte.
+- Conseiller de budget : propose le montage le plus apte pour un budget et un usage, et explique chaque choix.
+- Vue éclatée avec le nom de chaque pièce.
+- Rangement des câbles derrière le plateau (geste facultatif, meilleure aération).
+- Trois nouveaux scénarios dans Comprendre : diffuser sa partie en direct, copier un gros dossier, compiler un programme, avec leurs quiz.
+- Trois ans plus tard : faire vieillir son PC avec une cagnotte annuelle.
+- Manette (croix, A/B, sticks, gâchettes, LB/RB, Y, X, Vue, Menu) et nouveaux raccourcis clavier.
+- Mode photo.
+- Profils de joueur, avec leurs chiffres sur l'écran titre.
+- Installateur Windows (sans droits d'administrateur) et désinstallation propre.
+
+### En plus
+- Annuler / rétablir (Ctrl+Z, Ctrl+Y, ou les boutons de la barre d'outils).
+- Reconnais la pièce : un jeu en dix manches.
+- Six nouveaux succès (18 au total).
+- Barre d'outils sous la vue 3D pour tout atteindre en un clic.
+
+### Corrections
+- Les noms longs des pièces ne se coupent plus en plein mot dans le catalogue.
+- Les listes à puces sur plusieurs lignes ne se chevauchent plus.
+
 ## 1.4.0 (11 novembre 2026)
 
 - Écran titre refait : un volet sombre à gauche avec le logo, le nom du jeu et des entrées de menu qui disent chacune ce qu'elles font ; l'atelier reste visible à droite. Numéro de version en bas.

@@ -69,6 +69,27 @@ namespace PCArchitecte
                       "Plus la mémoire vidéo est grande, plus les lots sont gros et l'entraînement rapide."),
                     Q("Qu'est-ce qui est mis à rude épreuve pendant des heures d'entraînement ?", "L'écran", "Le boîtier", "Le refroidissement et l'alimentation", 2,
                       "La carte graphique tire sa pleine puissance sans interruption.") };
+                case 8: return new List<Question> {
+                    Q("Qui compresse la vidéo d'une diffusion en direct sur un PC récent ?", "Le SSD", "Une puce dédiée de la carte graphique", "La mémoire vive", 1,
+                      "Les cartes graphiques ont une puce d'encodage vidéo à part : le jeu garde presque toute sa puissance."),
+                    Q("Pourquoi un processeur à 6 cœurs peut-il peiner en diffusant ?", "Il doit faire vivre le jeu et préparer la diffusion à la fois", "Il chauffe l'écran", "Il n'a pas de Wi-Fi", 0,
+                      "Le jeu occupe déjà plusieurs cœurs ; la diffusion en demande d'autres."),
+                    Q("Par où la vidéo part-elle vers Internet ?", "Par la carte graphique", "Par l'alimentation", "Par la puce réseau de la carte mère", 2,
+                      "La carte mère porte la puce réseau (filaire ou Wi-Fi) qui envoie les paquets.") };
+                case 9: return new List<Question> {
+                    Q("Qu'est-ce qui fixe la vitesse d'une copie entre deux disques ?", "Le processeur", "Le disque le plus lent des deux", "La carte graphique", 1,
+                      "Les données ne peuvent pas arriver plus vite que le disque d'arrivée ne sait les écrire."),
+                    Q("Pourquoi un disque dur est-il lent ?", "Ses plateaux tournent et sa tête de lecture se déplace", "Il n'a pas de mémoire vive", "Il est branché sur l'écran", 0,
+                      "Des pièces mécaniques : environ 250 Mo/s, contre plusieurs milliers pour un SSD NVMe."),
+                    Q("Pendant une copie, le processeur...", "travaille à fond", "se met en veille", "travaille très peu", 2,
+                      "Il organise la copie, mais ce sont les disques qui font le travail.") };
+                case 10: return new List<Question> {
+                    Q("Pourquoi beaucoup de cœurs accélèrent-ils la compilation ?", "Chaque fichier de code peut être traduit à part, en même temps", "Les cœurs refroidissent le SSD", "Ils écrivent plus vite sur l'écran", 0,
+                      "C'est un travail qui se découpe bien : chaque cœur prend un fichier."),
+                    Q("Quelle étape n'utilise qu'un seul cœur ?", "La lecture des fichiers", "L'assemblage final des morceaux", "La traduction des fichiers", 1,
+                      "Relier les morceaux en un seul programme ne se partage pas."),
+                    Q("Pourquoi faut-il assez de mémoire vive pour compiler ?", "Pour afficher le code en couleur", "Pour garder le SSD au frais", "Chaque cœur au travail occupe de la mémoire", 2,
+                      "Compter environ 1 à 2 Go par cœur qui compile en même temps.") };
                 default: return new List<Question> {
                     Q("En veille, qu'est-ce qui reste alimenté ?", "La mémoire vive", "La carte graphique", "Les ventilateurs", 0,
                       "Elle doit garder son contenu : quelques watts suffisent."),

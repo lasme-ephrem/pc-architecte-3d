@@ -18,6 +18,15 @@ namespace PCArchitecte
         public Comprendre Comprendre { get; private set; }
         public Banc Banc { get; private set; }
         public Tutoriel Tutoriel { get; private set; }
+        public Historique Historique { get; private set; }
+        public VueEclatee Eclatee { get; private set; }
+        public ModePhoto Photo { get; private set; }
+        public PanneMystere Panne { get; private set; }
+        public MiseANiveau Annees { get; private set; }
+        public Reconnaissance Reconnaissance { get; private set; }
+        public CameraOrbite Orbite => orbite;
+        public Outil OutilOuvert { get; private set; }
+        public event Action InterfaceChange;   // une vue de l'interface doit etre redessinee
         public string FichePhoto { get; private set; }     // nom de la fiche en cours de photo (null sinon)
         public event Action PhotoChange;
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
@@ -58,6 +67,19 @@ namespace PCArchitecte
             Comprendre.Change += ReconstruireReperes;
             Banc = gameObject.AddComponent<Banc>();
             Tutoriel = gameObject.AddComponent<Tutoriel>();
+            Historique = gameObject.AddComponent<Historique>();
+            Eclatee = gameObject.AddComponent<VueEclatee>();
+            Eclatee.Lier(racinePieces, racineFinitions, racineVitre);
+            Photo = gameObject.AddComponent<ModePhoto>();
+            Panne = gameObject.AddComponent<PanneMystere>();
+            Annees = gameObject.AddComponent<MiseANiveau>();
+            Reconnaissance = gameObject.AddComponent<Reconnaissance>();
+            Eclatee.Change += ReconstruireReperes;
+            Photo.Change += ReconstruireReperes;
+            Panne.Change += ReconstruireReperes;
+            Reconnaissance.Change += ReconstruireReperes;
+            // Les reglages du BIOS font partie du montage garde.
+            Config.BiosChange += () => { if (DefiCourant == null && !controle) Sauvegardes.EnregistrerEnCours(Config); };
             gameObject.AddComponent<FluxAir>();
             EtatChange += ReconstruireReperes;
             cam = Camera.main;
@@ -121,6 +143,8 @@ namespace PCArchitecte
                 Comprendre.Activer(false);
                 Banc.Eteindre();
                 Tutoriel.Arreter();
+                ArreterActivites();
+                Historique.Vider();
             }
             if (orbite)
             {
@@ -133,6 +157,64 @@ namespace PCArchitecte
 
         void OnDestroy() => Time.timeScale = 1f;
 
+        // ------------------------------------------------------------ outils et activites
+
+        // Une activite guidee occupe l'atelier : une seule a la fois.
+        public bool ActiviteEnCours => DefiCourant != null || Tutoriel.Actif || Panne.Actif || Annees.Actif || Reconnaissance.Actif;
+
+        void ArreterActivites()
+        {
+            Panne.Arreter();
+            Annees.Arreter();
+            Reconnaissance.Arreter();
+            Eclatee.Quitter();
+            Photo.Quitter();
+            OutilOuvert = Outil.Aucun;
+        }
+
+        // Ouvre un outil du panneau central (ou le ferme s'il l'etait deja).
+        public void Ouvrir(Outil o)
+        {
+            OutilOuvert = OutilOuvert == o ? Outil.Aucun : o;
+            InterfaceChange?.Invoke();
+        }
+
+        public void RafraichirInterface() => InterfaceChange?.Invoke();
+
+        public void ChangerBios(Action<ReglagesBios> changer) => Config.ChangerBios(changer);
+
+        // Passe a un autre profil de joueur : sauvegardes, reglages et montage en cours changent ensemble.
+        public void ChangerProfil(string nom)
+        {
+            ArreterActivites();
+            Banc.Eteindre();
+            Sauvegardes.ChangerProfil(nom);
+            ProfilCharge();
+        }
+
+        public string CreerProfil(string nom)
+        {
+            ArreterActivites();
+            Banc.Eteindre();
+            string erreur = Sauvegardes.CreerProfil(nom);
+            if (erreur == null) ProfilCharge();
+            return erreur;
+        }
+
+        void ProfilCharge()
+        {
+            var r = Sauvegardes.Reglages;
+            Reglages.ChoisirLangue(r.langue);
+            Formes.CouleurEclairage = Reglages.CouleursEclairage[Mathf.Clamp(r.couleurEclairage, 0, Reglages.CouleursEclairage.Length - 1)];
+            Reglages.AppliquerTexte();
+            Reglages.AppliquerQualite();
+            if (sons) sons.AppliquerVolumes();
+            if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
+            else { Config.DefinirBios(null); Config.Vider(); }
+            Historique.Vider();
+            LangueChangee();
+        }
+
         // ------------------------------------------------------------ defis
 
         public void CommencerDefi(Defi defi)
@@ -140,9 +222,12 @@ namespace PCArchitecte
             Banc.Eteindre();
             Comprendre.Activer(false);
             Tutoriel.Arreter();
+            ArreterActivites();
             DefiCourant = defi;
             testReussiDefi = false;
+            Config.DefinirBios(null);
             prixDepartDefi = Defis.Preparer(defi, Config);
+            Historique.Vider();
             Selection = Emplacement.Boitier;
             if (Etat == EtatJeu.Atelier) EtatChange?.Invoke(); else AllerA(EtatJeu.Atelier);
             SelectionChangee?.Invoke();
@@ -178,8 +263,11 @@ namespace PCArchitecte
         {
             Banc.Eteindre();
             Comprendre.Activer(false);
+            ArreterActivites();
             DefiCourant = null;
+            Config.DefinirBios(null);
             Config.Vider();
+            Historique.Vider();
             Selection = Emplacement.Boitier;
             AllerA(EtatJeu.Atelier);
             Tutoriel.Commencer();
@@ -314,7 +402,8 @@ namespace PCArchitecte
         public bool EstLibre(Emplacement e) => Config.Obtenir(e) == null && Config.PeutInstaller(e, out _);
 
         // Les etiquettes des emplacements libres ne s'affichent que pendant le montage, PC eteint.
-        public bool ReperesVisibles => Etat == EtatJeu.Atelier && !Comprendre.Actif && Banc.Etat == EtatBanc.Eteint;
+        public bool ReperesVisibles => Etat == EtatJeu.Atelier && !Comprendre.Actif && Banc.Etat == EtatBanc.Eteint
+            && !Panne.Actif && !Reconnaissance.Actif && !Photo.Actif && !Eclatee.Actif;
 
         // Reperes : la silhouette transparente de la piece attendue a l'emplacement choisi
         // (les autres emplacements libres ont une etiquette, posee par l'interface),
@@ -326,6 +415,7 @@ namespace PCArchitecte
             racineVitre.gameObject.SetActive(Comprendre == null || !Comprendre.Actif);
             if (Comprendre != null && Comprendre.Actif) return;
             if (Etat != EtatJeu.Atelier && Etat != EtatJeu.Pause) return;   // pas de reperes derriere les menus
+            if (Photo.Actif || Reconnaissance.Actif || Eclatee.Actif) return;
             // L'ecran prete occupe deja la place de l'ecran : pas de silhouette par-dessus.
             if (EstLibre(Selection) && Selection != Emplacement.Ecran)
             {
@@ -357,7 +447,8 @@ namespace PCArchitecte
             var vert = Formes.Silhouette(Palette.Valide, 0.42f);
             foreach (var f in Finitions.Toutes)
             {
-                if (!Config.Disponible(f)) continue;
+                // Pendant une panne mystere, aucun geste a faire n'est montre : ce serait donner la reponse.
+                if (!Config.Disponible(f) || Panne.Actif) continue;
                 var geste = Formes.Groupe(racineReperes, "Geste " + Finitions.Nom(f), Vector3.zero);
                 ModelesFinitions.Construire(f, Config, geste.transform);
                 foreach (var r in geste.GetComponentsInChildren<Renderer>())

@@ -15,6 +15,22 @@ namespace PCArchitecte
         // L'argument est l'emplacement qui vient de recevoir une piece (null sinon).
         public event Action<Emplacement?> Changee;
 
+        // Reglages du micrologiciel : ils ne changent pas les pieces, seulement leur facon de travailler.
+        public ReglagesBios Bios { get; private set; } = new ReglagesBios();
+        public event Action BiosChange;
+
+        public void ChangerBios(Action<ReglagesBios> changer)
+        {
+            changer(Bios);
+            BiosChange?.Invoke();
+        }
+
+        public void DefinirBios(ReglagesBios b)
+        {
+            Bios = b != null ? b.Copie() : new ReglagesBios();
+            BiosChange?.Invoke();
+        }
+
         public Piece Obtenir(Emplacement e) => pieces.TryGetValue(e, out var p) ? p : null;
 
         public int Nombre => pieces.Count;
@@ -97,7 +113,7 @@ namespace PCArchitecte
         // Copie independante (pour essayer un changement sans toucher au montage).
         public Configuration Cloner()
         {
-            var copie = new Configuration { Objectif = Objectif, Budget = Budget };
+            var copie = new Configuration { Objectif = Objectif, Budget = Budget, Bios = Bios.Copie() };
             foreach (var paire in pieces) copie.pieces[paire.Key] = paire.Value;
             foreach (var f in finitions) copie.finitions.Add(f);
             return copie;
@@ -160,6 +176,10 @@ namespace PCArchitecte
             if (Faite(f) || !Concerne(f)) return false;
             // La pate se met avant le refroidisseur : une fois celui-ci pose, c'est trop tard.
             if (f == Finition.PateThermique && pieces.ContainsKey(Emplacement.Refroidissement)) return false;
+            // On ne range que des cables deja branches.
+            if (f == Finition.RangerCables)
+                foreach (var cable in Finitions.Cables)
+                    if (Concerne(cable) && !Faite(cable)) return false;
             return true;
         }
 
@@ -169,6 +189,15 @@ namespace PCArchitecte
         {
             if (!Disponible(f)) return false;
             finitions.Add(f);
+            Changee?.Invoke(null);
+            return true;
+        }
+
+        // Defait un geste (panne mystere). Les cables ranges se defont avec le cable qui manque.
+        public bool Defaire(Finition f)
+        {
+            if (!finitions.Remove(f)) return false;
+            if (Array.IndexOf(Finitions.Cables, f) >= 0) finitions.Remove(Finition.RangerCables);
             Changee?.Invoke(null);
             return true;
         }
@@ -188,7 +217,7 @@ namespace PCArchitecte
             {
                 int n = 0;
                 foreach (var f in Finitions.Toutes)
-                    if (Concerne(f) && !Faite(f)) n++;
+                    if (Concerne(f) && !Faite(f) && !Finitions.Facultative(f)) n++;
                 return n;
             }
         }
@@ -198,7 +227,9 @@ namespace PCArchitecte
             foreach (var f in Finitions.Toutes)
             {
                 bool liee = Array.IndexOf(Finitions.Requis(f), e) >= 0
-                            || (f == Finition.PateThermique && e == Emplacement.Refroidissement);
+                            || (f == Finition.PateThermique && e == Emplacement.Refroidissement)
+                            // Une piece cablee qui change : ses cables sont a rebrancher, donc a ranger de nouveau.
+                            || (f == Finition.RangerCables && Array.Exists(Finitions.Cables, x => Array.IndexOf(Finitions.Requis(x), e) >= 0));
                 if (liee) finitions.Remove(f);
             }
         }

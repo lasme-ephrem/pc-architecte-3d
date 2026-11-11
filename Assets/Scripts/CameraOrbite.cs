@@ -29,6 +29,26 @@ namespace PCArchitecte
             Placer();
         }
 
+        // Vise un angle et une distance precis (vue eclatee).
+        public void Viser(float lacetCible, float tangageCible, float distanceCible)
+        {
+            lacetVise = Mathf.Clamp(lacetCible, -lacetMax, lacetMax);
+            tangageVise = Mathf.Clamp(tangageCible, tangageMin, tangageMax);
+            distanceVisee = Mathf.Clamp(distanceCible, distanceMin, distanceMax);
+        }
+
+        // Mode photo : on peut faire le tour du PC et s'en approcher davantage.
+        public void LimitesPhoto(bool libre)
+        {
+            lacetMax = libre ? 175f : 75f;
+            tangageMin = libre ? -4f : 3f;
+            tangageMax = libre ? 70f : 55f;
+            distanceMin = libre ? 2.5f : 4f;
+            lacetVise = Mathf.Clamp(lacetVise, -lacetMax, lacetMax);
+            tangageVise = Mathf.Clamp(tangageVise, tangageMin, tangageMax);
+            distanceVisee = Mathf.Clamp(distanceVisee, distanceMin, distanceMax);
+        }
+
         // Revient a la vue de face (en quittant l'ecran titre).
         public void VueDeFace()
         {
@@ -79,7 +99,22 @@ namespace PCArchitecte
                 if (clavier.pageDownKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee + 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
             }
 
-            float k = 1f - Mathf.Exp(-12f * Time.deltaTime);
+            // A la manette : stick droit pour tourner, gachettes pour zoomer.
+            var manette = Gamepad.current;
+            if (manette != null && !orbiteAuto)
+            {
+                float dt = Time.unscaledDeltaTime;
+                Vector2 stick = manette.rightStick.ReadValue();
+                if (stick.sqrMagnitude > 0.02f)
+                {
+                    lacetVise = Mathf.Clamp(lacetVise - stick.x * 90f * dt, -lacetMax, lacetMax);
+                    tangageVise = Mathf.Clamp(tangageVise - stick.y * 70f * dt, tangageMin, tangageMax);
+                }
+                float zoom = manette.rightTrigger.ReadValue() - manette.leftTrigger.ReadValue();
+                if (Mathf.Abs(zoom) > 0.05f) distanceVisee = Mathf.Clamp(distanceVisee - zoom * 6f * dt, distanceMin, distanceMax);
+            }
+
+            float k = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);
             lacet = Mathf.Lerp(lacet, lacetVise, k);
             tangage = Mathf.Lerp(tangage, tangageVise, k);
             distance = Mathf.Lerp(distance, distanceVisee, k);

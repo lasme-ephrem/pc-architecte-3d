@@ -105,6 +105,17 @@ namespace PCArchitecte
                 Rangee(contenu, Tr.T("Tourner la vue"), null, Touches(Tr.T("Flèches")));
                 Rangee(contenu, Tr.T("Zoomer"), null, Touches(Tr.T("Page haut"), Tr.T("Page bas")));
                 Rangee(contenu, Tr.T("Ouvrir ou fermer ce menu"), null, Touches(Tr.T("Échap")));
+                Rangee(contenu, Tr.T("Annuler, rétablir"), null, Touches("Ctrl+Z", "Ctrl+Y"));
+                Rangee(contenu, Tr.T("Vue éclatée"), null, Touches("E"));
+                Rangee(contenu, Tr.T("Mode photo"), Tr.T("Entrée enregistre l'image dans Documents, PC Architecte."), Touches("P"));
+                contenu.Add(InterfaceMenus.Intertitre(Tr.T("À la manette")));
+                Rangee(contenu, Tr.T("Naviguer, appuyer, revenir"), null, Touches(Tr.T("Croix"), "A", "B"));
+                Rangee(contenu, Tr.T("Tourner la vue, zoomer"), null, Touches(Tr.T("Stick droit"), Tr.T("Gâchettes")));
+                Rangee(contenu, Tr.T("Emplacement précédent, suivant"), null, Touches("LB", "RB"));
+                Rangee(contenu, Tr.T("Allumer ou éteindre le PC"), null, Touches("Y"));
+                Rangee(contenu, Tr.T("Vue éclatée"), null, Touches("X"));
+                Rangee(contenu, Tr.T("Monter ou Comprendre"), null, Touches(Tr.T("Vue")));
+                Rangee(contenu, Tr.T("Ouvrir ou fermer ce menu"), null, Touches("Menu"));
             }
         }
 

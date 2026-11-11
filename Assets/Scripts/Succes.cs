@@ -36,12 +36,18 @@ namespace PCArchitecte
             S("silencieux", "Chut", "Un PC qui démarre et reste sous 30 dB en charge.");
             S("monstre", "La bête", "Une aptitude de 95 ou plus.");
             S("econome", "Malin", "Un PC qui démarre pour moins de 900 €.");
-            S("curieux", "Tout vu", "Les huit scénarios du mode Comprendre suivis jusqu'au bout.");
+            S("curieux", "Tout vu", "Tous les scénarios du mode Comprendre suivis jusqu'au bout.");
             S("explorateur", "Sous le capot", "Les six pièces ouvertes pour voir leur intérieur.");
             S("savant", "Sans faute", "Un quiz réussi sans aucune erreur.");
             S("premier-defi", "Premier défi", "Un défi réussi.");
             S("trois-etoiles", "Le sans-faute", "Un défi réussi avec trois étoiles.");
             S("champion", "Tour complet", "Les douze défis réussis.");
+            S("detective", "Détective", "Une panne mystère trouvée du premier coup.");
+            S("bios", "Sous le capot du BIOS", "Des réglages du BIOS enregistrés.");
+            S("bricoleur", "Travail propre", "Les câbles rangés derrière le plateau d'un PC qui démarre.");
+            S("photographe", "Photographe", "Une photo prise en mode photo.");
+            S("oeil", "Œil de lynx", "Dix pièces reconnues sur dix.");
+            S("visionnaire", "Visionnaire", "Un PC qui a suivi les trois années de la mise à niveau.");
         }
 
         // Debloque un succes s'il ne l'etait pas, et l'annonce.
@@ -65,6 +71,7 @@ namespace PCArchitecte
             if (rapport.prixTotal < 900) Debloquer("econome", atelier);
             if (config.Nombre >= System.Enum.GetValues(typeof(Emplacement)).Length) Debloquer("complet", atelier);
             if (Mesures.Calculer(config).bruitDb < 30f) Debloquer("silencieux", atelier);
+            if (config.Faite(Finition.RangerCables)) Debloquer("bricoleur", atelier);
         }
 
         public static void VerifierDefis(Atelier atelier)

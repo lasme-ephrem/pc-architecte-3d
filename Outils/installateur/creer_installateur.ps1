@@ -1,0 +1,57 @@
+﻿# Fabrique « Build\Installer PC Architecte.exe » a partir du jeu construit dans « Build\PC Architecte ».
+# Utilise le compilateur C# fourni avec Windows (.NET Framework 4) : rien a telecharger.
+# L'installateur contient le jeu, porte l'icone du jeu, et n'a pas besoin de droits d'administrateur.
+#
+# Usage (depuis la racine du projet, apres « PC Architecte > Construire pour Windows » dans Unity) :
+#   powershell -ExecutionPolicy Bypass -File Outils\installateur\creer_installateur.ps1
+
+$ErrorActionPreference = "Stop"
+$racine = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$jeu = Join-Path $racine "Build\PC Architecte"
+$sortie = Join-Path $racine "Build\Installer PC Architecte.exe"
+$atelier = Join-Path $env:TEMP "pcarchitecte-installateur"
+$csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+
+if (-not (Test-Path (Join-Path $jeu "PC Architecte.exe"))) { throw "Construis d'abord le jeu (Build\PC Architecte\PC Architecte.exe introuvable)." }
+if (-not (Test-Path $csc)) { throw "Compilateur C# de Windows introuvable : $csc" }
+$version = (Select-String -Path (Join-Path $racine "ProjectSettings\ProjectSettings.asset") -Pattern "^  bundleVersion: (.+)" -CaseSensitive).Matches[0].Groups[1].Value.Trim()
+
+if (Test-Path $atelier) { Remove-Item -Recurse -Force $atelier }
+New-Item -ItemType Directory -Path $atelier | Out-Null
+
+# Le jeu, sans les fichiers de debogage qui ne doivent pas etre distribues.
+$fichiers = Get-ChildItem $jeu | Where-Object { $_.Name -notlike "*DoNotShip*" }
+Compress-Archive -Path $fichiers.FullName -DestinationPath (Join-Path $atelier "jeu.zip") -CompressionLevel Optimal
+Set-Content -Path (Join-Path $atelier "version.txt") -Value $version -Encoding ASCII
+
+# Icone de l'installateur : celle du jeu (Assets\Resources\Icone.png), rangee dans un fichier .ico.
+Add-Type -AssemblyName System.Drawing
+$png = [System.Drawing.Image]::FromFile((Join-Path $racine "Assets\Resources\Icone.png"))
+$petite = New-Object System.Drawing.Bitmap $png, 256, 256
+$flux = New-Object System.IO.MemoryStream
+$petite.Save($flux, [System.Drawing.Imaging.ImageFormat]::Png)
+$octets = $flux.ToArray()
+$ico = New-Object System.IO.BinaryWriter([System.IO.File]::Create((Join-Path $atelier "icone.ico")))
+$ico.Write([UInt16]0); $ico.Write([UInt16]1); $ico.Write([UInt16]1)
+$ico.Write([Byte]0); $ico.Write([Byte]0); $ico.Write([Byte]0); $ico.Write([Byte]0)
+$ico.Write([UInt16]1); $ico.Write([UInt16]32); $ico.Write([UInt32]$octets.Length); $ico.Write([UInt32]22)
+$ico.Write($octets)
+$ico.Close(); $petite.Dispose(); $png.Dispose()
+
+if (Test-Path $sortie) { Remove-Item -Force $sortie }
+$arguments = @(
+    "/nologo", "/target:winexe", "/optimize+", "/platform:anycpu",
+    "/out:$sortie",
+    "/win32icon:$(Join-Path $atelier 'icone.ico')",
+    "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
+    "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
+    "/resource:$(Join-Path $atelier 'jeu.zip'),jeu.zip",
+    "/resource:$(Join-Path $atelier 'version.txt'),version.txt",
+    "/resource:$(Join-Path $PSScriptRoot 'desinstaller.ps1'),desinstaller.ps1",
+    (Join-Path $PSScriptRoot "Installateur.cs")
+)
+& $csc $arguments
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $sortie)) { throw "La compilation de l'installateur a échoué." }
+Remove-Item -Recurse -Force $atelier
+$mo = [math]::Round((Get-Item $sortie).Length / 1MB)
+Write-Output "Installateur fabriqué : $sortie ($mo Mo, version $version)"

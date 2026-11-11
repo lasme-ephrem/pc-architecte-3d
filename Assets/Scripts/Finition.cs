@@ -15,7 +15,8 @@ namespace PCArchitecte
         CableCarteGraphique,
         CableVentilateurs,
         CableDisque,
-        CableEcran
+        CableEcran,
+        RangerCables
     }
 
     public static class Finitions
@@ -37,6 +38,7 @@ namespace PCArchitecte
                 case Finition.CableVentilateurs: return Tr.T("Brancher les ventilateurs");
                 case Finition.CableDisque: return Tr.T("Brancher le second disque");
                 case Finition.CableEcran: return Tr.T("Brancher l'écran sur la carte graphique");
+                case Finition.RangerCables: return Tr.T("Ranger les câbles derrière le plateau");
             }
             return f.ToString();
         }
@@ -57,6 +59,7 @@ namespace PCArchitecte
                 case Finition.CableVentilateurs: return Tr.T("Les ventilateurs du boîtier se branchent sur la carte mère, qui règle leur vitesse.");
                 case Finition.CableDisque: return Tr.T("Un disque SATA a deux câbles : un vers la carte mère pour les données, un vers l'alimentation.");
                 case Finition.CableEcran: return Tr.T("L'écran se branche à l'arrière de la carte graphique, jamais sur la carte mère : sinon la carte graphique ne sert à rien.");
+                case Finition.RangerCables: return Tr.T("Les câbles passent derrière le plateau de la carte mère et ressortent par les passe-câbles : l'air circule mieux, et c'est plus propre.");
             }
             return "";
         }
@@ -77,9 +80,16 @@ namespace PCArchitecte
                 case Finition.CableVentilateurs: return new[] { Emplacement.Boitier, Emplacement.CarteMere };
                 case Finition.CableDisque: return new[] { Emplacement.StockageSecondaire, Emplacement.CarteMere };
                 case Finition.CableEcran: return new[] { Emplacement.Ecran, Emplacement.CarteGraphique };
+                case Finition.RangerCables: return new[] { Emplacement.Alimentation, Emplacement.CarteMere };
             }
             return new Emplacement[0];
         }
+
+        // Facultatif : le PC marche sans, le diagnostic le conseille seulement.
+        public static bool Facultative(Finition f) => f == Finition.RangerCables;
+
+        // Les cables qui doivent etre branches avant d'etre ranges.
+        public static readonly Finition[] Cables = { Finition.Cable24Broches, Finition.CableProcesseur, Finition.CableCarteGraphique, Finition.CableVentilateurs, Finition.CableDisque };
 
         // Sous quelle etape du montage le geste est liste.
         public static Emplacement Etape(Finition f)
@@ -95,6 +105,7 @@ namespace PCArchitecte
                 case Finition.CableCarteGraphique: return Emplacement.CarteGraphique;
                 case Finition.CableDisque: return Emplacement.StockageSecondaire;
                 case Finition.CableEcran: return Emplacement.Ecran;
+                case Finition.RangerCables: return Emplacement.Alimentation;
             }
             return Emplacement.CarteMere;
         }

@@ -57,28 +57,32 @@ namespace PCArchitecte
             m.ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete;
 
             // ---- Air : le boitier, plus les ventilateurs ajoutes ; sans branchement, presque rien ne circule.
-            m.aeration = Mathf.Clamp((boitier?.fluxAir ?? 0) + (ventilation?.fluxAir ?? 0), 0, 100);
+            m.aeration = Mathf.Clamp((boitier?.fluxAir ?? 0) + (ventilation?.fluxAir ?? 0) + (c.Faite(Finition.RangerCables) ? 4 : 0), 0, 100);
+            var bios = c.Bios;
+            int wattsCpu = ReglagesBios.WattsProcesseur(cpu, bios);
+            float ecartCourbe = bios.courbe == 0 ? 5f : bios.courbe == 2 ? -4f : 0f;
             bool ventilateursBranches = c.Faite(Finition.CableVentilateurs);
             float airReel = ventilateursBranches ? m.aeration : m.aeration * 0.35f;
 
             // ---- Chaleur : la puissance degagee rechauffe l'air du boitier, d'autant plus qu'il se renouvelle mal.
-            m.wattsComposants = 80 + (cpu?.watts ?? 0) + (gpu?.watts ?? 0);
+            m.wattsComposants = 80 + wattsCpu + (gpu?.watts ?? 0);
             m.temperatureBoitier = 25f + m.wattsComposants / (airReel + 20f) * 1.8f;
             if (cpu != null)
             {
                 float evacuation = refroid != null ? refroid.dissipationW : 25f;   // sans refroidisseur, le capot seul
-                m.temperatureProcesseur = m.temperatureBoitier + cpu.watts / evacuation * 48f;
+                m.temperatureProcesseur = m.temperatureBoitier + wattsCpu / evacuation * 48f + ecartCourbe;
                 if (refroid != null && !c.Faite(Finition.PateThermique)) m.temperatureProcesseur += 30f;
                 // Au-dela de 100 degres le processeur ralentit de lui-meme pour ne pas depasser.
                 m.temperatureProcesseur = Mathf.Min(m.temperatureProcesseur, 105f);
             }
-            if (gpu != null) m.temperatureCarteGraphique = Mathf.Min(m.temperatureBoitier + 26f + gpu.watts * 0.025f, 100f);
+            if (gpu != null) m.temperatureCarteGraphique = Mathf.Min(m.temperatureBoitier + 26f + gpu.watts * 0.025f + ecartCourbe * 0.8f, 100f);
 
             // ---- Bruit : les sources s'additionnent en energie, pas en decibels.
             float energie = 0f;
             void Source(Piece p) { if (p != null && p.bruitDb > 0) energie += Mathf.Pow(10f, p.bruitDb / 10f); }
             Source(boitier); Source(alim); Source(refroid); Source(gpu); Source(ventilation);
             m.bruitDb = energie > 0 ? 10f * Mathf.Log10(energie) : 0f;
+            if (energie > 0) m.bruitDb += bios.courbe == 0 ? -3f : bios.courbe == 2 ? 3f : 0f;
             // Des pieces chaudes font tourner tous les ventilateurs plus vite.
             if (m.temperatureProcesseur > 85f || m.temperatureCarteGraphique > 85f) m.bruitDb += 3f;
 
@@ -88,8 +92,11 @@ namespace PCArchitecte
             m.chargeAlimentation = alim != null ? m.wattsComposants / (float)alim.puissanceW : 0f;
             m.coutAnnuel = m.wattsPrise * HeuresParJour * 365f / 1000f * PrixKwh;
 
-            if (cpu != null && gpu != null) Jeux(m, cpu, gpu);
-            if (gpu != null) IA(m, cpu, gpu, ram);
+            // Memoire sans son profil : plus lente ; processeur bride : un peu moins vite.
+            float memoire = bios.profilMemoire || ram == null ? 1f : 0.94f;
+            float bride = bios.eco ? 0.97f : 1f;
+            if (cpu != null && gpu != null) Jeux(m, cpu, gpu, memoire * bride);
+            if (gpu != null) IA(m, cpu, gpu, ram, (bios.eco ? 0.8f : 1f) * (bios.profilMemoire ? 1f : 0.85f));
             return m;
         }
 
@@ -103,7 +110,7 @@ namespace PCArchitecte
             return 1f;
         }
 
-        static void Jeux(Mesures m, Piece cpu, Piece gpu)
+        static void Jeux(Mesures m, Piece cpu, Piece gpu, float freinProcesseur)
         {
             float definition = FacteurDefinition(m.ecran.definition);
             // Peu de memoire video : les textures ne tiennent plus au-dela du 1080p.
@@ -112,7 +119,7 @@ namespace PCArchitecte
             {
                 float carte = base1080 * gpu.indiceJeu / 100f * definition * penurie;
                 if (rayTracing && gpu.marque != "Nvidia") carte *= 0.8f;
-                float processeur = cpu.indiceJeu * plafondProcesseur;
+                float processeur = cpu.indiceJeu * plafondProcesseur * freinProcesseur;
                 int calculees = Mathf.RoundToInt(Mathf.Min(carte, processeur));
                 int affichees = Mathf.Min(calculees, m.ecran.hertz);
                 string limite = calculees > m.ecran.hertz ? Tr.T("l'écran ({0} Hz)", m.ecran.hertz)
@@ -124,11 +131,11 @@ namespace PCArchitecte
             Jeu(Tr.T("Ray tracing poussé"), 105f, 1.6f, true);
         }
 
-        static void IA(Mesures m, Piece cpu, Piece gpu, Piece ram)
+        static void IA(Mesures m, Piece cpu, Piece gpu, Piece ram, float freinProcesseur)
         {
             float memoireVive = ram != null ? ram.capaciteGo : 0f;
             float vitesseCarte = gpu.indiceIA * 1.1f * (gpu.marque == "Nvidia" ? 1f : 0.75f);
-            float vitesseProcesseur = (cpu != null ? cpu.indiceCalcul : 30) * 0.08f;
+            float vitesseProcesseur = (cpu != null ? cpu.indiceCalcul : 30) * 0.08f * freinProcesseur;
             void Modele(string nom, float go)
             {
                 // La vitesse baisse avec la taille : plus de nombres a parcourir pour chaque mot.

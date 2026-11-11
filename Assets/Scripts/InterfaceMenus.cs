@@ -73,7 +73,13 @@ namespace PCArchitecte
             fondu.style.display = opaciteFondu > 0.001f ? DisplayStyle.Flex : DisplayStyle.None;
 
             var clavier = Keyboard.current;
-            if (clavier != null && clavier.escapeKey.wasPressedThisFrame)
+            var manette = Gamepad.current;
+            bool retour = (clavier != null && clavier.escapeKey.wasPressedThisFrame) || (manette != null && manette.startButton.wasPressedThisFrame);
+            if (retour && atelier.Photo.Actif) { atelier.Photo.Quitter(); retour = false; }
+            else if (retour && atelier.Eclatee.Actif && atelier.Etat == EtatJeu.Atelier) { atelier.Eclatee.Quitter(); retour = false; }
+            // B de la manette : revenir en arriere dans les menus.
+            if (manette != null && manette.buttonEast.wasPressedThisFrame && (atelier.Etat == EtatJeu.Pause || atelier.Etat == EtatJeu.Defis)) retour = true;
+            if (retour)
             {
                 if (atelier.Etat == EtatJeu.Atelier) atelier.AllerA(EtatJeu.Pause);
                 else if (atelier.Etat == EtatJeu.Pause) atelier.AllerA(EtatJeu.Atelier);
@@ -108,10 +114,10 @@ namespace PCArchitecte
             Montrer(ecranFin, EtatJeu.Fin);
             switch (atelier.Etat)
             {
-                case EtatJeu.Titre: RemplirTitre(); break;
-                case EtatJeu.Pause: RemplirPause(); break;
-                case EtatJeu.Defis: RemplirDefis(); break;
-                case EtatJeu.Fin: RemplirFin(); break;
+                case EtatJeu.Titre: RemplirTitre(); FocaliserPourManette(ecranTitre); break;
+                case EtatJeu.Pause: RemplirPause(); FocaliserPourManette(ecranPause); break;
+                case EtatJeu.Defis: RemplirDefis(); FocaliserPourManette(ecranDefis); break;
+                case EtatJeu.Fin: RemplirFin(); FocaliserPourManette(ecranFin); break;
             }
         }
 
@@ -152,8 +158,9 @@ namespace PCArchitecte
             volet.Add(marque);
             var accroche = Ui.Paragraphe(Tr.T("Monte un ordinateur de 2026, pièce par pièce, et regarde ce qui se passe à l'intérieur."), 18, Palette.TexteDoux);
             accroche.style.marginTop = 16;
-            accroche.style.marginBottom = 34;
+            accroche.style.marginBottom = 18;
             volet.Add(accroche);
+            volet.Add(BlocProfil());
 
             bool enCours = Sauvegardes.MontageEnCours;
             bool premiereFois = !enCours && !Sauvegardes.Reglages.tutorielVu;
@@ -224,11 +231,93 @@ namespace PCArchitecte
             }
         }
 
+        // ------------------------------------------------------------ profils
+
+        static bool profilsOuverts;
+        static string messageProfil;
+        static string profilASupprimer;
+
+        VisualElement BlocProfil()
+        {
+            var bloc = new VisualElement();
+            bloc.style.marginBottom = 18;
+            var ligne = Ui.Ligne();
+            ligne.Add(Ui.Texte(Tr.T("Profil :"), 15, Palette.TexteDoux));
+            var nom = Ui.Texte(NomProfil(Sauvegardes.Profil), 16, Palette.Texte, true);
+            Ui.Marges(nom, 0, 12, 0, 6);
+            ligne.Add(nom);
+            ligne.Add(Ui.PetitBouton(profilsOuverts ? Tr.T("Fermer") : Tr.T("Changer de profil"), () => { profilsOuverts = !profilsOuverts; messageProfil = null; profilASupprimer = null; RemplirTitre(); }, profilsOuverts));
+            bloc.Add(ligne);
+            var st = Sauvegardes.Stats;
+            var chiffres = Ui.Paragraphe(Tr.T("{0} étoiles  ·  {1} succès  ·  {2} montages enregistrés  ·  {3} pannes trouvées", Sauvegardes.TotalEtoiles, Sauvegardes.NombreSucces, Sauvegardes.NombreConfigurations, st.pannesTrouvees), 13, Palette.TexteDoux);
+            chiffres.style.marginTop = 4;
+            bloc.Add(chiffres);
+            if (!profilsOuverts) return bloc;
+
+            var panneau = Ui.Carte(Palette.Accent);
+            panneau.style.marginTop = 8;
+            foreach (var p in Sauvegardes.Profils)
+            {
+                string profil = p;
+                bool courant = profil == Sauvegardes.Profil;
+                var l = Ui.Ligne();
+                l.style.marginBottom = 4;
+                var b = Ui.PetitBouton(NomProfil(profil), () => { atelier.ChangerProfil(profil); profilsOuverts = false; }, courant);
+                b.SetEnabled(!courant);
+                l.Add(b);
+                if (!courant)
+                {
+                    bool confirmer = profilASupprimer == profil;
+                    var suppr = Ui.PetitBouton(confirmer ? Tr.T("Confirmer la suppression") : Tr.T("Supprimer"), () =>
+                    {
+                        if (profilASupprimer == profil) { Sauvegardes.SupprimerProfil(profil); profilASupprimer = null; }
+                        else profilASupprimer = profil;
+                        RemplirTitre();
+                    });
+                    if (confirmer) suppr.style.backgroundColor = Palette.Erreur;
+                    suppr.style.marginLeft = 8;
+                    l.Add(suppr);
+                }
+                panneau.Add(l);
+            }
+            var creation = Ui.Ligne();
+            creation.style.marginTop = 6;
+            var champ = ChampTexte("");
+            champ.textEdition.placeholder = Tr.T("Nom du nouveau profil");
+            creation.Add(champ);
+            creation.Add(Ui.PetitBouton(Tr.T("Créer"), () =>
+            {
+                messageProfil = atelier.CreerProfil(champ.value);
+                if (messageProfil == null) profilsOuverts = false;
+                RemplirTitre();
+            }, true));
+            panneau.Add(creation);
+            if (messageProfil != null) panneau.Add(Ui.Paragraphe(messageProfil, 13, Palette.Attention, true));
+            if (profilASupprimer != null) panneau.Add(Ui.Paragraphe(Tr.T("Supprimer « {0} » efface ses montages, ses étoiles et ses réglages, sans retour possible.", profilASupprimer), 13, Palette.Attention));
+            bloc.Add(panneau);
+            return bloc;
+        }
+
+        // Le profil d'origine porte un nom du jeu, traduit ; les autres, le nom choisi par le joueur.
+        static string NomProfil(string p) => p == "Joueur" ? Tr.T("Joueur") : p;
+
+        // A la manette, le premier bouton d'un menu recoit le curseur pour que la croix puisse naviguer.
+        void FocaliserPourManette(VisualElement ecran)
+        {
+            if (Gamepad.current == null) return;
+            ecran.schedule.Execute(() =>
+            {
+                var premier = ecran.Q<Button>(className: "entree-menu") ?? ecran.Q<Button>();
+                premier?.Focus();
+            });
+        }
+
         // Entree du menu principal : un titre, une ligne d'explication, un lisere bleu au survol.
         static Button EntreeMenu(string titre, string detail, System.Action action, bool principal)
         {
             var b = new Button(action);
             Ui.Nettoyer(b);
+            b.AddToClassList("entree-menu");
             b.focusable = true;
             b.style.flexDirection = FlexDirection.Column;
             b.style.alignItems = Align.FlexStart;
@@ -338,7 +427,7 @@ namespace PCArchitecte
             titre.style.marginBottom = 18;
             titre.style.marginLeft = 10;
             nav.Add(titre);
-            string[] noms = { Tr.T("Partie"), Tr.T("Son"), Tr.T("Image"), Tr.T("Confort"), Tr.T("Clavier") };
+            string[] noms = { Tr.T("Partie"), Tr.T("Son"), Tr.T("Image"), Tr.T("Confort"), Tr.T("Commandes") };
             for (int i = 0; i < noms.Length; i++)
             {
                 int index = i;

@@ -148,7 +148,7 @@ namespace PCArchitecte
                 carte.Add(titre);
                 foreach (var lien in etape.liens)
                 {
-                    var liaison = Debits.Entre(lien.de, lien.vers, ui.atelier.Config);
+                    var liaison = Debits.De(lien, ui.atelier.Config);
                     string ligne = Tr.T("{0} vers {1} : {2}", Comprendre.Nom(lien.de), Comprendre.Nom(lien.vers).ToLower(), liaison.nom)
                         + (string.IsNullOrEmpty(liaison.debit) ? "" : ", " + liaison.debit);
                     carte.Add(Ui.LignePoint(ligne, lien.sature ? Palette.Erreur : lien.couleur, Palette.TexteDoux));

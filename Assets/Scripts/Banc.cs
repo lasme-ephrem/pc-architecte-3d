@@ -144,6 +144,7 @@ namespace PCArchitecte
                 yield break;
             }
             Dire(Tr.T("Processeur détecté : {0}, {1} cœurs.", cpu.nom, cpu.coeurs), Niveau.Ok);
+            if (c.Bios.eco) Dire(Tr.T("Mode économie : le processeur est limité à {0} W.", ReglagesBios.WattsProcesseur(cpu, c.Bios)));
             yield return new WaitForSeconds(DelaiLigne);
 
             // 3. La memoire
@@ -158,6 +159,8 @@ namespace PCArchitecte
                 yield break;
             }
             Dire(Tr.T("Mémoire : {0} Go {1} sur {2} barrettes.", ram.capaciteGo, ram.typeMemoire, ram.barrettes), Niveau.Ok);
+            if (ReglagesBios.FrequenceReelle(ram, c.Bios) < ram.frequence)
+                Dire(Tr.T("Mémoire réglée à {0} MHz au lieu de {1} : le profil mémoire est désactivé dans le BIOS.", ReglagesBios.FrequenceReelle(ram, c.Bios), ram.frequence), Niveau.Attention);
             yield return new WaitForSeconds(DelaiLigne);
 
             // 4. L'image
@@ -196,11 +199,20 @@ namespace PCArchitecte
                     Tr.T("Il n'y a pas de SSD : le système n'a nulle part où être installé."), true, true);
                 yield break;
             }
+            // Le BIOS cherche le systeme sur le premier disque de sa liste.
+            bool secondBranche = c.Obtenir(Emplacement.StockageSecondaire) != null && c.Faite(Finition.CableDisque);
+            if (c.Bios.disqueDemarrage == 1 && secondBranche)
+            {
+                Tomber(Tr.T("« Aucun système d'exploitation trouvé. » Le PC s'arrête sur l'écran du BIOS."),
+                    Tr.T("Le BIOS démarre d'abord sur le second disque, qui ne contient pas le système. Remets le SSD en premier dans le BIOS."), true, true);
+                yield break;
+            }
             Dire(Tr.T("Stockage : {0} détecté.", ssd.nom), Niveau.Ok);
+            bool mystere = atelier.Panne.Actif;
             if (c.Concerne(Finition.CableDisque) && !c.Faite(Finition.CableDisque))
-                Dire(Tr.T("Second disque : introuvable (il n'est pas branché)."), Niveau.Attention);
+                Dire(mystere ? Tr.T("Second disque : introuvable.") : Tr.T("Second disque : introuvable (il n'est pas branché)."), Niveau.Attention);
             if (c.Concerne(Finition.CableVentilateurs) && !c.Faite(Finition.CableVentilateurs))
-                Dire(Tr.T("Ventilateurs du boîtier : aucun signal (ils ne sont pas branchés)."), Niveau.Attention);
+                Dire(mystere ? Tr.T("Ventilateurs du boîtier : aucun signal.") : Tr.T("Ventilateurs du boîtier : aucun signal (ils ne sont pas branchés)."), Niveau.Attention);
             yield return new WaitForSeconds(DelaiLigne);
 
             // Le systeme se charge : d'autant plus vite que le SSD est rapide.
@@ -228,7 +240,8 @@ namespace PCArchitecte
             ventilateursEnPanne = ventilateursTournent;
             if (!ecranReste) Decor.AllumerEcran(false);
             Lignes.Add(new LigneBanc { texte = symptome, niveau = Niveau.Erreur });
-            Lignes.Add(new LigneBanc { texte = Tr.T("Cause : ") + cause, niveau = Niveau.Attention });
+            // Pendant une panne mystere, c'est au joueur de trouver la cause.
+            if (!atelier.Panne.Actif) Lignes.Add(new LigneBanc { texte = Tr.T("Cause : ") + cause, niveau = Niveau.Attention });
             if (sons) sons.Jouer(Sons.Type.Erreur);
             deroulement = null;
             Change?.Invoke();

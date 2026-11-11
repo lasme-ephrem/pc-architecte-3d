@@ -161,6 +161,7 @@ namespace PCArchitecte
             Ecran("ecran-32-4k", "Écran 32 pouces 4K 144 Hz", 32, "4K", 144, 650, "La 4K fluide : demande une carte graphique haut de gamme.");
             Ecran("ecran-34-uw", "Écran 34 pouces ultralarge 1440p 144 Hz", 34, "1440p ultralarge", 144, 480, "Une image panoramique qui remplit le champ de vision.");
 
+            CatalogueEtendu.Ajouter(l);
             return l;
         }
 

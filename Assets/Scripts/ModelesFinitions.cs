@@ -27,6 +27,7 @@ namespace PCArchitecte
                 case Finition.CableVentilateurs: return new Vector3(1.7f, 1.55f, 0.45f);
                 case Finition.CableDisque: return new Vector3(0.75f, 1.0f, 0.3f);
                 case Finition.CableEcran: return new Vector3(-2.75f, 2.3f, 0.3f);
+                case Finition.RangerCables: return new Vector3(1.15f, 2.25f, 0.55f);
             }
             return Vector3.zero;
         }
@@ -45,6 +46,16 @@ namespace PCArchitecte
             var metal = Formes.Mat(Palette.Aluminium, 0.6f, 0.85f);
             var or = Formes.Mat(Palette.Or, 0.7f, 0.9f);
             var s = ModelesPieces.PositionSocket;
+            // Cables ranges : ils passent derriere le plateau et ressortent par un passe-cable pres de leur prise.
+            sortie = null;
+            if (c.Faite(Finition.RangerCables))
+                switch (f)
+                {
+                    case Finition.Cable24Broches: sortie = new Vector2(0.68f, 3.1f); break;
+                    case Finition.CableProcesseur: sortie = new Vector2(-1.6f, 4.45f); break;
+                    case Finition.CableVentilateurs: sortie = new Vector2(0.68f, 1.25f); break;
+                    case Finition.CableDisque: sortie = new Vector2(0.68f, 1.98f); break;
+                }
 
             switch (f)
             {
@@ -107,8 +118,17 @@ namespace PCArchitecte
         }
 
         // Cable a gaine tressee, en courbes douces, avec une prise noire a contacts dores a l'arrivee.
+        static Vector2? sortie;
+        const float DerrierePlateau = 1.12f;
+
         static void Cable(Transform t, Material gaine, Material prise, float diametre, params Vector3[] points)
         {
+            if (sortie.HasValue)
+            {
+                Vector3 depart = points[0], arrivee = points[points.Length - 1];
+                var s = sortie.Value;
+                points = new[] { depart, new Vector3(depart.x, depart.y, DerrierePlateau), new Vector3(s.x, s.y, DerrierePlateau), new Vector3(s.x, s.y, 0.88f), arrivee };
+            }
             Formes.Cable(t, "Cable", points, diametre, Formes.Mat(Palette.Ombre, 0.35f, 0f, "tresse_n", 1f, 1.2f));
             Vector3 fin = points[points.Length - 1], sens = (fin - points[points.Length - 2]).normalized;
             var corps = Formes.Bloc(t, "Prise", fin, new Vector3(diametre * 2.1f, diametre * 1.4f, diametre * 1.6f), Formes.Mat(Palette.Ombre, 0.4f));

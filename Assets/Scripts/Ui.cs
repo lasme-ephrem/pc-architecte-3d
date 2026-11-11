@@ -148,7 +148,9 @@ namespace PCArchitecte
             ligne.Add(point);
             var texte = Texte(contenu, 15, couleurTexte);
             texte.style.whiteSpace = WhiteSpace.Normal;
-            texte.style.flexShrink = 1;
+            // Largeur fixee avant la mesure : un texte sur plusieurs lignes agrandit bien sa ligne.
+            texte.style.flexGrow = 1;
+            texte.style.flexBasis = 0;
             ligne.Add(texte);
             return ligne;
         }

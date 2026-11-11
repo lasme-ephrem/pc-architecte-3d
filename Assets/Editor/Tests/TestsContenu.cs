@@ -109,13 +109,13 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ mode Comprendre
 
         [Test]
-        public void Scenarios_HuitScenariosCompletsSurPlusieursConfigurations()
+        public void Scenarios_OnzeScenariosCompletsSurPlusieursConfigurations()
         {
             foreach (var ids in new[] { PcGamer, "boitier-mini alim-550 cm-b650 cpu-7600 refroid-bas ram-16 ssd-500 gpu-5060",
                                          "boitier-grand alim-1200 cm-z890 cpu-285k refroid-aio420 ram-128 ssd-4 gpu-5090 hdd-12" })
             {
                 var scenarios = BibliothequeScenarios.Construire(TestsRegles.Monter(ids));
-                Assert.AreEqual(8, scenarios.Count);
+                Assert.AreEqual(11, scenarios.Count);
                 foreach (var s in scenarios)
                 {
                     Assert.GreaterOrEqual(s.etapes.Count, 4, s.nom);
@@ -143,7 +143,7 @@ namespace PCArchitecte.Tests
         [Test]
         public void Quiz_TroisQuestionsValidesParScenario()
         {
-            for (int s = 0; s < 8; s++)
+            for (int s = 0; s < 11; s++)
             {
                 var questions = BibliothequeQuiz.Pour(s);
                 Assert.AreEqual(3, questions.Count);
@@ -156,7 +156,7 @@ namespace PCArchitecte.Tests
                 }
             }
             // Les bonnes reponses ne doivent pas toutes etre a la meme place.
-            var places = Enumerable.Range(0, 8).SelectMany(s => BibliothequeQuiz.Pour(s)).Select(q => q.bonne).Distinct().Count();
+            var places = Enumerable.Range(0, 11).SelectMany(s => BibliothequeQuiz.Pour(s)).Select(q => q.bonne).Distinct().Count();
             Assert.AreEqual(3, places);
         }
 
@@ -280,7 +280,7 @@ namespace PCArchitecte.Tests
             foreach (var f in Finitions.Toutes) if (francais.IsMatch(Finitions.Nom(f) + Finitions.Role(f))) restes.Add(f.ToString());
             foreach (var s in BibliothequeScenarios.Construire(TestsRegles.Monter(PcGamer)))
                 foreach (var e in s.etapes) if (francais.IsMatch(s.nom + e.titre + e.texte + e.alerte)) restes.Add(s.nom + " / " + e.titre);
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 11; i++)
                 foreach (var q in BibliothequeQuiz.Pour(i)) if (francais.IsMatch(q.texte + string.Join("", q.reponses) + q.explication)) restes.Add(q.texte);
             Assert.IsEmpty(restes, "textes restés en français : " + string.Join(" | ", restes.Take(8)));
         }

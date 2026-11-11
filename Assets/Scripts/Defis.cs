@@ -192,7 +192,7 @@ namespace PCArchitecte
             var faites = new List<Finition>();
             c.Remplacer(pieces, d.objectif, null, d.budget);
             foreach (var f in Finitions.Toutes)
-                if (c.Concerne(f) && (d.oublis == null || Array.IndexOf(d.oublis, f) < 0)) faites.Add(f);
+                if (c.Concerne(f) && !Finitions.Facultative(f) && (d.oublis == null || Array.IndexOf(d.oublis, f) < 0)) faites.Add(f);
             c.Remplacer(pieces, d.objectif, faites, d.budget);
             int prix = 0;
             foreach (var p in pieces) prix += p.prix;

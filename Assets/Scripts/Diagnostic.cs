@@ -190,6 +190,8 @@ namespace PCArchitecte
                         Ajouter(r, Niveau.Erreur, Tr.T("L'écran n'est pas relié à la carte graphique : aucune image ne s'affichera.")); break;
                     case Finition.CableVentilateurs:
                         Ajouter(r, Niveau.Attention, Tr.T("Les ventilateurs du boîtier ne sont pas branchés : l'air ne circule pas, tout chauffe davantage.")); break;
+                    case Finition.RangerCables:
+                        if (c.Disponible(f)) Ajouter(r, Niveau.Conseil, Tr.T("Les câbles pendent devant la carte mère : range-les derrière le plateau, l'air circulera mieux.")); break;
                 }
             }
         }

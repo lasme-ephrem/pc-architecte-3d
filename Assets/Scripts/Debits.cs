@@ -12,6 +12,8 @@ namespace PCArchitecte
             public string debit;    // « 96 Go/s »
         }
 
+        public static Liaison De(Lien l, Configuration c) => l.liaison ?? Entre(l.de, l.vers, c);
+
         public static Liaison Entre(Noeud a, Noeud b, Configuration c)
         {
             var carte = c.Obtenir(Emplacement.CarteMere);
