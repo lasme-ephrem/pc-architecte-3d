@@ -26,6 +26,19 @@ namespace PCArchitecte
             instance = this;
             atelier = FindFirstObjectByType<Atelier>();
             racine = GetComponent<UIDocument>().rootVisualElement;
+            // Tout bouton de l'interface fait entendre le meme clic feutre, a la souris comme au clavier.
+            var sons = FindFirstObjectByType<Sons>();
+            System.Action<IEventHandler> clic = cible =>
+            {
+                for (var e = cible as VisualElement; e != null; e = e.parent)
+                    if (e is Button)
+                    {
+                        if (sons != null) sons.Clic();
+                        break;
+                    }
+            };
+            racine.RegisterCallback<ClickEvent>(evt => clic(evt.target), TrickleDown.TrickleDown);
+            racine.RegisterCallback<NavigationSubmitEvent>(evt => clic(evt.target), TrickleDown.TrickleDown);
             Construire();
             atelier.EtatChange += SurChangementEtat;
             atelier.PhotoChange += Rafraichir;

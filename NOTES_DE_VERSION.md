@@ -1,5 +1,12 @@
 # Notes de version
 
+## 1.3.0 (11 novembre 2026)
+
+- Sons refaits, doux et modernes : notes de cloche feutrées pour choisir, poser, retirer et réussir ; erreur grave et ronde au lieu d'un signal carré ; bips arrondis.
+- Clic feutré sur tous les boutons de l'interface, à la souris comme au clavier.
+- Musique d'ambiance plus chaude : nappe de quatre accords, basse douce et quelques notes de cloche éparses (boucle de 40 secondes).
+- Atelier : panneau perforé clair dans son cadre, outils refaits et accrochés à leurs crochets (tournevis, pince à becs longs, clé mixte, tournevis de précision, bracelet antistatique), multimètre, bacs à visserie, affiche encadrée, multiprise murale, lisse de bois, tiroirs sous l'établi, mur plus clair.
+
 ## 1.2.0 (11 novembre 2026)
 
 - Gestes à faire : la sphère verte est remplacée par la forme de ce qui sera posé (câble, vis, levier, pâte), en vert transparent à sa place, avec une étiquette « Brancher », « Visser »... Un clic sur l'une ou l'autre fait le geste.

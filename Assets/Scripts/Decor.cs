@@ -76,7 +76,9 @@ namespace PCArchitecte
                 case "Etabli": return Formes.Mat(Palette.Bois, 0.38f, 0f, "bois_n", 0.25f, 0.8f, "bois_a");
                 case "Bord": return Formes.Mat(Palette.BoisSombre, 0.3f, 0f, "bois_n", 0.5f, 0.6f, "bois_a");
                 case "Panneau": return Formes.Mat(Palette.Panneau, 0.3f, 0f, "grain_n", 6f, 0.4f);
-                case "Mur": return Formes.Mat(Palette.Murs, 0.12f, 0f, "mur_n", 0.35f, 0.7f);
+                case "Mur": return Formes.Mat(Color.Lerp(Palette.Murs, Palette.Panneau, 0.45f), 0.12f, 0f, "mur_n", 0.35f, 0.8f);
+                case "Perfo": return Formes.Mat(Color.Lerp(Palette.Papier, Palette.Panneau, 0.4f), 0.2f, 0f, "grain_n", 6f, 0.3f);
+                case "Rouge": return Formes.Mat(Palette.Erreur, 0.4f, 0f, "grain_n", 8f, 0.3f);
                 case "MurTrait": return Formes.Mat(Palette.Ombre, 0.1f);
                 case "Tapis": return Formes.Mat(Palette.Tapis, 0.2f, 0f, "grain_n", 5f, 0.6f);
                 case "TapisTrait": return Formes.Mat(Color.Lerp(Palette.Tapis, Palette.Texte, 0.18f), 0.15f);

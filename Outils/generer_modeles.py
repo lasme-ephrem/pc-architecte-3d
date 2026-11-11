@@ -617,6 +617,12 @@ def decor(m):
     for i in range(9):
         m.boite((-8 + i * 2, 0.003, 0.6), (0.025, 0.004, 8.4), "Bord", 0)
 
+    # Tablier et tiroirs sous le plateau
+    m.boite((0, -1.05, -3.5), (18.1, 1.3, 0.12), "Bord", 0.02)
+    for x in (-5.9, 0.0, 5.9):
+        m.boite((x, -1.0, -3.575), (5.2, 0.95, 0.03), "Etabli", 0.02)
+        m.boite((x, -0.82, -3.63), (1.4, 0.06, 0.07), "Metal", 0.02)
+
     # Tapis antistatique quadrille
     m.boite((0, 0.014, -0.2), (7.4, 0.03, 4.2), "Tapis", 0.012)
     for i in range(1, 15):
@@ -625,42 +631,95 @@ def decor(m):
         m.boite((0, 0.031, -2.3 + i * 0.5), (7.3, 0.004, 0.012), "TapisTrait", 0)
     m.boite((0, 0.034, -2.25), (7.4, 0.02, 0.05), "LueurAccent", 0)
 
-    # Mur lambrisse et plinthe
+    # Mur peint, plinthe, lisse de bois a mi-hauteur
     m.boite((0, 5, 4.9), (30, 14, 0.3), "Mur", 0)
-    for i in range(16):
-        m.boite((-15 + i * 2, 5, 4.74), (0.03, 14, 0.02), "MurTrait", 0)
     m.boite((0, 0.3, 4.7), (18, 0.6, 0.12), "Bord", 0.02)
+    m.boite((0, 2.85, 4.73), (30, 0.16, 0.05), "Bord", 0.015)
 
-    # Panneau perfore
-    m.boite((-4.6, 4.6, 4.72), (4.6, 3.0, 0.08), "Bord", 0.02)
+    # Multiprise murale, entre le boitier et la lampe, et le fil de la lampe
+    m.boite((3.9, 1.7, 4.69), (2.0, 0.32, 0.14), "Clair", 0.03)
+    for i in range(4):
+        cx = 3.25 + i * 0.36
+        m.cylindre((cx, 1.7, 4.616), 0.1, 0.012, "z", "Panneau", 16)
+        for d in (-0.035, 0.035):
+            m.cylindre((cx + d, 1.7, 4.61), 0.014, 0.01, "z", "Noir", 6)
+    m.boite((4.72, 1.7, 4.612), (0.12, 0.16, 0.02), "LueurAccent", 0.004)
+    m.cylindre((3.25, 1.7, 4.58), 0.08, 0.08, "z", "Noir", 14)
+    m.tuyau([(6.2, 0.1, 2.85), (5.9, 0.05, 3.9), (5.2, 0.5, 4.5), (3.7, 1.15, 4.56), (3.25, 1.6, 4.54)], 0.025, "Noir")
+
+    # Affiche encadree : le plan d'un PC
+    m.boite((0.1, 6.0, 4.73), (2.5, 1.8, 0.05), "Bord", 0.02)
+    m.boite((0.1, 6.0, 4.7), (2.26, 1.56, 0.02), "Etiquette", 0)
+    for dx, dy, tx, ty in ((-0.45, 0.42, 1.0, 0.02), (-0.45, -0.42, 1.0, 0.02), (-0.95, 0, 0.02, 0.86), (0.05, 0, 0.02, 0.86),
+                           (-0.6, 0.15, 0.5, 0.02), (-0.6, -0.1, 0.5, 0.02), (0.6, 0.3, 0.6, 0.02), (0.6, 0.12, 0.45, 0.02),
+                           (0.6, -0.06, 0.6, 0.02), (0.6, -0.24, 0.3, 0.02)):
+        m.boite((0.1 + dx, 6.0 + dy, 4.687), (tx, ty, 0.004), "Noir", 0)
+    m.anneau((-0.1, 6.0, 4.687), 0.16, 0.14, 0.004, "z", "Accent", 20)
+
+    # Panneau perfore clair dans son cadre de bois
+    m.boite((-4.6, 4.6, 4.75), (4.9, 3.3, 0.06), "Bord", 0.02)
+    m.boite((-4.6, 4.6, 4.7), (4.6, 3.0, 0.04), "Perfo", 0.005)
     for ix in range(17):
         for iy in range(11):
-            m.cylindre((-6.68 + ix * 0.26, 3.3 + iy * 0.26, 4.677), 0.03, 0.01, "z", "Noir", 8)
+            m.cylindre((-6.68 + ix * 0.26, 3.3 + iy * 0.26, 4.679), 0.028, 0.008, "z", "Noir", 8)
     z = 4.6
-    # Tournevis plat et cruciforme
+
+    def crochet(x, y):
+        """Crochet en fil d'acier plante dans le panneau."""
+        m.cylindre((x, y, 4.63), 0.02, 0.12, "z", "Metal", 8)
+        m.cylindre((x, y + 0.04, 4.575), 0.02, 0.08, "y", "Metal", 8)
+
+    # Tournevis plat et cruciforme : capuchon, manche a gorges, virole, lame
     for x, manche, haut in ((-6.1, "Or", 5.25), (-5.55, "Accent", 5.3)):
-        m.cylindre((x, haut, z), 0.12, 0.8, "y", manche, 16)
+        m.cylindre((x, haut + 0.38, z), 0.1, 0.07, "y", "Sombre", 16)
+        for k in range(5):
+            m.cylindre((x, haut + 0.27 - k * 0.14, z), 0.125 if k % 2 == 0 else 0.105, 0.14, "y", manche, 16)
         m.cylindre((x, haut - 0.45, z), 0.07, 0.1, "y", "Metal", 12)
-        m.cylindre((x, haut - 0.95, z), 0.035, 0.9, "y", "Metal", 10)
-    # Tournevis de precision
+        m.cylindre((x, haut - 0.95, z), 0.032, 0.9, "y", "Metal", 10)
+        m.boite((x, haut - 1.43, z), (0.075, 0.07, 0.018), "Metal", 0)
+        for d in (-0.17, 0.17):
+            crochet(x + d, haut - 0.38)
+    # Tournevis de precision, dans leur support
+    m.boite((-4.87, 5.38, 4.62), (0.62, 0.07, 0.14), "Sombre", 0.01)
     for i in range(3):
-        m.cylindre((-5.05 + i * 0.18, 5.55, z), 0.05, 0.4, "y", "Sombre", 10)
-        m.cylindre((-5.05 + i * 0.18, 5.2, z), 0.018, 0.34, "y", "Metal", 8)
-    # Pince
-    m.tube((-4.35, 5.7, z), (-4.2, 4.95, z), 0.045, "Metal", 10)
-    m.tube((-4.05, 5.7, z), (-4.2, 4.95, z), 0.045, "Metal", 10)
-    m.tube((-4.2, 4.95, z), (-4.42, 4.2, z), 0.06, "Accent", 10)
-    m.tube((-4.2, 4.95, z), (-3.98, 4.2, z), 0.06, "Accent", 10)
-    m.cylindre((-4.2, 4.95, z), 0.07, 0.1, "z", "Sombre", 12)
-    # Cle plate
-    m.boite((-3.55, 4.9, z), (0.14, 1.3, 0.05), "Metal", 0.01)
-    m.anneau((-3.55, 5.65, z), 0.17, 0.09, 0.05, "z", "Metal", 20)
-    # Bracelet antistatique et son fil
-    m.anneau((-2.95, 5.4, z), 0.3, 0.24, 0.07, "z", "Tapis", 28)
-    m.tuyau([(-2.95, 5.1, z), (-2.85, 4.6, z), (-3.05, 4.1, z), (-2.95, 3.6, z)], 0.02, "Or")
-    # Metre ruban
-    m.cylindre((-3.0, 3.75, 4.58), 0.26, 0.16, "z", "Or", 24)
-    m.cylindre((-3.0, 3.75, 4.49), 0.1, 0.02, "z", "Sombre", 16)
+        m.cylindre((-5.05 + i * 0.18, 5.6, z), 0.045, 0.36, "y", ("Accent", "Or", "Rouge")[i], 10)
+        m.cylindre((-5.05 + i * 0.18, 5.8, z), 0.05, 0.04, "y", "Metal", 10)
+        m.cylindre((-5.05 + i * 0.18, 5.22, z), 0.016, 0.36, "y", "Metal", 8)
+    # Pince a becs longs : deux becs, un axe, deux poignees gainees
+    m.tube((-4.245, 4.98, z), (-4.212, 5.74, z), 0.04, "Metal", 10)
+    m.tube((-4.155, 4.98, z), (-4.188, 5.74, z), 0.04, "Metal", 10)
+    for cote in (-1, 1):
+        m.tuyau([(-4.2 + cote * 0.04, 4.93, z), (-4.2 + cote * 0.17, 4.62, z), (-4.2 + cote * 0.2, 4.12, z)], 0.055, "Rouge")
+    m.cylindre((-4.2, 4.96, z), 0.085, 0.11, "z", "Metal", 14)
+    m.cylindre((-4.2, 4.96, z - 0.06), 0.03, 0.01, "z", "Sombre", 8)
+    crochet(-4.2, 5.12)
+    # Cle mixte : un oeil en haut, une fourche en bas
+    m.boite((-3.55, 4.9, z), (0.13, 1.2, 0.045), "Metal", 0.012)
+    m.anneau((-3.55, 5.62, z), 0.17, 0.09, 0.05, "z", "Metal", 20)
+    for cote in (-1, 1):
+        m.boite((-3.55 + cote * 0.1, 4.22, z), (0.07, 0.22, 0.045), "Metal", 0.01)
+    crochet(-3.55, 5.6)
+    # Bracelet antistatique et son fil en spirale
+    m.anneau((-2.95, 5.5, z), 0.3, 0.24, 0.07, "z", "Tapis", 28)
+    m.boite((-2.95, 5.2, z), (0.16, 0.1, 0.08), "Sombre", 0.01)
+    m.tuyau([(-2.95, 5.15, z), (-2.87, 5.0, z), (-3.03, 4.88, z), (-2.87, 4.76, z), (-3.03, 4.64, z), (-2.95, 4.52, z)], 0.018, "Or")
+    crochet(-2.95, 5.76)
+    # Multimetre : coque jaune, ecran, selecteur, deux cordons
+    m.boite((-2.95, 3.85, 4.6), (0.62, 0.98, 0.14), "Or", 0.04)
+    m.boite((-2.95, 3.85, 4.585), (0.5, 0.86, 0.13), "Sombre", 0.02)
+    m.boite((-2.95, 4.12, 4.515), (0.38, 0.2, 0.01), "Clair", 0)
+    m.cylindre((-2.95, 3.78, 4.51), 0.14, 0.03, "z", "Noir", 20)
+    m.boite((-2.95, 3.84, 4.49), (0.03, 0.14, 0.012), "Clair", 0)
+    for dx, role in ((-0.1, "Rouge"), (0.1, "Noir")):
+        m.cylindre((-2.95 + dx, 3.5, 4.51), 0.03, 0.03, "z", role, 10)
+        m.tuyau([(-2.95 + dx, 3.44, 4.5), (-2.95 + dx * 2.2, 3.3, 4.52), (-2.95 + dx * 3.5, 3.38, 4.55)], 0.016, role)
+    crochet(-2.95, 4.36)
+    # Bacs a visserie accroches en bas du panneau
+    for i, role in enumerate(("Accent", "Or", "Rouge")):
+        bx = -6.25 + i * 0.62
+        m.boite((bx, 3.42, 4.5), (0.54, 0.3, 0.34), role, 0.02)
+        m.boite((bx, 3.565, 4.5), (0.46, 0.02, 0.26), "Noir", 0)
+        m.boite((bx, 3.4, 4.328), (0.3, 0.12, 0.004), "Etiquette", 0)
 
     # Etagere, equerres et cartons de pieces
     m.boite((4.8, 5.3, 4.45), (5.0, 0.12, 0.8), "Bord", 0.02)
