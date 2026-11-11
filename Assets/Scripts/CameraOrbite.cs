@@ -23,6 +23,9 @@ namespace PCArchitecte
 
         float lacetVise, tangageVise, distanceVisee;
         bool glisse;
+        Vector2 appuiVue;
+        // Vrai tant que le joueur fait tourner la vue en glissant la souris (le pointeur change alors de forme).
+        public bool EnRotation { get; private set; }
         // Regard porte un instant sur un geste : la camera s'en approche, puis revient d'elle-meme.
         Vector3 pointRegarde;
         float finRegard, partRegard;
@@ -94,9 +97,14 @@ namespace PCArchitecte
             {
                 Vector2 pos = souris.position.ReadValue();
                 if (souris.leftButton.wasPressedThisFrame || souris.rightButton.wasPressedThisFrame)
+                {
                     glisse = !InterfaceAtelier.PointeurSurInterface(pos);
+                    appuiVue = pos;
+                }
                 if (verrou) glisse = false;
                 if (!souris.leftButton.isPressed && !souris.rightButton.isPressed) glisse = false;
+                if (!glisse) EnRotation = false;
+                else if ((pos - appuiVue).sqrMagnitude > 36f) EnRotation = true;
 
                 if (glisse)
                 {

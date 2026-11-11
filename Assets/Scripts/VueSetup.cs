@@ -17,6 +17,7 @@ namespace PCArchitecte
         bool lie, actif, photo;
         FamilleSetup famille = FamilleSetup.Bureau;
         string message;
+        VisualElement poignee;      // pastille qui flotte au-dessus de l'objet choisi : on l'attrape pour le deplacer
 
         public void Lier(Atelier a, VisualElement conteneur)
         {
@@ -53,6 +54,7 @@ namespace PCArchitecte
         {
             if (racine == null) return;
             racine.Clear();
+            poignee = null;
             if (photo) return;
             racine.pickingMode = PickingMode.Ignore;
             racine.style.flexDirection = FlexDirection.Column;
@@ -168,7 +170,7 @@ namespace PCArchitecte
                 barre.Add(retirer);
                 centre.Add(barre);
             }
-            var aide = Ui.Texte(Tr.T("Glisser un objet du plateau : le déplacer  ·  R : le tourner  ·  Glisser dans le vide : tourner la vue  ·  Molette : zoomer"), 13, Palette.Alpha(Palette.Texte, 0.75f));
+            var aide = Ui.Texte(Tr.T("Glisser un objet ou sa poignée : le déplacer  ·  R : le tourner  ·  Glisser dans le vide : tourner la vue  ·  Molette : zoomer"), 13, Palette.Alpha(Palette.Texte, 0.75f));
             aide.pickingMode = PickingMode.Ignore;
             aide.style.marginBottom = 8;
             aide.style.textShadow = new TextShadow { offset = new Vector2(0, 1), blurRadius = 4, color = Color.black };
@@ -206,6 +208,27 @@ namespace PCArchitecte
             defilement.contentContainer.Add(releve);
             milieu.Add(droite);
 
+            // ---- Poignee de l'objet choisi : on l'attrape sans avoir a viser un petit objet
+            if (article != null && PieceSetup.SurPlateau(article) && atelier.OutilOuvert != Outil.Recap)
+            {
+                poignee = new VisualElement();
+                poignee.AddToClassList(Ui.Saisissable);
+                poignee.style.position = Position.Absolute;
+                poignee.style.width = poignee.style.height = 40;
+                poignee.style.alignItems = Align.Center;
+                poignee.style.justifyContent = Justify.Center;
+                poignee.style.backgroundColor = Palette.Accent;
+                Ui.Arrondir(poignee, 20);
+                Ui.Border(poignee, 2, Palette.Texte);
+                var fleches = Pictos.Creer("deplacer", 22, Ui.Encre);
+                fleches.pickingMode = PickingMode.Ignore;
+                poignee.Add(fleches);
+                string id = article.id;
+                poignee.RegisterCallback<PointerDownEvent>(evt => { if (evt.button == 0) atelier.Salle.Saisir(id); });
+                racine.Add(poignee);
+                PlacerPoignee();
+            }
+
             // ---- Liste d'achats, par-dessus
             if (atelier.OutilOuvert == Outil.Recap)
             {
@@ -222,6 +245,27 @@ namespace PCArchitecte
                 voile.Add(fenetre);
                 racine.Add(voile);
             }
+        }
+
+        void Update()
+        {
+            if (actif && poignee != null) PlacerPoignee();
+        }
+
+        // La poignee suit l'objet choisi a l'ecran, juste au-dessus de lui.
+        void PlacerPoignee()
+        {
+            var cam = Camera.main;
+            if (poignee == null || racine?.panel == null || cam == null) return;
+            if (!atelier.Salle.PointPoignee(out var monde) || cam.WorldToViewportPoint(monde).z <= 0f)
+            {
+                poignee.style.display = DisplayStyle.None;
+                return;
+            }
+            Vector2 local = racine.WorldToLocal(RuntimePanelUtils.CameraTransformWorldToPanel(racine.panel, monde, cam));
+            poignee.style.display = DisplayStyle.Flex;
+            poignee.style.left = local.x - 20f;
+            poignee.style.top = local.y - 44f;
         }
 
         void Verifier(int note)
@@ -358,7 +402,11 @@ namespace PCArchitecte
             var actions = Ui.Ligne();
             actions.style.marginTop = 8;
             if (choisi) actions.Add(Ui.Bouton(Tr.T("Retirer"), () => Setup.Retirer(a.id)));
-            else actions.Add(Ui.Bouton(Tr.T("Ajouter"), () => { Setup.Ajouter(a); if (PieceSetup.SurPlateau(a)) atelier.Salle.Choisir(a.id); }, true));
+            else {
+                var ajouter = Ui.Bouton(Tr.T("Ajouter"), () => { Setup.Ajouter(a); if (PieceSetup.SurPlateau(a)) atelier.Salle.Choisir(a.id); }, true);
+                ajouter.AddToClassList(Ui.SonAjout);
+                actions.Add(ajouter);
+            }
             actions.Add(Ui.Ressort());
             actions.Add(VueMontage.Lien(Tr.T("Prix en ligne"), () => Recap.ChercherEnLigne(a.Nom, a.reference.reference)));
             carte.Add(actions);
@@ -467,6 +515,7 @@ namespace PCArchitecte
             yield return new WaitForEndOfFrame();
             string chemin = Path.Combine(Export.Dossier, "Mon setup " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".png");
             ScreenCapture.CaptureScreenshot(chemin);
+            if (atelier.Sons) atelier.Sons.Jouer(Sons.Type.Photo);
             yield return null;
             yield return null;
             photo = false;

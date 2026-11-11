@@ -25,6 +25,7 @@ namespace PCArchitecte
         public MiseANiveau Annees { get; private set; }
         public Reconnaissance Reconnaissance { get; private set; }
         public CameraOrbite Orbite => orbite;
+        public Sons Sons => sons;
         public PieceSetup Salle { get; private set; }
         public Outil OutilOuvert { get; private set; }
         public event Action InterfaceChange;   // une vue de l'interface doit etre redessinee
@@ -77,6 +78,7 @@ namespace PCArchitecte
             Reconnaissance = gameObject.AddComponent<Reconnaissance>();
             gameObject.AddComponent<Vignettes>();
             Salle = gameObject.AddComponent<PieceSetup>();
+            gameObject.AddComponent<Pointeur>();
             Eclatee.Change += ReconstruireReperes;
             Photo.Change += ReconstruireReperes;
             Panne.Change += ReconstruireReperes;
@@ -183,7 +185,10 @@ namespace PCArchitecte
         // Ouvre un outil du panneau central (ou le ferme s'il l'etait deja).
         public void Ouvrir(Outil o)
         {
+            bool ouvert = OutilOuvert != Outil.Aucun;
             OutilOuvert = OutilOuvert == o ? Outil.Aucun : o;
+            if (sons && OutilOuvert != Outil.Aucun) sons.Jouer(Sons.Type.Ouvrir);
+            else if (sons && ouvert) sons.Jouer(Sons.Type.Fermer);
             InterfaceChange?.Invoke();
         }
 
@@ -364,7 +369,7 @@ namespace PCArchitecte
                     Dire(Tr.T("Trop tard pour la pâte : le refroidisseur est déjà posé. Retire-le d'abord."), Niveau.Attention);
                 return;
             }
-            if (sons) sons.Jouer(Sons.Type.Pose);
+            if (sons) sons.Geste(f);
             Dire(Finitions.Role(f), Niveau.Ok);
             // Ranger les cables : chacun se redeploie sur son nouveau trajet, derriere le plateau.
             if (f == Finition.RangerCables)
@@ -544,6 +549,7 @@ namespace PCArchitecte
             float echelle = Mathf.Clamp(1.6f / Mathf.Max(0.5f, bornes.size.magnitude), 0.35f, 1f);
             fantome.transform.localScale = Vector3.one * echelle;
             if (Selection != Vise(p)) Selectionner(p.emplacement);
+            if (sons) sons.Jouer(Sons.Type.Saisir);
             ReconstruireReperes();   // la silhouette prend la forme de la piece glissee
             SuivreSouris();
         }
@@ -575,6 +581,7 @@ namespace PCArchitecte
             // Relachee sur un panneau : on la repose dans le catalogue, sans rien dire.
             if (piece == null || InterfaceAtelier.PointeurSurInterface(pos))
             {
+                if (sons && piece != null) sons.Jouer(Sons.Type.Lacher);
                 ReconstruireReperes();
                 return;
             }

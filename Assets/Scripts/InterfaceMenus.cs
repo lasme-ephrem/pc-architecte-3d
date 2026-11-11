@@ -31,14 +31,19 @@ namespace PCArchitecte
             instance = this;
             atelier = FindFirstObjectByType<Atelier>();
             racine = GetComponent<UIDocument>().rootVisualElement;
-            // Tout bouton de l'interface fait entendre le meme clic feutre, a la souris comme au clavier.
+            // Tout bouton de l'interface se fait entendre, a la souris comme au clavier : un clic pour la plupart,
+            // un son a part pour les onglets, les fermetures et les ajouts (classes posees par Ui).
             var sons = FindFirstObjectByType<Sons>();
             Action<IEventHandler> clic = cible =>
             {
                 for (var e = cible as VisualElement; e != null; e = e.parent)
                     if (e is Button)
                     {
-                        if (sons != null) sons.Clic();
+                        if (sons == null || e.ClassListContains(Ui.SonMuet)) break;
+                        if (e.ClassListContains(Ui.SonOnglet)) sons.Jouer(Sons.Type.Onglet);
+                        else if (e.ClassListContains(Ui.SonFermer)) sons.Jouer(Sons.Type.Fermer);
+                        else if (e.ClassListContains(Ui.SonAjout)) sons.Jouer(Sons.Type.Ajout);
+                        else sons.Clic();
                         break;
                     }
             };

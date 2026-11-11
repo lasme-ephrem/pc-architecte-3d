@@ -57,6 +57,8 @@ namespace PCArchitecte
             { "chevron-bas", new[] { "M6 9L12 15L18 9" } },
             { "chevron-haut", new[] { "M6 15L12 9L18 15" } },
             { "chevron-droite", new[] { "M9 6L15 12L9 18" } },
+            { "poignee", new[] { "!O9 6 1.7", "!O15 6 1.7", "!O9 12 1.7", "!O15 12 1.7", "!O9 18 1.7", "!O15 18 1.7" } },
+            { "deplacer", new[] { "M12 3V21", "M3 12H21", "M9.4 5.6L12 3L14.6 5.6", "M9.4 18.4L12 21L14.6 18.4", "M5.6 9.4L3 12L5.6 14.6", "M18.4 9.4L21 12L18.4 14.6" } },
             { "panier", new[] { "M2 4H5L7.5 15H18.5L20.5 7H6", "O9 19 1.5", "O17 19 1.5" } },
             { "copier", new[] { "R8 8 12 13 2.2", "M16 5V5Q16 3 14 3H6Q4 3 4 5V14Q4 16 6 16" } },
             { "enregistrer", new[] { "M5 3H16L21 8V19Q21 21 19 21H5Q3 21 3 19V5Q3 3 5 3Z", "M7.5 3V8H15V3", "M7 21V13.5H17V21" } },

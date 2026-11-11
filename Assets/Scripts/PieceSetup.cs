@@ -23,6 +23,8 @@ namespace PCArchitecte
         public static readonly Color[] Sols = { Hex("#B58A5C"), Hex("#5C4332"), Hex("#8A8D91"), Hex("#3A4250") };
 
         public string Selection { get; private set; }     // identifiant de l'article pris ou choisi
+        public string Survol { get; private set; }        // identifiant de l'article sous le pointeur (il peut etre attrape)
+        public bool Prise => pris != null;                // un article est tenu en ce moment
         public event Action Change;
 
         Atelier atelier;
@@ -39,6 +41,7 @@ namespace PCArchitecte
         readonly Dictionary<string, Transform> poses = new Dictionary<string, Transform>();
         Transform pris;
         Vector3 ecartPrise;
+        LineRenderer anneau;    // cercle pose sur le plateau autour de l'article survole, choisi ou tenu
 
         // Sauvegarde de la camera de l'atelier
         Vector3 cibleAtelier;
@@ -94,6 +97,9 @@ namespace PCArchitecte
             }
             else
             {
+                pris = null;
+                Survol = null;
+                if (anneau != null) anneau.gameObject.SetActive(false);
                 Selection = null;
                 pris = null;
                 if (orbite != null)
@@ -483,7 +489,9 @@ namespace PCArchitecte
                 var zone = objet.AddComponent<BoxCollider>();
                 zone.center = objet.transform.InverseTransformPoint(bornes.center);
                 var taille = objet.transform.InverseTransformVector(bornes.size);
-                zone.size = new Vector3(Mathf.Abs(taille.x), Mathf.Abs(taille.y), Mathf.Abs(taille.z));
+                // Les petits objets (souris, manette) gardent une prise d'au moins 15 cm : on les attrape sans viser.
+                var mini = objet.transform.InverseTransformVector(new Vector3(1.5f, 0.5f, 1.5f));
+                zone.size = new Vector3(Mathf.Max(Mathf.Abs(taille.x), Mathf.Abs(mini.x)), Mathf.Max(Mathf.Abs(taille.y), Mathf.Abs(mini.y)), Mathf.Max(Mathf.Abs(taille.z), Mathf.Abs(mini.z)));
                 if (objet.transform.localScale != Vector3.one) zone.size = Vector3.one;
                 objet.AddComponent<ArticlePose>().id = a.id;
                 poses[a.id] = objet.transform;
@@ -522,23 +530,32 @@ namespace PCArchitecte
             var clavier = Keyboard.current;
             if (clavier != null && clavier.rKey.wasPressedThisFrame && !InterfaceAtelier.SaisieEnCours) Tourner();
             if (souris == null) return;
-            Vector2 pos = souris.position.ReadValue();
+            Suivre(souris.position.ReadValue(), souris.leftButton.wasPressedThisFrame, souris.leftButton.isPressed);
+        }
+
+        // Une image de la saisie a la souris : ou est le pointeur, le bouton vient-il d'etre enfonce, est-il tenu.
+        // A part de Update pour pouvoir etre essayee sans souris.
+        public void Suivre(Vector2 pos, bool appui, bool tenu)
+        {
             var orbite = atelier.Orbite;
 
             if (pris == null)
             {
-                if (!souris.leftButton.wasPressedThisFrame || InterfaceAtelier.PointeurSurInterface(pos)) return;
-                if (!Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 200f)) { Choisir(null); return; }
-                var article = touche.collider.GetComponentInParent<ArticlePose>();
-                if (article == null) { Choisir(null); return; }
-                pris = article.transform;
-                Choisir(article.id);
-                if (orbite != null) orbite.verrou = true;
-                if (SurLePlateau(pos, out var point)) ecartPrise = pris.localPosition - point;
+                // Ce qui est sous le pointeur peut etre attrape : on le montre (anneau, main ouverte).
+                bool surInterface = InterfaceAtelier.PointeurSurInterface(pos);
+                ArticlePose dessous = null;
+                if (!surInterface && !(orbite != null && orbite.EnRotation) && Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 200f))
+                    dessous = touche.collider.GetComponentInParent<ArticlePose>();
+                Survol = dessous != null ? dessous.id : null;
+                PlacerAnneau();
+                if (!appui || surInterface) return;
+                if (dessous == null) { Choisir(null); return; }
+                Saisir(dessous.id, pos);
                 return;
             }
+            PlacerAnneau();
 
-            if (souris.leftButton.isPressed)
+            if (tenu)
             {
                 if (!SurLePlateau(pos, out var point)) return;
                 var place = Setup.Placement(Selection);
@@ -555,7 +572,71 @@ namespace PCArchitecte
             // Relache : la place est gardee.
             pris = null;
             if (orbite != null) orbite.verrou = false;
+            if (atelier.Sons) atelier.Sons.Jouer(Sons.Type.Lacher);
             Setup.Signaler();
+        }
+
+        // Attrape un article pose sur le plateau : il suit la souris tant que le bouton est tenu.
+        // Appele au clic sur l'objet, ou par sa poignee (VueSetup).
+        public void Saisir(string id, Vector2? ou = null)
+        {
+            if (!actif || id == null || !poses.TryGetValue(id, out var objet) || objet == null) return;
+            pris = objet;
+            Survol = null;
+            Choisir(id);
+            if (atelier.Orbite != null) atelier.Orbite.verrou = true;
+            var souris = Mouse.current;
+            Vector2? pointeur = ou ?? (souris != null ? souris.position.ReadValue() : (Vector2?)null);
+            ecartPrise = pointeur.HasValue && SurLePlateau(pointeur.Value, out var point) ? pris.localPosition - point : Vector3.zero;
+            if (atelier.Sons) atelier.Sons.Jouer(Sons.Type.Saisir);
+        }
+
+        // Ou accrocher la poignee de l'article choisi : juste au-dessus de lui (repere du monde). Faux s'il n'est pas sur le plateau.
+        public bool PointPoignee(out Vector3 point)
+        {
+            point = Vector3.zero;
+            if (Selection == null || !poses.TryGetValue(Selection, out var objet) || objet == null) return false;
+            var zone = objet.GetComponent<BoxCollider>();
+            if (zone == null) return false;
+            var b = zone.bounds;
+            point = new Vector3(b.center.x, b.max.y + 0.5f, b.center.z);
+            return true;
+        }
+
+        // L'anneau entoure l'article tenu (vert), survole (clair) ou choisi (bleu).
+        void PlacerAnneau()
+        {
+            string id = pris != null ? Selection : Survol ?? Selection;
+            Transform objet = null;
+            if (id != null) poses.TryGetValue(id, out objet);
+            var zone = objet != null ? objet.GetComponent<BoxCollider>() : null;
+            if (zone == null)
+            {
+                if (anneau != null) anneau.gameObject.SetActive(false);
+                return;
+            }
+            if (anneau == null)
+            {
+                anneau = new GameObject("Anneau de saisie").AddComponent<LineRenderer>();
+                anneau.transform.SetParent(transform, false);
+                anneau.loop = true;
+                anneau.useWorldSpace = true;
+                anneau.positionCount = 56;
+                anneau.widthMultiplier = 0.07f;
+                anneau.numCornerVertices = 2;
+                anneau.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                anneau.receiveShadows = false;
+            }
+            anneau.gameObject.SetActive(true);
+            anneau.sharedMaterial = Formes.Lumineux(pris != null ? Palette.Valide : id == Survol ? Palette.Texte : Palette.Accent, 1.6f);
+            var b = zone.bounds;
+            float rayon = Mathf.Max(b.extents.x, b.extents.z) * 1.12f + 0.12f;
+            float y = Origine.y + hauteurPlateau + 0.05f;
+            for (int i = 0; i < anneau.positionCount; i++)
+            {
+                float a = i * Mathf.PI * 2f / anneau.positionCount;
+                anneau.SetPosition(i, new Vector3(b.center.x + Mathf.Cos(a) * rayon, y, b.center.z + Mathf.Sin(a) * rayon));
+            }
         }
 
         // Point du plan du plateau sous le pointeur, dans le repere de la piece.

@@ -125,6 +125,7 @@ namespace PCArchitecte
             carte.Add(Ui.Paragraphe($"{index + 1}. {etape.titre}", 16, courante ? Palette.Texte : Palette.TexteDoux, true));
             if (!courante)
             {
+                carte.AddToClassList(Pointeur.Cliquable);
                 carte.RegisterCallback<ClickEvent>(_ => { termeOuvert = null; comprendre.ChoisirEtape(index); });
                 return carte;
             }

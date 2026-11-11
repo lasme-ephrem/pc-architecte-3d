@@ -1,22 +1,46 @@
+using System.Collections;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace PCArchitecte
 {
     // Tous les sons du jeu sont fabriques par le code : aucun fichier audio a importer.
-    // Trois sources : les effets, la musique d'ambiance, et le souffle des ventilateurs quand le PC tourne.
-    // Parti pris : des sons doux. Chaque note s'installe en quelques millisecondes (pas de claquement),
-    // s'eteint en s'arrondissant, et reste dans le medium : rien de strident, rien de carre.
+    // Quatre sources : les effets, les clics, la musique, et le souffle des ventilateurs quand le PC tourne.
+    // Le joueur choisit une palette de sons (Reglages) : chacune a son instrument, son clic et sa musique.
+    // Parti pris commun : des sons gais et ronds. Chaque note s'installe en quelques millisecondes (pas de claquement)
+    // et s'eteint en s'arrondissant.
     public class Sons : MonoBehaviour
     {
-        public enum Type { Selection, Pose, Retrait, Erreur, Reussite, Etoile, Demarrage, Bip, Clic }
+        public enum Type
+        {
+            Selection, Pose, Retrait, Erreur, Reussite, Etoile, Demarrage, Bip, Clic,
+            Onglet, Ouvrir, Fermer, Saisir, Lacher, Visser, Clip, Brancher, Pate, Levier, Ajout, Photo
+        }
+
+        // Les palettes, dans l'ordre du reglage. Les noms sont traduits a l'affichage.
+        public static readonly string[] Palettes = { "Atelier", "Arcade", "Détente", "Néon" };
+        public static readonly string[] Descriptions =
+        {
+            "Marimba, basse qui rebondit et claquements de doigts : gai et entraînant.",
+            "Bips et mélodies de console de jeu : vif et joueur.",
+            "Piano électrique sur un rythme tranquille : posé et chaleureux.",
+            "Synthétiseurs des années 80 : lumineux et énergique.",
+        };
+
+        public static int Palette => Mathf.Clamp(Sauvegardes.Reglages.paletteSons, 0, Palettes.Length - 1);
 
         const int Frequence = 44100;
-        const int FrequenceMusique = 22050;
         const float Tau = 2f * Mathf.PI;
 
-        AudioSource effets, musique, souffle;
+        AudioSource effets, clics, musique, souffle;
         AudioClip[] clips;
-        float dernierClic;
+        float[] dernier;                // dernier depart de chaque son (deux fois le meme son d'affilee n'en font qu'un)
+        int paletteChargee = -1;
+        Task<float[]> composition;      // musique en cours de fabrication, hors du fil principal
+        int paletteComposee, imagesComposees;
+        AudioClip suivante;             // musique prete, qui attend la fin du fondu
+        static readonly float[] Hauteurs = { 1f, 1.06f, 0.94f, 1.03f };
+        int rangClic;
 
         // Un autre composant peut avoir demande les sons avant notre Awake : on ne les cree qu'une fois.
         void Awake()
@@ -28,61 +52,15 @@ namespace PCArchitecte
         void Preparer()
         {
             effets = Source("Effets", false);
+            clics = Source("Clics", false);
             musique = Source("Musique", true);
             souffle = Source("Souffle", true);
-
-            clips = new AudioClip[System.Enum.GetValues(typeof(Type)).Length];
-
-            // Clic d'interface : un petit « toc » feutre, tres court.
-            clips[(int)Type.Clic] = Creer("Clic", 0.07f, t =>
-                (Mathf.Sin(Tau * (1150f - 5000f * t) * t) * 0.6f + Souffle(0.35f) * 0.25f) * Note(t, 0.0015f, 0.016f) * 0.16f);
-
-            // Selection : deux notes a la quinte, comme une goutte.
-            clips[(int)Type.Selection] = Creer("Selection", 0.28f, t =>
-                (Cloche(659.25f, t, 0.09f) + Cloche(987.77f, t - 0.035f, 0.11f) * 0.7f) * 0.13f);
-
-            // Pose : un appui sourd et rond, suivi d'une note claire tres discrete (la piece est en place).
-            clips[(int)Type.Pose] = Creer("Pose", 0.4f, t =>
-                Mathf.Sin(Tau * (118f - 90f * t) * t) * Note(t, 0.003f, 0.07f) * 0.42f
-                + Souffle(0.12f) * Note(t, 0.001f, 0.012f) * 0.22f
-                + Cloche(523.25f, t - 0.03f, 0.12f) * 0.07f);
-
-            // Retrait : la meme goutte, a l'envers (deux notes descendantes).
-            clips[(int)Type.Retrait] = Creer("Retrait", 0.3f, t =>
-                (Cloche(587.33f, t, 0.08f) + Cloche(392f, t - 0.05f, 0.12f) * 0.8f) * 0.12f);
-
-            // Erreur : deux notes graves et rondes qui descendent. On comprend « non » sans sursauter.
-            clips[(int)Type.Erreur] = Creer("Erreur", 0.5f, t =>
-                (Ronde(233.08f, t, 0.12f) + Ronde(174.61f, t - 0.13f, 0.2f)) * 0.2f);
-
-            // Reussite : quatre notes montantes qui resonnent ensemble (do, mi, sol, do).
-            clips[(int)Type.Reussite] = Creer("Reussite", 1.3f, t =>
-                (Cloche(523.25f, t, 0.3f) + Cloche(659.25f, t - 0.09f, 0.3f) + Cloche(783.99f, t - 0.18f, 0.32f) + Cloche(1046.5f, t - 0.27f, 0.42f)) * 0.11f);
-
-            // Etoile : un scintillement, deux notes hautes et un echo plus doux.
-            clips[(int)Type.Etoile] = Creer("Etoile", 0.9f, t =>
-                (Cloche(1318.5f, t, 0.22f) + Cloche(1975.5f, t - 0.06f, 0.26f) * 0.6f + Cloche(1318.5f, t - 0.22f, 0.3f) * 0.3f) * 0.09f);
-
-            // Demarrage : un souffle qui s'ouvre et une note grave qui monte, comme des ventilateurs qui se lancent.
-            clips[(int)Type.Demarrage] = Creer("Demarrage", 1.4f, t =>
-            {
-                float forme = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.4f));
-                return (Souffle(0.02f + 0.1f * t) * 0.5f + Mathf.Sin(Tau * (55f + 45f * t) * t) * 0.28f) * forme * forme * 0.32f;
-            });
-
-            // Bip de la carte mere : trois notes breves, arrondies au debut et a la fin.
-            clips[(int)Type.Bip] = Creer("Bip", 0.9f, t =>
-            {
-                float local = t % 0.3f;
-                return local < 0.18f ? Mathf.Sin(Tau * 880f * t) * Mathf.Sin(Mathf.PI * local / 0.18f) * 0.13f : 0f;
-            });
-
-            musique.clip = CreerMusique();
             souffle.clip = CreerSouffle();
             souffle.volume = 0f;
             souffle.Play();
+            musique.volume = 0f;
+            ChargerPalette();
             AppliquerVolumes();
-            musique.Play();
         }
 
         AudioSource Source(string nom, bool boucle)
@@ -96,28 +74,91 @@ namespace PCArchitecte
             return s;
         }
 
-        // A appeler quand les reglages de volume changent.
+        // A appeler quand les reglages changent (volumes, palette, profil).
         public void AppliquerVolumes()
         {
             if (effets == null) Preparer();
             var r = Sauvegardes.Reglages;
             AudioListener.volume = 1f;
             effets.volume = r.volumeSons;
-            musique.volume = r.volumeMusique * 0.5f;
+            clics.volume = r.volumeSons;
+            if (paletteChargee != Palette) ChargerPalette();
+        }
+
+        // Change de palette : les effets tout de suite, la musique des qu'elle est prete (fondu enchaine).
+        public void ChoisirPalette(int palette)
+        {
+            Sauvegardes.Reglages.paletteSons = Mathf.Clamp(palette, 0, Palettes.Length - 1);
+            Sauvegardes.EnregistrerReglages();
+            if (effets == null) Preparer();
+            else if (paletteChargee != Palette) ChargerPalette();
+        }
+
+        void ChargerPalette()
+        {
+            paletteChargee = Palette;
+            if (clips != null)
+                foreach (var c in clips) if (c != null) Destroy(c);
+            clips = CreerEffets(paletteChargee);
+            dernier = new float[clips.Length];
+            for (int i = 0; i < dernier.Length; i++) dernier[i] = -1f;
+            // La musique dure plus d'une demi-minute : on la fabrique a cote, sans figer l'image.
+            int palette = paletteChargee;
+            paletteComposee = palette;
+            composition = Task.Run(() =>
+            {
+                var donnees = Musique.Composer(palette, out int images);
+                imagesComposees = images;
+                return donnees;
+            });
         }
 
         public void Jouer(Type type)
         {
             if (effets == null || clips == null) Preparer();
+            // Le meme son demande deux fois dans le meme instant (un bouton et l'action qu'il lance) ne s'entend qu'une fois.
+            if (Time.unscaledTime - dernier[(int)type] < 0.05f) return;
+            dernier[(int)type] = Time.unscaledTime;
             effets.PlayOneShot(clips[(int)type]);
         }
 
-        // Clic d'un bouton de l'interface. Deux clics tres rapproches n'en font qu'un.
+        // Joue un son un peu plus tard : le temps que l'outil arrive sur la piece.
+        public void JouerDans(Type type, float delai)
+        {
+            if (delai <= 0f) Jouer(type);
+            else StartCoroutine(Differer(type, delai));
+        }
+
+        IEnumerator Differer(Type type, float delai)
+        {
+            yield return new WaitForSecondsRealtime(delai);
+            Jouer(type);
+        }
+
+        // Le son d'un geste de montage, au moment ou l'outil touche la piece.
+        public void Geste(Finition f)
+        {
+            switch (f)
+            {
+                case Finition.PateThermique: JouerDans(Type.Pate, 0.45f); break;
+                case Finition.LevierSocket: JouerDans(Type.Levier, 0.6f); break;
+                case Finition.ClipsMemoire: JouerDans(Type.Clip, 0.4f); break;
+                case Finition.VisStockage:
+                case Finition.VisCarteGraphique: JouerDans(Type.Visser, 0.33f); break;
+                case Finition.RangerCables: JouerDans(Type.Lacher, 0.3f); break;
+                default: JouerDans(Type.Brancher, 0.55f); break;   // les cables : la prise s'enfonce a la fin
+            }
+        }
+
+        // Clic d'un bouton de l'interface. Deux clics tres rapproches n'en font qu'un,
+        // et la hauteur change un peu d'un clic a l'autre : une suite de clics ne sonne pas comme une machine.
         public void Clic()
         {
-            if (Time.unscaledTime - dernierClic < 0.05f) return;
-            dernierClic = Time.unscaledTime;
-            Jouer(Type.Clic);
+            if (effets == null || clips == null) Preparer();
+            if (Time.unscaledTime - dernier[(int)Type.Clic] < 0.05f) return;
+            dernier[(int)Type.Clic] = Time.unscaledTime;
+            clics.pitch = Hauteurs[rangClic++ % Hauteurs.Length];
+            clics.PlayOneShot(clips[(int)Type.Clic]);
         }
 
         void Update()
@@ -127,6 +168,34 @@ namespace PCArchitecte
             float cible = Mathf.Clamp01(Rotor.Vitesse / 9f);
             souffle.volume = Mathf.MoveTowards(souffle.volume, cible * 0.3f * Sauvegardes.Reglages.volumeSons, Time.unscaledDeltaTime * 0.4f);
             souffle.pitch = Mathf.Lerp(0.7f, 1.2f, cible);
+
+            // La musique fabriquee a cote est prete : elle attend que l'ancienne se soit effacee.
+            if (composition != null && composition.IsCompleted)
+            {
+                if (composition.Status == TaskStatus.RanToCompletion && paletteComposee == paletteChargee)
+                {
+                    if (suivante != null) Destroy(suivante);
+                    suivante = AudioClip.Create("Musique " + Palettes[paletteComposee], imagesComposees, 2, Musique.Frequence, false);
+                    suivante.SetData(composition.Result, 0);
+                }
+                else if (composition.IsFaulted) Debug.LogError("[PC Architecte] Musique non fabriquée : " + composition.Exception?.GetBaseException().Message);
+                composition = null;
+            }
+            float visee = Sauvegardes.Reglages.volumeMusique * 0.5f;
+            if (suivante != null)
+            {
+                musique.volume = Mathf.MoveTowards(musique.volume, 0f, Time.unscaledDeltaTime * 1.6f);
+                if (musique.volume <= 0.001f || !musique.isPlaying)
+                {
+                    var ancienne = musique.clip;
+                    musique.Stop();
+                    musique.clip = suivante;
+                    suivante = null;
+                    musique.Play();
+                    if (ancienne != null) Destroy(ancienne);
+                }
+            }
+            else musique.volume = Mathf.MoveTowards(musique.volume, visee, Time.unscaledDeltaTime * 0.7f);
         }
 
         // ------------------------------------------------------------ briques sonores
@@ -135,13 +204,44 @@ namespace PCArchitecte
         static float Note(float t, float attaque, float extinction) =>
             t < 0f ? 0f : (1f - Mathf.Exp(-t / attaque)) * Mathf.Exp(-t / extinction);
 
-        // Note de cloche douce (type marimba) : une fondamentale et deux harmoniques qui s'eteignent plus vite.
-        static float Cloche(float hauteur, float t, float extinction)
+        // L'instrument de chaque palette : (hauteur, instant, extinction) -> onde.
+        delegate float Voix(float hauteur, float t, float extinction);
+
+        // Marimba : lame de bois frappee, ronde et brillante a la fois.
+        static float Marimba(float h, float t, float e)
         {
             if (t < 0f) return 0f;
-            return Mathf.Sin(Tau * hauteur * t) * Note(t, 0.004f, extinction)
-                 + Mathf.Sin(Tau * hauteur * 2f * t) * Note(t, 0.003f, extinction * 0.45f) * 0.28f
-                 + Mathf.Sin(Tau * hauteur * 4f * t) * Note(t, 0.002f, extinction * 0.18f) * 0.1f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w) * Mathf.Exp(-t / e) + Mathf.Sin(w * 4f) * Mathf.Exp(-t / (e * 0.14f)) * 0.3f + Mathf.Sin(w * 9.2f) * Mathf.Exp(-t / (e * 0.05f)) * 0.1f)
+                 * (1f - Mathf.Exp(-t / 0.002f));
+        }
+
+        // Console de jeu : onde carree adoucie (trois harmoniques impaires seulement).
+        static float Borne(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            float s = Mathf.Sin(w) + Mathf.Sin(w * 3f) / 3f + (h * 5f < 9000f ? Mathf.Sin(w * 5f) / 5f : 0f);
+            return s * 1.05f * Note(t, 0.002f, e * 0.8f);
+        }
+
+        // Piano electrique : la note s'ouvre brillante puis s'arrondit.
+        static float Piano(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w + 1.1f * Mathf.Exp(-t / 0.25f) * Mathf.Sin(w)) * Mathf.Exp(-t / e) + Mathf.Sin(w * 2f) * 0.18f * Mathf.Exp(-t / (e * 0.5f))
+                  + Mathf.Sin(w * 7f) * 0.05f * Mathf.Exp(-t / 0.02f)) * (1f - Mathf.Exp(-t / 0.004f));
+        }
+
+        // Synthetiseur : dents de scie pincees, dont les harmoniques hautes s'eteignent les premieres.
+        static float Synthe(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t, s = 0f;
+            int n = Mathf.Clamp((int)(9000f / h), 2, 6);
+            for (int k = 1; k <= n; k++) s += Mathf.Sin(w * k) / k * Mathf.Exp(-t * (k - 1) / (e * 1.4f));
+            return s * 0.85f * Note(t, 0.003f, e);
         }
 
         // Note grave et ronde : presque une sinusoide, a peine epaissie.
@@ -161,12 +261,19 @@ namespace PCArchitecte
             return etatSouffle;
         }
 
+        // Petit choc sec : un grain de bruit et une resonance breve (vis, clip, prise).
+        static float Choc(float t, float hauteur, float duree)
+        {
+            if (t < 0f) return 0f;
+            return Souffle(0.9f) * Note(t, 0.0004f, duree * 0.5f) * 0.6f + Mathf.Sin(Tau * hauteur * t) * Note(t, 0.0004f, duree);
+        }
+
         static AudioClip Creer(string nom, float duree, System.Func<float, float> onde)
         {
             int n = Mathf.CeilToInt(duree * Frequence);
             var donnees = new float[n];
             etatSouffle = 0f;
-            // Les derniers millièmes de seconde sont ramenes a zero : aucun son ne se termine sur un claquement.
+            // Les derniers milliemes de seconde sont ramenes a zero : aucun son ne se termine sur un claquement.
             int fin = Frequence / 200;
             for (int i = 0; i < n; i++)
             {
@@ -178,69 +285,120 @@ namespace PCArchitecte
             return clip;
         }
 
-        // Musique d'ambiance, en boucle de 40 secondes : une nappe chaude de quatre accords lents,
-        // une basse tres douce, et quelques notes de cloche eparses par-dessus.
-        static AudioClip CreerMusique()
+        // ------------------------------------------------------------ les effets d'une palette
+
+        // Notes utiles (en hertz).
+        const float Sol4 = 392f, Do5 = 523.25f, Mi5 = 659.25f, Sol5 = 783.99f, Si5 = 987.77f, Do6 = 1046.5f, Mi6 = 1318.5f, Sol6 = 1567.98f, Do7 = 2093f;
+
+        static AudioClip[] CreerEffets(int palette)
         {
-            const float dureeAccord = 10f;
-            float[][] accords =
+            Voix v = palette == 1 ? Borne : palette == 2 ? Piano : palette == 3 ? (Voix)Synthe : Marimba;
+            var c = new AudioClip[System.Enum.GetValues(typeof(Type)).Length];
+
+            // Clic : chaque palette a le sien.
+            switch (palette)
             {
-                new[] { 130.81f, 196.00f, 246.94f, 329.63f },   // do majeur 7
-                new[] { 110.00f, 164.81f, 196.00f, 261.63f },   // la mineur 7
-                new[] { 87.31f, 130.81f, 164.81f, 220.00f },    // fa majeur 7
-                new[] { 98.00f, 146.83f, 220.00f, 246.94f },    // sol 9
-            };
-            int parAccord = Mathf.RoundToInt(dureeAccord * FrequenceMusique);
-            int total = parAccord * accords.Length;
-            var donnees = new float[total];
-            var alea = new System.Random(5);
-            for (int a = 0; a < accords.Length; a++)
-            {
-                // Nappe : chaque note deborde sur l'accord suivant pour que rien ne claque (la boucle se referme sur elle-meme).
-                foreach (float note in accords[a])
-                {
-                    int longueur = Mathf.RoundToInt(parAccord * 1.5f);
-                    for (int i = 0; i < longueur; i++)
-                    {
-                        float t = i / (float)FrequenceMusique;
-                        float enveloppe = Mathf.Sin(Mathf.PI * i / longueur);
-                        enveloppe *= enveloppe;
-                        // Deux oscillateurs a peine desaccordes et une lente respiration du volume.
-                        float respiration = 0.85f + 0.15f * Mathf.Sin(Tau * 0.11f * t + note);
-                        float s = Mathf.Sin(Tau * note * t) + Mathf.Sin(Tau * note * 1.003f * t) * 0.8f + Mathf.Sin(Tau * note * 2f * t) * 0.07f;
-                        donnees[(a * parAccord + i) % total] += s * enveloppe * respiration * 0.036f;
-                    }
-                }
-                // Basse : la fondamentale, une octave plus bas.
-                {
-                    float grave = accords[a][0] * 0.5f;
-                    int longueur = Mathf.RoundToInt(parAccord * 1.2f);
-                    for (int i = 0; i < longueur; i++)
-                    {
-                        float enveloppe = Mathf.Sin(Mathf.PI * i / longueur);
-                        donnees[(a * parAccord + i) % total] += Mathf.Sin(Tau * grave * i / FrequenceMusique) * enveloppe * enveloppe * 0.05f;
-                    }
-                }
-                // Cloches : trois ou quatre notes de l'accord, deux octaves plus haut, posees sans regularite.
-                int cloches = 3 + alea.Next(2);
-                for (int c = 0; c < cloches; c++)
-                {
-                    float hauteur = accords[a][alea.Next(accords[a].Length)] * 4f;
-                    int depart = a * parAccord + Mathf.RoundToInt((float)(c + alea.NextDouble() * 0.6) / cloches * parAccord);
-                    int longueur = FrequenceMusique * 3;
-                    for (int i = 0; i < longueur; i++)
-                        donnees[(depart + i) % total] += Cloche(hauteur, i / (float)FrequenceMusique, 0.9f) * 0.022f;
-                }
+                case 1:   // deux bips brefs qui montent
+                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t => (Borne(Mi6, t, 0.02f) + Borne(Sol6 * 1.122f, t - 0.028f, 0.03f)) * 0.16f);
+                    break;
+                case 2:   // un petit bloc de bois
+                    c[(int)Type.Clic] = Creer("Clic", 0.08f, t =>
+                        (Mathf.Sin(Tau * 880f * t) * Note(t, 0.0006f, 0.014f) + Mathf.Sin(Tau * 1980f * t) * Note(t, 0.0004f, 0.006f) * 0.5f + Souffle(0.6f) * Note(t, 0.0003f, 0.003f) * 0.4f) * 0.2f);
+                    break;
+                case 3:   // une corde de synthetiseur pincee
+                    c[(int)Type.Clic] = Creer("Clic", 0.12f, t => Synthe(880f * (1f + 0.12f * Mathf.Exp(-t / 0.012f)), t, 0.035f) * 0.2f);
+                    break;
+                default:  // une bulle qui eclate, et la lame de marimba qui lui repond
+                    c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
+                        Mathf.Sin(Tau * (520f * t + 9000f * t * t)) * Note(t, 0.001f, 0.02f) * 0.26f + Marimba(Do6, t - 0.004f, 0.035f) * 0.1f);
+                    break;
             }
-            var clip = AudioClip.Create("Ambiance", total, 1, FrequenceMusique, false);
-            clip.SetData(donnees, 0);
-            return clip;
+
+            // Onglet : deux notes minuscules, a peine un tic.
+            c[(int)Type.Onglet] = Creer("Onglet", 0.14f, t => (v(Sol5, t, 0.035f) + v(Do6, t - 0.03f, 0.05f) * 0.8f) * 0.065f);
+
+            // Selection : une quinte qui monte, comme un « oui ».
+            c[(int)Type.Selection] = Creer("Selection", 0.32f, t => (v(Do5, t, 0.09f) + v(Sol5, t - 0.05f, 0.13f) * 0.8f) * 0.12f);
+
+            // Pose : un appui sourd, puis deux notes claires (la piece est en place).
+            c[(int)Type.Pose] = Creer("Pose", 0.5f, t =>
+                Mathf.Sin(Tau * (150f * t - 420f * t * t)) * Note(t, 0.003f, 0.06f) * (t < 0.17f ? 0.4f : 0f)
+                + Souffle(0.15f) * Note(t, 0.001f, 0.012f) * 0.2f
+                + v(Mi5, t - 0.03f, 0.11f) * 0.09f + v(Do6, t - 0.1f, 0.16f) * 0.08f);
+
+            // Retrait : la meme quinte, a l'envers.
+            c[(int)Type.Retrait] = Creer("Retrait", 0.34f, t => (v(Sol5, t, 0.08f) + v(Do5, t - 0.06f, 0.13f) * 0.8f) * 0.11f);
+
+            // Erreur : deux notes graves et rondes qui descendent. On comprend « non » sans sursauter.
+            c[(int)Type.Erreur] = Creer("Erreur", 0.5f, t => (Ronde(233.08f, t, 0.12f) + Ronde(174.61f, t - 0.13f, 0.2f)) * 0.2f);
+
+            // Reussite : un accord majeur egrene vers l'aigu, vif et joyeux.
+            c[(int)Type.Reussite] = Creer("Reussite", 1.3f, t =>
+                (v(Do5, t, 0.25f) + v(Mi5, t - 0.07f, 0.25f) + v(Sol5, t - 0.14f, 0.28f) + v(Do6, t - 0.21f, 0.4f) + v(Mi6, t - 0.3f, 0.5f) * 0.7f) * 0.1f);
+
+            // Etoile : trois notes hautes qui scintillent.
+            c[(int)Type.Etoile] = Creer("Etoile", 0.9f, t => (v(Mi6, t, 0.2f) + v(Sol6, t - 0.05f, 0.22f) * 0.7f + v(Do7, t - 0.1f, 0.3f) * 0.5f) * 0.085f);
+
+            // Ouvrir, fermer : trois notes rapides qui montent ou qui redescendent, sur un filet d'air.
+            c[(int)Type.Ouvrir] = Creer("Ouvrir", 0.4f, t =>
+                (v(Sol4, t, 0.06f) * 0.6f + v(Do5, t - 0.04f, 0.08f) * 0.7f + v(Mi5, t - 0.08f, 0.13f)) * 0.07f
+                + Souffle(0.35f) * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.16f)), 2f) * 0.035f);
+            c[(int)Type.Fermer] = Creer("Fermer", 0.36f, t => (v(Mi5, t, 0.06f) + v(Do5, t - 0.04f, 0.08f) * 0.8f + v(Sol4, t - 0.08f, 0.1f) * 0.7f) * 0.06f);
+
+            // Saisir : un petit « hop » qui monte. Lacher : le meme qui se pose.
+            c[(int)Type.Saisir] = Creer("Saisir", 0.14f, t => Mathf.Sin(Tau * (300f * t + 3000f * t * t)) * Note(t, 0.002f, 0.03f) * 0.2f + Souffle(0.5f) * Note(t, 0.0005f, 0.004f) * 0.06f);
+            c[(int)Type.Lacher] = Creer("Lacher", 0.2f, t =>
+                Mathf.Sin(Tau * (220f * t - 520f * t * t)) * Note(t, 0.002f, 0.045f) * (t < 0.2f ? 0.3f : 0f) + Souffle(0.3f) * Note(t, 0.0006f, 0.008f) * 0.12f);
+
+            // Les gestes du montage : des bruits d'atelier, les memes pour toutes les palettes.
+            c[(int)Type.Visser] = Creer("Visser", 0.34f, t =>
+            {
+                float s = 0f;
+                for (int i = 0; i < 5; i++) s += Choc(t - i * 0.055f, 2300f + i * 90f, 0.006f) * (0.75f + 0.06f * i);
+                return s * 0.2f;
+            });
+            c[(int)Type.Clip] = Creer("Clip", 0.3f, t =>
+                (Choc(t, 3100f, 0.006f) + Mathf.Sin(Tau * 1500f * t) * Note(t, 0.0005f, 0.012f) * 0.8f
+               + Choc(t - 0.11f, 3300f, 0.006f) + Mathf.Sin(Tau * 1600f * Mathf.Max(0f, t - 0.11f)) * Note(t - 0.11f, 0.0005f, 0.012f) * 0.8f) * 0.2f);
+            c[(int)Type.Brancher] = Creer("Brancher", 0.25f, t =>
+                Mathf.Sin(Tau * (160f * t - 380f * t * t)) * Note(t, 0.002f, 0.05f) * (t < 0.2f ? 0.34f : 0f) + Choc(t - 0.018f, 2200f, 0.005f) * 0.16f);
+            c[(int)Type.Pate] = Creer("Pate", 0.42f, t =>
+            {
+                float forme = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.3f));
+                return Souffle(0.04f + 0.22f * forme) * forme * forme * 0.3f + Mathf.Sin(Tau * (300f + 900f * (t - 0.26f)) * (t - 0.26f)) * Note(t - 0.26f, 0.002f, 0.03f) * 0.12f;
+            });
+            c[(int)Type.Levier] = Creer("Levier", 0.3f, t =>
+                (Mathf.Sin(Tau * 1870f * t) + Mathf.Sin(Tau * 2930f * t) * 0.6f + Mathf.Sin(Tau * 4410f * t) * 0.3f) * Note(t, 0.0004f, 0.02f) * 0.1f
+                + Mathf.Sin(Tau * 140f * t) * Note(t, 0.002f, 0.05f) * 0.3f + Souffle(0.7f) * Note(t, 0.0003f, 0.004f) * 0.15f);
+
+            // Ajout a la liste : deux notes claires, comme une piece qu'on gagne.
+            c[(int)Type.Ajout] = Creer("Ajout", 0.6f, t => (v(Si5, t, 0.07f) + v(Mi6, t - 0.07f, 0.25f)) * 0.1f);
+
+            // Photo : l'obturateur s'ouvre et se referme.
+            c[(int)Type.Photo] = Creer("Photo", 0.2f, t =>
+                (Souffle(0.8f) * Note(t, 0.0004f, 0.007f) + Souffle(0.6f) * Note(t - 0.07f, 0.0004f, 0.012f) + Mathf.Sin(Tau * 2900f * t) * Note(t - 0.07f, 0.0004f, 0.008f) * 0.3f) * 0.28f);
+
+            // Demarrage : un souffle qui s'ouvre et une note grave qui monte, comme des ventilateurs qui se lancent.
+            c[(int)Type.Demarrage] = Creer("Demarrage", 1.4f, t =>
+            {
+                float forme = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.4f));
+                return (Souffle(0.02f + 0.1f * t) * 0.5f + Mathf.Sin(Tau * (55f + 45f * t) * t) * 0.28f) * forme * forme * 0.32f;
+            });
+
+            // Bip de la carte mere : trois notes breves, arrondies au debut et a la fin.
+            c[(int)Type.Bip] = Creer("Bip", 0.9f, t =>
+            {
+                float local = t % 0.3f;
+                return local < 0.18f ? Mathf.Sin(Tau * 880f * t) * Mathf.Sin(Mathf.PI * local / 0.18f) * 0.13f : 0f;
+            });
+            return c;
         }
 
         // Souffle d'air : bruit adouci (chaque echantillon moyenne avec les precedents), en boucle de 2 secondes.
         static AudioClip CreerSouffle()
         {
-            int n = FrequenceMusique * 2;
+            const int frequence = 22050;
+            int n = frequence * 2;
             var donnees = new float[n];
             var alea = new System.Random(7);
             float lisse = 0f;
@@ -250,7 +408,7 @@ namespace PCArchitecte
                 donnees[i] = lisse;
             }
             // Fondu entre la fin et le debut pour que la boucle ne s'entende pas.
-            int fondu = FrequenceMusique / 10;
+            int fondu = frequence / 10;
             for (int i = 0; i < fondu; i++)
             {
                 float k = i / (float)fondu;
@@ -258,9 +416,42 @@ namespace PCArchitecte
             }
             var boucle = new float[n - fondu];
             System.Array.Copy(donnees, boucle, boucle.Length);
-            var clip = AudioClip.Create("Souffle", boucle.Length, 1, FrequenceMusique, false);
+            var clip = AudioClip.Create("Souffle", boucle.Length, 1, frequence, false);
             clip.SetData(boucle, 0);
             return clip;
         }
+
+#if UNITY_EDITOR
+        // Controle des sons sans les ecouter : ecrit chaque son et chaque musique en fichier WAV dans un dossier.
+        public static void EcrireFichiers(string dossier)
+        {
+            System.IO.Directory.CreateDirectory(dossier);
+            for (int p = 0; p < Palettes.Length; p++)
+            {
+                var donnees = Musique.Composer(p, out int images);
+                Wav(System.IO.Path.Combine(dossier, "musique-" + p + ".wav"), donnees, 2, Musique.Frequence);
+                var effets = CreerEffets(p);
+                for (int i = 0; i < effets.Length; i++)
+                {
+                    var echantillons = new float[effets[i].samples];
+                    effets[i].GetData(echantillons, 0);
+                    Wav(System.IO.Path.Combine(dossier, "effet-" + p + "-" + (Type)i + ".wav"), echantillons, 1, Frequence);
+                    DestroyImmediate(effets[i]);
+                }
+            }
+        }
+
+        static void Wav(string chemin, float[] donnees, int canaux, int frequence)
+        {
+            using (var f = new System.IO.BinaryWriter(System.IO.File.Create(chemin)))
+            {
+                int octets = donnees.Length * 2;
+                f.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); f.Write(36 + octets); f.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                f.Write(16); f.Write((short)1); f.Write((short)canaux); f.Write(frequence); f.Write(frequence * canaux * 2); f.Write((short)(canaux * 2)); f.Write((short)16);
+                f.Write(System.Text.Encoding.ASCII.GetBytes("data")); f.Write(octets);
+                foreach (float v in donnees) f.Write((short)Mathf.RoundToInt(Mathf.Clamp(v, -1f, 1f) * 32767f));
+            }
+        }
+#endif
     }
 }

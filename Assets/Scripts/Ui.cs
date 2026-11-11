@@ -613,6 +613,38 @@ namespace PCArchitecte
         }
 
         // Rangee d'onglets reunis dans un meme rail : l'onglet actif est plein.
+        // Classes qui disent quel son fait un bouton (voir InterfaceMenus) et comment le pointeur le montre (voir Pointeur).
+        public const string SonMuet = "son-muet", SonOnglet = "son-onglet", SonFermer = "son-fermer", SonAjout = "son-ajout";
+        public const string Saisissable = "saisissable";
+
+        // Poignee de saisie : six points et un mot. Elle dit « attrape-moi » ; c'est l'element qui la porte qui reagit.
+        public static VisualElement Poignee(string libelle)
+        {
+            var p = Ligne();
+            p.AddToClassList(Saisissable);
+            p.style.alignItems = Align.Center;
+            p.style.flexShrink = 0;
+            Remplissage(p, 9, 5);
+            Arrondir(p, 9);
+            Border(p, 1, Trait);
+            p.style.backgroundColor = FondDiscret;
+            Douceur(p);
+            var picto = Pictos.Creer("poignee", 15, Palette.TexteDoux);
+            picto.pickingMode = PickingMode.Ignore;
+            p.Add(picto);
+            Label texte = null;
+            if (!string.IsNullOrEmpty(libelle))
+            {
+                picto.style.marginRight = 5;
+                texte = Texte(libelle, 13, Palette.TexteDoux, true);
+                texte.pickingMode = PickingMode.Ignore;
+                p.Add(texte);
+            }
+            p.RegisterCallback<MouseEnterEvent>(_ => { Border(p, 1, Palette.Accent); Pictos.Teinter(picto, Palette.Accent); if (texte != null) texte.style.color = Palette.Texte; });
+            p.RegisterCallback<MouseLeaveEvent>(_ => { Border(p, 1, Trait); Pictos.Teinter(picto, Palette.TexteDoux); if (texte != null) texte.style.color = Palette.TexteDoux; });
+            return p;
+        }
+
         public static VisualElement Onglets(string[] noms, int actif, Action<int> choisir)
         {
             var ligne = Ligne();
@@ -625,6 +657,7 @@ namespace PCArchitecte
             {
                 int index = i;
                 var b = PetitBouton(noms[i], () => choisir(index), i == actif);
+                b.AddToClassList(SonOnglet);
                 if (i != actif)
                 {
                     // Dans le rail, un onglet au repos n'a pas de fond propre.
@@ -643,6 +676,7 @@ namespace PCArchitecte
         public static Button Fermer(Action action)
         {
             var b = BoutonPicto("fermer", null, action, false, 16);
+            b.AddToClassList(SonFermer);
             Remplissage(b, 7, 7);
             Arrondir(b, 20);
             return b;

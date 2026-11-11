@@ -414,7 +414,14 @@ namespace PCArchitecte
                 var installer = Ui.Bouton(Tr.T("Installer"), () => atelier.Installer(piece), refus == null);
                 installer.SetEnabled(refus == null);
                 actions.Add(installer);
-                // Attraper la carte (hors bouton) emporte la piece vers la vue 3D.
+                // Attraper la carte (hors bouton) emporte la piece vers la vue 3D : la poignee le rappelle.
+                carte.AddToClassList(Ui.Saisissable);
+                if (refus == null)
+                {
+                    var poignee = Ui.Poignee(Tr.T("Glisser"));
+                    poignee.style.marginLeft = 8;
+                    actions.Add(poignee);
+                }
                 carte.RegisterCallback<PointerDownEvent>(evt =>
                 {
                     if (evt.button != 0 || evt.target is Button) return;

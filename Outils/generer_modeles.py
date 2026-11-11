@@ -879,8 +879,8 @@ def decor(m):
         for col in range(14):
             m.boite((-6.2 + col * 0.2, 0.125, 1.1 - rang * 0.17), (0.16, 0.03, 0.13), "Panneau", 0.008)
     m.boite((-4.9, 0.115, 0.36), (1.2, 0.012, 0.03), "LueurAccent", 0)
-    m.boite((-2.95, 0.08, 0.8), (0.36, 0.14, 0.6), "Sombre", 0.06)
-    m.cylindre((-2.95, 0.15, 0.95), 0.04, 0.05, "x", "LueurAccent", 10)
+    _coque_souris(m, (-2.95, 0.0, 0.8), 0.38, 0.2, 0.66, "Sombre")
+    _details_souris(m, (-2.95, 0.0, 0.8), 0.38, 0.2, 0.66, "Panneau", "LueurAccent")
 
     # Lampe d'etabli articulee
     pied, coude, tete = (6.2, 0.06, 2.2), (6.4, 3.4, 2.4), (4.6, 5.6, 1.2)
@@ -1012,15 +1012,72 @@ def clavier(m, largeur, profondeur=1.4, rangees=6):
     m.boite((depart_x + colonnes * 0.46 * pas, 0.29, depart_z - (rangees - 1) * pas), (colonnes * 0.3 * pas, 0.1, 0.16), "Touche", 0.02)
 
 
+def _hauteur_souris(t):
+    # Le dos est bombe un peu en arriere du milieu, et la coque descend vers les boutons (t = 1 : l'avant).
+    return 0.42 + 0.58 * math.sin(math.pi * (0.18 + 0.72 * t))
+
+
+def _largeur_souris(t):
+    return 0.84 + 0.16 * math.sin(math.pi * (0.25 + 0.6 * t))
+
+
+def _dessus_souris(z, hauteur, longueur):
+    """Hauteur de la coque sur son axe, a la distance z du milieu (z positif vers l'avant)."""
+    uz = max(-0.999, min(0.999, z / (longueur / 2)))
+    return hauteur * (1 - uz * uz) ** 0.35 * _hauteur_souris((uz + 1) / 2) + 0.04 * hauteur
+
+
+def _coque_souris(m, centre, largeur, hauteur, longueur, materiau, penche=0.0, segments=30):
+    """Coque de souris posee sur sa base : un galet a fond plat, au dos bombe, plus bas et plus etroit vers l'avant.
+    « penche » couche la coque sur le cote (souris verticale)."""
+    r = bmesh.ops.create_uvsphere(m.bm, u_segments=segments, v_segments=segments // 2, radius=1.0)
+    for v in r["verts"]:
+        ux, uy, uz = -v.co.x, v.co.z, -v.co.y          # la sphere unite, lue dans le repere Unity
+        rayon = math.sqrt(max(0.0, 1.0 - uz * uz))
+        cx, cy = (ux / rayon, uy / rayon) if rayon > 1e-6 else (0.0, 0.0)
+        t = (uz + 1) / 2
+        s = rayon ** 0.7                               # bouts plus ronds que ceux d'une sphere
+        x = cx * s * largeur / 2 * _largeur_souris(t)
+        y = (cy ** 0.85) * s * hauteur * _hauteur_souris(t) if cy >= 0 else cy * s * 0.04 * hauteur
+        y += 0.04 * hauteur
+        v.co = vb((centre[0] + x + penche * y, centre[1] + y, centre[2] + uz * longueur / 2))
+    m._marquer(materiau, lambda f: True)
+
+
+def _details_souris(m, centre, largeur, hauteur, longueur, sombre, lueur):
+    """Ce qui fait reconnaitre une souris : la fente entre les deux boutons, la molette, les boutons du pouce."""
+    cx, cy, cz = centre
+    # Fente entre les deux boutons, du nez jusqu'au milieu du dos
+    pas = longueur * 0.058
+    for k in range(7):
+        z = longueur * 0.1 + k * pas
+        m.boite((cx, cy + _dessus_souris(z, hauteur, longueur) - hauteur * 0.012, cz + z), (largeur * 0.024, hauteur * 0.05, pas * 1.25), sombre, 0)
+    # Molette, a moitie rentree dans la coque
+    zm = longueur * 0.27
+    m.cylindre((cx, cy + _dessus_souris(zm, hauteur, longueur) - hauteur * 0.08, cz + zm), hauteur * 0.2, largeur * 0.12, "x", sombre, 14)
+    if lueur:
+        m.anneau((cx, cy + _dessus_souris(zm, hauteur, longueur) - hauteur * 0.08, cz + zm), hauteur * 0.215, hauteur * 0.16, largeur * 0.035, "x", lueur, 14)
+        # Petit voyant sur le dos
+        zd = -longueur * 0.24
+        m.cylindre((cx, cy + _dessus_souris(zd, hauteur, longueur) - hauteur * 0.01, cz + zd), largeur * 0.1, hauteur * 0.03, "y", lueur, 16)
+    # Deux boutons sous le pouce, sur le flanc gauche
+    for z in (longueur * 0.1, -longueur * 0.07):
+        m.boite((cx - largeur * 0.455, cy + hauteur * 0.5, cz + z), (largeur * 0.06, hauteur * 0.17, longueur * 0.14), sombre, hauteur * 0.02)
+
+
 def souris(m, verticale=False):
     if verticale:
-        _ellipsoide(m, (0, 0.38, 0), (0.36, 0.42, 0.6), "Principal")
-        _ellipsoide(m, (0.12, 0.62, 0.05), (0.3, 0.38, 0.5), "Principal")
-        m.boite((0, 0.03, 0), (0.7, 0.06, 1.1), "Noir", 0.02)
+        # Souris verticale : la main s'y pose comme pour une poignee de main.
+        m.boite((0.03, 0.03, 0), (0.78, 0.06, 1.14), "Noir", 0.02)
+        _coque_souris(m, (-0.08, 0.05, 0), 0.5, 0.8, 1.16, "Principal", penche=0.3)
+        m.cylindre((0.3, 0.62, 0.36), 0.075, 0.07, "x", "Sombre", 14)
+        m.boite((0.31, 0.6, 0.2), (0.014, 0.3, 0.46), "Sombre", 0)
+        for z in (0.14, -0.04):
+            m.boite((-0.3, 0.3, z), (0.04, 0.07, 0.15), "Sombre", 0.01)
     else:
-        _ellipsoide(m, (0, 0.14, 0), (0.33, 0.24, 0.62), "Principal")
-        m.cylindre((0, 0.33, 0.22), 0.07, 0.1, "x", "Sombre", 12)
-        m.boite((0, 0.3, 0.3), (0.012, 0.1, 0.5), "Sombre", 0)
+        m.boite((0, 0.012, 0), (0.44, 0.024, 0.98), "Noir", 0.01)
+        _coque_souris(m, (0, 0.01, 0), 0.64, 0.38, 1.24, "Principal")
+        _details_souris(m, (0, 0.01, 0), 0.64, 0.38, 1.24, "Sombre", "Retro")
 
 
 def casque(m, micro=False):
@@ -1307,13 +1364,20 @@ def principal():
             meta = os.path.join(dossier, fichier + ".meta")
             if os.path.exists(meta):
                 os.remove(meta)
+    # Sans autre argument, tout est refait ; sinon seulement les modeles nommes apres le dossier.
+    seuls = sys.argv[sys.argv.index("--") + 2:]
+    inconnus = [n for n in seuls if n not in MODELES]
+    if inconnus:
+        raise SystemExit("modeles inconnus : " + ", ".join(inconnus))
     total = 0
     for nom in sorted(MODELES):
+        if seuls and nom not in seuls:
+            continue
         fabrique, arguments = MODELES[nom]
         modele = Modele(nom)
         fabrique(modele, *arguments)
         total += modele.exporter(dossier)
-    print(f"[modeles] {len(MODELES)} modeles, {total} faces au total")
+    print(f"[modeles] {len(seuls) if seuls else len(MODELES)} modeles, {total} faces au total")
 
 
 principal()

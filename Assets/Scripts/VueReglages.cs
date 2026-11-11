@@ -17,6 +17,15 @@ namespace PCArchitecte
 
             if (section == Son)
             {
+                // Palette de sons : l'instrument des effets, le clic et la musique changent ensemble.
+                var noms = new string[Sons.Palettes.Length];
+                for (int i = 0; i < noms.Length; i++) noms[i] = Tr.T(Sons.Palettes[i]);
+                Rangee(contenu, Tr.T("Palette de sons"), Tr.T(Sons.Descriptions[Sons.Palette]), Ui.Onglets(noms, Sons.Palette, i =>
+                {
+                    sons.ChoisirPalette(i);
+                    sons.Jouer(Sons.Type.Reussite);
+                    rafraichir();
+                }));
                 Rangee(contenu, Tr.T("Effets sonores"), null, Curseur(r.volumeSons, v =>
                 {
                     r.volumeSons = v;

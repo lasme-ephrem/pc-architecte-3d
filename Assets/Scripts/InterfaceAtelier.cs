@@ -91,7 +91,8 @@ namespace PCArchitecte
             var racine = instance.document.rootVisualElement;
             if (racine?.panel == null) return false;
             var p = RuntimePanelUtils.ScreenToPanel(racine.panel, new Vector2(positionEcran.x, Screen.height - positionEcran.y));
-            return racine.panel.Pick(p) != null;
+            var dessous = racine.panel.Pick(p);
+            return dessous != null && dessous != racine;
         }
 
         // Reconstruit toute l'interface (changement de langue ou de taille de texte).
@@ -135,7 +136,7 @@ namespace PCArchitecte
             etiquettes.Clear();
             etiquettesDebit.Clear();
 
-            racine.pickingMode = PickingMode.Ignore;
+            racine.pickingMode = PickingMode.Position;   // voir Pointeur : la racine donne sa forme au pointeur au-dessus de la vue 3D
             Ui.AppliquerPolice(racine);
             racine.style.flexGrow = 1;
             racine.style.paddingLeft = racine.style.paddingRight = racine.style.paddingTop = racine.style.paddingBottom = 16;

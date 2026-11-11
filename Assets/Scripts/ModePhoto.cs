@@ -63,7 +63,7 @@ namespace PCArchitecte
             Sauvegardes.EnregistrerStats();
             Succes.Debloquer("photographe", atelier);
             var sons = GetComponent<Sons>();
-            if (sons) sons.Jouer(Sons.Type.Etoile);
+            if (sons) sons.Jouer(Sons.Type.Photo);
             Change?.Invoke();
         }
     }

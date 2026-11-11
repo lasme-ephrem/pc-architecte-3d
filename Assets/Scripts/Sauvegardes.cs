@@ -66,6 +66,7 @@ namespace PCArchitecte
         public bool formesRenforcees;
         public int couleurEclairage;
         public bool tutorielVu;
+        public int paletteSons;             // indice dans Sons.Palettes
     }
 
     // Garde sur le disque les configurations enregistrees, le montage en cours, la progression et les reglages.
@@ -91,7 +92,34 @@ namespace PCArchitecte
 
         // ---- Profils : un fichier par joueur. Le premier garde le nom historique « configurations.json ».
         static ListeProfils profils;
-        static string CheminProfils => Path.Combine(Application.persistentDataPath, "profils.json");
+        // Dossier des sauvegardes. Dans l'editeur Unity, un sous-dossier « Editeur » : les essais du developpement
+        // ne touchent jamais a la partie du joueur. Il est rempli une fois avec une copie de cette partie.
+        static string dossier;
+        public static string Dossier
+        {
+            get
+            {
+                if (dossier != null) return dossier;
+                dossier = Application.persistentDataPath;
+                if (Application.isEditor)
+                {
+                    string aPart = Path.Combine(dossier, "Editeur");
+                    try
+                    {
+                        if (!Directory.Exists(aPart))
+                        {
+                            Directory.CreateDirectory(aPart);
+                            foreach (var f in Directory.GetFiles(dossier, "*.json")) File.Copy(f, Path.Combine(aPart, Path.GetFileName(f)));
+                        }
+                        dossier = aPart;
+                    }
+                    catch (Exception e) { Debug.LogWarning("[PC Architecte] Dossier de sauvegarde de l'éditeur non créé : " + e.Message); }
+                }
+                return dossier;
+            }
+        }
+
+        static string CheminProfils => Path.Combine(Dossier, "profils.json");
 
         static void ChargerProfils()
         {
@@ -161,7 +189,7 @@ namespace PCArchitecte
             get
             {
                 ChargerProfils();
-                return Path.Combine(Application.persistentDataPath, profils.fichiers[profils.noms.IndexOf(profils.courant)]);
+                return Path.Combine(Dossier, profils.fichiers[profils.noms.IndexOf(profils.courant)]);
             }
         }
 
@@ -174,7 +202,7 @@ namespace PCArchitecte
             if (profils.noms.Contains(nom)) return Tr.T("Ce profil existe déjà.");
             int n = 2;
             string fichier;
-            do fichier = "profil-" + n++ + ".json"; while (profils.fichiers.Contains(fichier) || File.Exists(Path.Combine(Application.persistentDataPath, fichier)));
+            do fichier = "profil-" + n++ + ".json"; while (profils.fichiers.Contains(fichier) || File.Exists(Path.Combine(Dossier, fichier)));
             string langue = donnees.reglages.langue;
             Ecrire();
             profils.noms.Add(nom);
@@ -205,7 +233,7 @@ namespace PCArchitecte
             ChargerProfils();
             int i = profils.noms.IndexOf(nom);
             if (i < 0 || nom == profils.courant) return;
-            try { File.Delete(Path.Combine(Application.persistentDataPath, profils.fichiers[i])); }
+            try { File.Delete(Path.Combine(Dossier, profils.fichiers[i])); }
             catch (Exception e) { Debug.LogWarning("[PC Architecte] Fichier du profil non supprimé : " + e.Message); }
             profils.noms.RemoveAt(i);
             profils.fichiers.RemoveAt(i);
