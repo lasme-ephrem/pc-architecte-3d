@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 | Mon setup | Une pièce en 3D autour du PC : bureau, chaise et 69 articles réels à placer, trois ambiances, posture notée sur 100, photo. |
 | Profils | Plusieurs joueurs sur le même PC, chacun avec son emblème, sa couleur, ses montages, ses étoiles et ses réglages. |
 | Export | Fiche du montage en texte ou en image et code de partage `PCA1-...` à coller sur l'écran titre. |
-| Réglages | Langue, taille du texte, qualité, plein écran, volumes, palette de sons (Atelier, Arcade, Détente, Néon), couleur de l'éclairage, formes en plus des couleurs. |
+| Réglages | Langue, taille du texte, qualité, plein écran, volumes, palette de sons (Atelier, Détente, Lo-fi, Café, Nuage, Jardin zen, Lagon, Veillée), couleur de l'éclairage, formes en plus des couleurs. |
 
 ## Commandes
 
@@ -84,7 +84,7 @@ La désinstallation ne les efface pas : une réinstallation retrouve tout.
 | `Outils/prix` | Les relevés de prix (`releves/*.tsv` : produit, référence, prix, date, marchand, lien, caractéristiques). Après un changement : `python Outils/prix/assembler.py`, qui écrit `Assets/Resources/Donnees`. `CONSIGNES.md` explique comment faire un relevé. |
 | `Assets/Resources/Modeles` | Les 104 modèles 3D (pièces, mobilier et accessoires du setup), fabriqués par `Outils/generer_modeles.py` avec Blender. |
 | `Assets/Resources/Textures` | Les textures de matière, fabriquées par le menu **PC Architecte > Fabriquer les textures**. |
-| `Assets/Editor/Tests` | 67 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
+| `Assets/Editor/Tests` | 68 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
 | `Outils/traductions/anglais.tsv` | Les textes anglais. Après un changement : `python Outils/generer_anglais.py`. `python Outils/extraire_textes.py` liste les textes sans traduction. |
 | `Outils/installateur` | L'installateur (un petit programme C# compilé avec le compilateur fourni avec Windows) et son script de désinstallation. |
 

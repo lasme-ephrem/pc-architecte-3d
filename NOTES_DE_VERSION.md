@@ -1,5 +1,24 @@
 # Notes de version
 
+## 3.2.0 (12 novembre 2026)
+
+### Des ambiances calmes à la place d'Arcade et Néon
+- Les palettes **Arcade** et **Néon** sont retirées. **Atelier** et **Détente** restent telles quelles.
+- Six nouvelles palettes, toutes dans l'esprit de Détente, avec chacune sa musique, son clic et l'instrument de ses effets :
+  - **Lo-fi** : piano feutré, batterie douce et basse ronde, pour se concentrer ;
+  - **Café** : guitare nylon, contrebasse et flûte, façon bossa-nova ;
+  - **Nuage** : nappes qui flottent et cloches de verre, sans batterie ;
+  - **Jardin zen** : kalimba, flûte douce et carillon à vent ;
+  - **Lagon** : steel-drum, ukulélé et percussions légères ;
+  - **Veillée** : harpe et cordes en valse lente.
+- Les nouvelles musiques résonnent dans une salle (un écho doux, plus ample pour Nuage et Veillée). Elles durent de 32 secondes à une minute et bouclent sans couture.
+- Dans le menu, onglet **Son**, les palettes sont des cartes sur deux colonnes, chacune avec ce qu'on y entend. Un clic choisit une palette et la fait entendre tout de suite.
+- Le choix fait en 3.1 est repris : Atelier reste Atelier, Détente reste Détente ; qui avait Arcade ou Néon passe à Détente.
+
+### Pour les développeurs
+- La palette est gardée par son nom (`ambianceSons`) et non plus par un numéro : ajouter ou retirer une palette ne décale plus le choix des joueurs.
+- 68 tests automatiques.
+
 ## 3.1.0 (12 novembre 2026)
 
 ### Des sons plus gais, au choix

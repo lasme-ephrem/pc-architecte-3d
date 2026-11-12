@@ -306,6 +306,41 @@ namespace PCArchitecte.Tests
         }
 
         [Test]
+        public void Sons_ArcadeEtNeonRetirees_AncienReglageRepris()
+        {
+            CollectionAssert.DoesNotContain(Sons.Palettes, "Arcade");
+            CollectionAssert.DoesNotContain(Sons.Palettes, "Néon");
+            Assert.GreaterOrEqual(Sons.Palettes.Length, 7, "Atelier, Détente et au moins cinq ambiances calmes");
+            Assert.AreEqual(Sons.Codes.Length, Sons.Palettes.Length);
+            Assert.AreEqual(Sons.Codes.Length, Sons.Codes.Distinct().Count());
+            var r = Sauvegardes.Reglages;
+            string ambiance = r.ambianceSons;
+            int ancien = r.paletteSons;
+            try
+            {
+                // Reglage d'avant la 3.2, un numero : 0 Atelier, 1 Arcade, 2 Detente, 3 Neon.
+                r.ambianceSons = "";
+                r.paletteSons = 0;
+                Assert.AreEqual("Atelier", Sons.Palettes[Sons.Palette]);
+                foreach (int n in new[] { 1, 2, 3 })
+                {
+                    r.paletteSons = n;
+                    Assert.AreEqual("Détente", Sons.Palettes[Sons.Palette], "ancien numero " + n);
+                }
+                r.ambianceSons = "nuage";
+                Assert.AreEqual("Nuage", Sons.Palettes[Sons.Palette]);
+                r.ambianceSons = "arcade";
+                r.paletteSons = 1;
+                Assert.AreEqual("Détente", Sons.Palettes[Sons.Palette], "code inconnu");
+            }
+            finally
+            {
+                r.ambianceSons = ambiance;
+                r.paletteSons = ancien;
+            }
+        }
+
+        [Test]
         public void Pointeur_ChaqueFormeEstDessinee()
         {
             foreach (Pointeur.Forme f in System.Enum.GetValues(typeof(Pointeur.Forme)))
@@ -337,6 +372,8 @@ namespace PCArchitecte.Tests
                 if (francais.IsMatch(p.genre)) restes.Add(p.genre);
                 if (francais.IsMatch(p.OrigineDuPrix())) restes.Add(p.OrigineDuPrix());
             }
+            for (int i = 0; i < Sons.Palettes.Length; i++)
+                if (francais.IsMatch(Tr.T(Sons.Palettes[i]) + Tr.T(Sons.Descriptions[i]))) restes.Add(Sons.Palettes[i]);
             Setup.Etat.articles.Clear();
             Setup.Ergonomie(out var conseils);
             foreach (var c in conseils) if (francais.IsMatch(c.texte)) restes.Add(c.texte);

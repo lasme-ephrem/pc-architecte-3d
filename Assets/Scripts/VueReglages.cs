@@ -17,15 +17,7 @@ namespace PCArchitecte
 
             if (section == Son)
             {
-                // Palette de sons : l'instrument des effets, le clic et la musique changent ensemble.
-                var noms = new string[Sons.Palettes.Length];
-                for (int i = 0; i < noms.Length; i++) noms[i] = Tr.T(Sons.Palettes[i]);
-                Rangee(contenu, Tr.T("Palette de sons"), Tr.T(Sons.Descriptions[Sons.Palette]), Ui.Onglets(noms, Sons.Palette, i =>
-                {
-                    sons.ChoisirPalette(i);
-                    sons.Jouer(Sons.Type.Reussite);
-                    rafraichir();
-                }));
+                contenu.Add(GrillePalettes(sons, rafraichir));
                 Rangee(contenu, Tr.T("Effets sonores"), null, Curseur(r.volumeSons, v =>
                 {
                     r.volumeSons = v;
@@ -129,6 +121,85 @@ namespace PCArchitecte
         }
 
         // Une rangee : nom et aide a gauche, commande a droite.
+        // Palette de sons : une carte par ambiance, sur deux colonnes. L'instrument des effets, le clic et la musique changent ensemble ;
+        // un clic sur une carte la choisit et la fait entendre (son clic, puis son petit air de reussite).
+        static VisualElement GrillePalettes(Sons sons, Action rafraichir)
+        {
+            var bloc = Ui.Carte(Color.clear);
+            bloc.style.paddingTop = 12;
+            bloc.Add(Ui.Paragraphe(Tr.T("Palette de sons"), 16, Palette.Texte, true));
+            var aide = Ui.Paragraphe(Tr.T("Chaque palette change ensemble la musique, le clic et les effets. Clique sur une carte pour l'écouter."), 13, Palette.TexteDoux);
+            Ui.Marges(aide, 2, 0, 10, 0);
+            bloc.Add(aide);
+            var grille = Ui.Ligne();
+            grille.style.flexWrap = Wrap.Wrap;
+            grille.style.justifyContent = Justify.SpaceBetween;
+            grille.style.alignItems = Align.Stretch;
+            int choisie = Sons.Palette;
+            for (int i = 0; i < Sons.Palettes.Length; i++)
+            {
+                int index = i;
+                bool active = i == choisie;
+                var carte = new Button(() =>
+                {
+                    sons.ChoisirPalette(index);
+                    sons.Clic();
+                    sons.JouerDans(Sons.Type.Reussite, 0.15f);
+                    rafraichir();
+                });
+                Ui.Nettoyer(carte);
+                carte.AddToClassList(Ui.SonMuet);   // le son joue est celui de la palette choisie, pas celui d'avant
+                carte.style.width = Length.Percent(49.3f);
+                carte.style.marginBottom = 8;
+                carte.style.flexDirection = FlexDirection.Column;
+                carte.style.alignItems = Align.FlexStart;
+                carte.style.justifyContent = Justify.FlexStart;
+                Ui.Remplissage(carte, 12, 9);
+                Ui.Arrondir(carte, 12);
+                Ui.Douceur(carte);
+                Color repos = active ? Palette.Alpha(Palette.Accent, 0.16f) : Ui.FondDiscret;
+                carte.style.backgroundColor = repos;
+                carte.style.borderLeftWidth = carte.style.borderRightWidth = carte.style.borderTopWidth = carte.style.borderBottomWidth = 2;
+                Color bord = active ? Palette.Accent : Color.clear;
+                carte.style.borderLeftColor = carte.style.borderRightColor = carte.style.borderTopColor = carte.style.borderBottomColor = bord;
+                carte.RegisterCallback<MouseEnterEvent>(_ => carte.style.backgroundColor = Ui.FondSurvol);
+                carte.RegisterCallback<MouseLeaveEvent>(_ => carte.style.backgroundColor = repos);
+                carte.RegisterCallback<FocusInEvent>(_ =>
+                {
+                    carte.style.backgroundColor = Ui.FondSurvol;
+                    carte.style.borderLeftColor = carte.style.borderRightColor = carte.style.borderTopColor = carte.style.borderBottomColor = Palette.Texte;
+                });
+                carte.RegisterCallback<FocusOutEvent>(_ =>
+                {
+                    carte.style.backgroundColor = repos;
+                    carte.style.borderLeftColor = carte.style.borderRightColor = carte.style.borderTopColor = carte.style.borderBottomColor = bord;
+                });
+
+                var tete = Ui.Ligne();
+                tete.pickingMode = PickingMode.Ignore;
+                tete.style.alignSelf = Align.Stretch;
+                tete.style.justifyContent = Justify.SpaceBetween;
+                tete.style.alignItems = Align.Center;
+                var nom = Ui.Texte(Tr.T(Sons.Palettes[i]), 15, Palette.Texte, true);
+                nom.pickingMode = PickingMode.Ignore;
+                tete.Add(nom);
+                if (active)
+                {
+                    var marque = Ui.Texte(Tr.T("Choisie"), 12, Palette.Accent, true);
+                    marque.pickingMode = PickingMode.Ignore;
+                    tete.Add(marque);
+                }
+                carte.Add(tete);
+                var detail = Ui.Paragraphe(Tr.T(Sons.Descriptions[i]), 12, Palette.TexteDoux);
+                detail.pickingMode = PickingMode.Ignore;
+                detail.style.marginTop = 3;
+                carte.Add(detail);
+                grille.Add(carte);
+            }
+            bloc.Add(grille);
+            return bloc;
+        }
+
         static void Rangee(VisualElement contenu, string titre, string aide, VisualElement commande)
         {
             var rangee = Ui.Carte(Color.clear);

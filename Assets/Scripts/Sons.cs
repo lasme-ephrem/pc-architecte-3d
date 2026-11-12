@@ -7,7 +7,7 @@ namespace PCArchitecte
     // Tous les sons du jeu sont fabriques par le code : aucun fichier audio a importer.
     // Quatre sources : les effets, les clics, la musique, et le souffle des ventilateurs quand le PC tourne.
     // Le joueur choisit une palette de sons (Reglages) : chacune a son instrument, son clic et sa musique.
-    // Parti pris commun : des sons gais et ronds. Chaque note s'installe en quelques millisecondes (pas de claquement)
+    // Parti pris commun : des sons ronds et doux. Chaque note s'installe en quelques millisecondes (pas de claquement)
     // et s'eteint en s'arrondissant.
     public class Sons : MonoBehaviour
     {
@@ -17,17 +17,34 @@ namespace PCArchitecte
             Onglet, Ouvrir, Fermer, Saisir, Lacher, Visser, Clip, Brancher, Pate, Levier, Ajout, Photo
         }
 
-        // Les palettes, dans l'ordre du reglage. Les noms sont traduits a l'affichage.
-        public static readonly string[] Palettes = { "Atelier", "Arcade", "Détente", "Néon" };
+        // Les palettes, dans l'ordre du reglage. Le code est garde dans les reglages ; les noms sont traduits a l'affichage.
+        // Atelier est la seule palette entrainante ; les autres sont des ambiances calmes.
+        public static readonly string[] Codes = { "atelier", "detente", "lofi", "cafe", "nuage", "jardin", "lagon", "veillee" };
+        public static readonly string[] Palettes = { "Atelier", "Détente", "Lo-fi", "Café", "Nuage", "Jardin zen", "Lagon", "Veillée" };
         public static readonly string[] Descriptions =
         {
             "Marimba, basse qui rebondit et claquements de doigts : gai et entraînant.",
-            "Bips et mélodies de console de jeu : vif et joueur.",
             "Piano électrique sur un rythme tranquille : posé et chaleureux.",
-            "Synthétiseurs des années 80 : lumineux et énergique.",
+            "Piano feutré, batterie douce et basse ronde : idéal pour se concentrer.",
+            "Guitare nylon, contrebasse et flûte, façon bossa-nova : léger et ensoleillé.",
+            "Nappes qui flottent et cloches de verre, sans batterie : très calme.",
+            "Kalimba, flûte douce et carillon à vent : paisible et lumineux.",
+            "Steel-drum, ukulélé et percussions légères : une brise tropicale.",
+            "Harpe et cordes en valse lente : doux comme une fin de soirée.",
         };
 
-        public static int Palette => Mathf.Clamp(Sauvegardes.Reglages.paletteSons, 0, Palettes.Length - 1);
+        // La palette choisie. Jusqu'a la version 3.1, le reglage etait un numero (Atelier, Arcade, Detente, Neon) :
+        // Atelier reste Atelier ; Arcade et Neon n'existent plus, et passent a Detente comme Detente elle-meme.
+        public static int Palette
+        {
+            get
+            {
+                var r = Sauvegardes.Reglages;
+                int i = System.Array.IndexOf(Codes, r.ambianceSons);
+                if (i >= 0) return i;
+                return r.paletteSons == 0 ? 0 : 1;
+            }
+        }
 
         const int Frequence = 44100;
         const float Tau = 2f * Mathf.PI;
@@ -88,7 +105,7 @@ namespace PCArchitecte
         // Change de palette : les effets tout de suite, la musique des qu'elle est prete (fondu enchaine).
         public void ChoisirPalette(int palette)
         {
-            Sauvegardes.Reglages.paletteSons = Mathf.Clamp(palette, 0, Palettes.Length - 1);
+            Sauvegardes.Reglages.ambianceSons = Codes[Mathf.Clamp(palette, 0, Codes.Length - 1)];
             Sauvegardes.EnregistrerReglages();
             if (effets == null) Preparer();
             else if (paletteChargee != Palette) ChargerPalette();
@@ -216,15 +233,6 @@ namespace PCArchitecte
                  * (1f - Mathf.Exp(-t / 0.002f));
         }
 
-        // Console de jeu : onde carree adoucie (trois harmoniques impaires seulement).
-        static float Borne(float h, float t, float e)
-        {
-            if (t < 0f) return 0f;
-            float w = Tau * h * t;
-            float s = Mathf.Sin(w) + Mathf.Sin(w * 3f) / 3f + (h * 5f < 9000f ? Mathf.Sin(w * 5f) / 5f : 0f);
-            return s * 1.05f * Note(t, 0.002f, e * 0.8f);
-        }
-
         // Piano electrique : la note s'ouvre brillante puis s'arrondit.
         static float Piano(float h, float t, float e)
         {
@@ -234,14 +242,53 @@ namespace PCArchitecte
                   + Mathf.Sin(w * 7f) * 0.05f * Mathf.Exp(-t / 0.02f)) * (1f - Mathf.Exp(-t / 0.004f));
         }
 
-        // Synthetiseur : dents de scie pincees, dont les harmoniques hautes s'eteignent les premieres.
-        static float Synthe(float h, float t, float e)
+        // Piano feutre : sourd et doux, les aigus s'eteignent tres vite.
+        static float Feutre(float h, float t, float e)
         {
             if (t < 0f) return 0f;
-            float w = Tau * h * t, s = 0f;
-            int n = Mathf.Clamp((int)(9000f / h), 2, 6);
-            for (int k = 1; k <= n; k++) s += Mathf.Sin(w * k) / k * Mathf.Exp(-t * (k - 1) / (e * 1.4f));
-            return s * 0.85f * Note(t, 0.003f, e);
+            float w = Tau * h * t;
+            return (Mathf.Sin(w) * Mathf.Exp(-t / e) + Mathf.Sin(w * 2.002f) * 0.3f * Mathf.Exp(-t / (e * 0.5f)) + Mathf.Sin(w * 3.006f) * 0.1f * Mathf.Exp(-t / (e * 0.3f)))
+                 * (1f - Mathf.Exp(-t / 0.005f));
+        }
+
+        // Corde pincee (guitare nylon, harpe) : « position » dit ou le doigt pince la corde, les aigus s'eteignent les premiers.
+        static float Corde(float h, float t, float e, float position)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t, s = 0f, premiere = Mathf.Sin(Mathf.PI * position);
+            for (int k = 1; k <= 6; k++)
+                s += Mathf.Sin(w * k) * Mathf.Abs(Mathf.Sin(Mathf.PI * k * position)) / premiere / Mathf.Pow(k, 1.4f) * Mathf.Exp(-t * (1f + 0.55f * (k - 1)) / e);
+            return s * 0.75f * (1f - Mathf.Exp(-t / 0.0025f));
+        }
+
+        static float Guitare(float h, float t, float e) => Corde(h, t, e, 0.18f);
+        static float Harpe(float h, float t, float e) => Corde(h, t, e * 1.4f, 0.27f);
+
+        // Cloche de verre : presque pure, avec une octave legere.
+        static float Verre(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w) * Mathf.Exp(-t / (e * 1.3f)) + Mathf.Sin(w * 2f) * 0.22f * Mathf.Exp(-t / (e * 0.6f)) + Mathf.Sin(w * 3.01f) * 0.07f * Mathf.Exp(-t / (e * 0.3f)))
+                 * (1f - Mathf.Exp(-t / 0.003f));
+        }
+
+        // Kalimba : lame de metal pincee, avec son tintement aigu tres bref.
+        static float Kalimba(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w) * Mathf.Exp(-t / e) + (h * 5.93f < 16000f ? Mathf.Sin(w * 5.93f) * 0.28f * Mathf.Exp(-t / 0.03f) : 0f))
+                 * (1f - Mathf.Exp(-t / 0.0012f));
+        }
+
+        // Steel-drum : l'octave chante presque autant que la note.
+        static float SteelPan(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w) * Mathf.Exp(-t / e) + Mathf.Sin(w * 2f) * 0.55f * Mathf.Exp(-t / (e * 0.75f)) + Mathf.Sin(w * 3f) * 0.2f * Mathf.Exp(-t / (e * 0.45f)))
+                 * 0.75f * (1f - Mathf.Exp(-t / 0.003f));
         }
 
         // Note grave et ronde : presque une sinusoide, a peine epaissie.
@@ -292,23 +339,51 @@ namespace PCArchitecte
 
         static AudioClip[] CreerEffets(int palette)
         {
-            Voix v = palette == 1 ? Borne : palette == 2 ? Piano : palette == 3 ? (Voix)Synthe : Marimba;
+            string code = Codes[Mathf.Clamp(palette, 0, Codes.Length - 1)];
+            Voix v;
+            switch (code)
+            {
+                case "detente": v = Piano; break;
+                case "lofi": v = Feutre; break;
+                case "cafe": v = Guitare; break;
+                case "nuage": v = Verre; break;
+                case "jardin": v = Kalimba; break;
+                case "lagon": v = SteelPan; break;
+                case "veillee": v = Harpe; break;
+                default: v = Marimba; break;
+            }
             var c = new AudioClip[System.Enum.GetValues(typeof(Type)).Length];
 
-            // Clic : chaque palette a le sien.
-            switch (palette)
+            // Clic : chaque palette a le sien, toujours bref et doux.
+            switch (code)
             {
-                case 1:   // deux bips brefs qui montent
-                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t => (Borne(Mi6, t, 0.02f) + Borne(Sol6 * 1.122f, t - 0.028f, 0.03f)) * 0.16f);
-                    break;
-                case 2:   // un petit bloc de bois
+                case "detente":   // un petit bloc de bois
                     c[(int)Type.Clic] = Creer("Clic", 0.08f, t =>
                         (Mathf.Sin(Tau * 880f * t) * Note(t, 0.0006f, 0.014f) + Mathf.Sin(Tau * 1980f * t) * Note(t, 0.0004f, 0.006f) * 0.5f + Souffle(0.6f) * Note(t, 0.0003f, 0.003f) * 0.4f) * 0.2f);
                     break;
-                case 3:   // une corde de synthetiseur pincee
-                    c[(int)Type.Clic] = Creer("Clic", 0.12f, t => Synthe(880f * (1f + 0.12f * Mathf.Exp(-t / 0.012f)), t, 0.035f) * 0.2f);
+                case "lofi":      // une touche feutree, comme un clavier qu'on effleure
+                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t =>
+                        (Mathf.Sin(Tau * 520f * t) * Note(t, 0.0015f, 0.016f) + Souffle(0.3f) * Note(t, 0.0008f, 0.005f) * 0.5f) * 0.24f);
                     break;
-                default:  // une bulle qui eclate, et la lame de marimba qui lui repond
+                case "cafe":      // le « toc » d'une baguette sur le bord de la caisse
+                    c[(int)Type.Clic] = Creer("Clic", 0.07f, t =>
+                        (Mathf.Sin(Tau * 1650f * t) * Note(t, 0.0004f, 0.009f) + Mathf.Sin(Tau * 3900f * t) * Note(t, 0.0003f, 0.004f) * 0.35f + Souffle(0.8f) * Note(t, 0.0002f, 0.002f) * 0.3f) * 0.23f);
+                    break;
+                case "nuage":     // une goutte d'eau
+                    c[(int)Type.Clic] = Creer("Clic", 0.1f, t => Mathf.Sin(Tau * (700f * t + 4500f * t * t)) * Note(t, 0.001f, 0.022f) * 0.22f);
+                    break;
+                case "jardin":    // une lame de kalimba effleuree
+                    c[(int)Type.Clic] = Creer("Clic", 0.12f, t => Kalimba(Sol6, t, 0.04f) * 0.12f + Souffle(0.5f) * Note(t, 0.0003f, 0.002f) * 0.05f);
+                    break;
+                case "lagon":     // une noix de coco creuse
+                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t =>
+                        (Mathf.Sin(Tau * (640f + 120f * Mathf.Exp(-t / 0.01f)) * t) * Note(t, 0.0008f, 0.018f) + Mathf.Sin(Tau * 1500f * t) * Note(t, 0.0005f, 0.006f) * 0.35f) * 0.22f);
+                    break;
+                case "veillee":   // la lame d'une boite a musique
+                    c[(int)Type.Clic] = Creer("Clic", 0.15f, t =>
+                        (Mathf.Sin(Tau * Do7 * t) * Note(t, 0.0008f, 0.05f) + Mathf.Sin(Tau * Do7 * 2f * t) * Note(t, 0.0005f, 0.02f) * 0.15f) * 0.115f);
+                    break;
+                default:          // une bulle qui eclate, et la lame de marimba qui lui repond
                     c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
                         Mathf.Sin(Tau * (520f * t + 9000f * t * t)) * Note(t, 0.001f, 0.02f) * 0.26f + Marimba(Do6, t - 0.004f, 0.035f) * 0.1f);
                     break;
@@ -429,13 +504,13 @@ namespace PCArchitecte
             for (int p = 0; p < Palettes.Length; p++)
             {
                 var donnees = Musique.Composer(p, out int images);
-                Wav(System.IO.Path.Combine(dossier, "musique-" + p + ".wav"), donnees, 2, Musique.Frequence);
+                Wav(System.IO.Path.Combine(dossier, "musique-" + Codes[p] + ".wav"), donnees, 2, Musique.Frequence);
                 var effets = CreerEffets(p);
                 for (int i = 0; i < effets.Length; i++)
                 {
                     var echantillons = new float[effets[i].samples];
                     effets[i].GetData(echantillons, 0);
-                    Wav(System.IO.Path.Combine(dossier, "effet-" + p + "-" + (Type)i + ".wav"), echantillons, 1, Frequence);
+                    Wav(System.IO.Path.Combine(dossier, "effet-" + Codes[p] + "-" + (Type)i + ".wav"), echantillons, 1, Frequence);
                     DestroyImmediate(effets[i]);
                 }
             }

@@ -66,7 +66,8 @@ namespace PCArchitecte
         public bool formesRenforcees;
         public int couleurEclairage;
         public bool tutorielVu;
-        public int paletteSons;             // indice dans Sons.Palettes
+        public int paletteSons;             // ancien reglage (jusqu'a 3.1) : numero de palette, relu tant qu'aucune ambiance n'est choisie
+        public string ambianceSons = "";    // code de la palette de sons (Sons.Codes), vide : pas encore choisie depuis la 3.2
     }
 
     // Garde sur le disque les configurations enregistrees, le montage en cours, la progression et les reglages.
