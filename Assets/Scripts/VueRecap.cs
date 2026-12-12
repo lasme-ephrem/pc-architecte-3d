@@ -21,7 +21,7 @@ namespace PCArchitecte
 
             int pieces = lignes.FindAll(l => l.piece != null).Count;
             string sousTitre = lignes.Count == 0 ? Tr.T("Aucune pièce pour l'instant.")
-                : Tr.T("{0} articles  ·  prix constatés en France le {1}", lignes.Count, References.DateEnClair());
+                : Tr.T("{0} articles  ·  catalogue français du {1}", lignes.Count, References.DateEnClair());
             p.Add(Ui.EnTete("liste", Tr.T("Ma configuration"), () => { Oublier(); a.Ouvrir(Outil.Aucun); }, sousTitre));
 
             var corps = new VisualElement();
@@ -42,7 +42,7 @@ namespace PCArchitecte
             bool setupAnnonce = false;
             foreach (var l in lignes)
             {
-                if (l.piece == null && !setupAnnonce)
+                if (l.piece == null && !l.licence && !setupAnnonce)
                 {
                     var titre = Ui.TitreSection(Tr.T("Mon setup"));
                     Ui.Marges(titre, 10, 0, 6, 4);
@@ -68,14 +68,14 @@ namespace PCArchitecte
                 carteTotal.Add(Ui.Paragraphe(Tr.T("dont le PC : {0}  ·  le setup : {1}", Tr.Prix(total - setup), Tr.Prix(setup)), 13, Palette.TexteDoux));
             if (c.Budget > 0)
             {
-                int reste = c.Budget - rapport.prixTotal;
+                int reste = c.Budget - (total - setup);
                 var budget = Ui.Paragraphe(Tr.T("Budget du PC : {0}", Tr.Prix(c.Budget)) + "  ·  " + (reste >= 0 ? Tr.T("il reste {0}", Tr.Prix(reste)) : Tr.T("dépassé de {0}", Tr.Prix(-reste))), 13,
                     reste >= 0 ? Palette.Valide : Palette.Erreur, true);
                 budget.style.marginTop = 4;
                 carteTotal.Add(budget);
             }
             carteTotal.Add(Ui.Separateur(10));
-            Resume(carteTotal, "allumer", rapport.Pret ? Tr.T("Ce PC démarre") : rapport.complet ? Tr.T("Ce PC ne démarre pas encore") : Tr.T("Montage incomplet"), rapport.Pret ? Palette.Valide : Palette.Attention);
+            Resume(carteTotal, "allumer", rapport.Pret ? Tr.T("Montage vérifié") : rapport.complet ? Tr.T("Ce PC ne démarre pas encore") : Tr.T("Montage incomplet"), rapport.Pret ? Palette.Valide : Palette.Attention);
             Resume(carteTotal, "graphique", (c.Objectif == Objectif.Gamer ? Tr.T("Aptitude au jeu") : Tr.T("Aptitude à l'IA")) + " : " + Tr.T("{0} / 100", rapport.score), Palette.Texte);
             Resume(carteTotal, "eclair", Tr.T("{0} W en charge  ·  alimentation conseillée : {1} W", rapport.consommation, rapport.puissanceConseillee), Palette.Texte);
             cote.Add(carteTotal);

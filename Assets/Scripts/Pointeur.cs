@@ -33,7 +33,7 @@ namespace PCArchitecte
         {
             atelier = GetComponent<Atelier>();
             cam = Camera.main;
-            document = FindFirstObjectByType<UIDocument>();
+            document = FindAnyObjectByType<UIDocument>();
             if (document == null) { enabled = false; return; }
             Fabriquer();
             Attacher();

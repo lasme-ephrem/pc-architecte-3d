@@ -113,7 +113,6 @@ namespace PCArchitecte
 
         IEnumerator Tirer()
         {
-            var fin = new WaitForEndOfFrame();
             while (true)
             {
                 if (attente.Count == 0) { yield return null; continue; }
@@ -144,12 +143,11 @@ namespace PCArchitecte
                 var image = new RenderTexture(Largeur, Hauteur, 24, RenderTextureFormat.ARGB32) { name = "Vignette " + cle, antiAliasing = 4 };
                 image.Create();
                 appareil.targetTexture = image;
-                appareil.enabled = true;
-                yield return fin;
-                appareil.enabled = false;
+                appareil.Render();
                 appareil.targetTexture = null;
                 pretes[cle] = image;
                 Destroy(modele);
+                yield return null;
             }
         }
 

@@ -23,6 +23,7 @@ namespace PCArchitecte
                 ram = c.Obtenir(Emplacement.Memoire),
                 ssd = c.Obtenir(Emplacement.Stockage),
                 gpu = c.Obtenir(Emplacement.CarteGraphique),
+                ia = IA.PourTaille(c, TailleModeleGo),
                 disque = c.Obtenir(Emplacement.StockageSecondaire),
                 ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete,
             };
@@ -37,6 +38,7 @@ namespace PCArchitecte
         class Pieces
         {
             public Piece alim, carte, cpu, ram, ssd, gpu, disque, ecran;
+            public BilanIA ia;
             public int debitSsd;
             public float vitesseSsd;
         }
@@ -165,34 +167,45 @@ namespace PCArchitecte
         static Scenario IALocale(Pieces p)
         {
             var s = new Scenario { nom = Tr.T("Faire répondre une IA"), resume = Tr.T("Un modèle de langage de {0} Go tourne sur ta machine, sans Internet.", Mathf.RoundToInt(TailleModeleGo)) };
-            float deborde = Mathf.Max(0f, TailleModeleGo - p.gpu.vramGo);
-            bool tientEnVram = deborde <= 0f;
-            float ramChargement = TailleModeleGo + 4f;
-            float ramEnCalcul = tientEnVram ? 6f : deborde + 6f;
+            s.calculReparti = true;
+            var bilan = p.ia;
+            bool tientEnVram = bilan.toutEnVideo;
+            float ramChargement = Mathf.Min(p.ram.capaciteGo, TailleModeleGo + IA.ReserveSysteme);
+            float ramEnCalcul = IA.ReserveSysteme + bilan.dansViveGo;
 
             var e = Ajouter(s, Tr.T("Le modèle est lu sur le SSD"),
-                Tr.T("Un modèle d'IA est un énorme tableau de nombres. Ses {0} Go sont d'abord lus sur le SSD et posés en mémoire vive.", Mathf.RoundToInt(TailleModeleGo)));
+                Tr.T("Le SSD fournit les poids du modèle de {0} Go. Le chargement peut se faire par blocs en mémoire vive.", Mathf.RoundToInt(TailleModeleGo)));
             e.coeurs = 2;
             e.ramGo = ramChargement;
-            bool ramPleine = p.ram.capaciteGo < ramChargement;
-            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd, ramPleine);
-            if (ramPleine)
-                e.alerte = Tr.T("Il faut {0} Go de mémoire vive pour préparer ce modèle, tu en as {1} : le chargement sera très lent.", Mathf.RoundToInt(ramChargement), p.ram.capaciteGo);
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
 
-            e = Ajouter(s, Tr.T("Copie en mémoire vidéo"),
-                Tr.T("Le modèle est recopié dans la mémoire de la carte graphique, là où ses milliers de cœurs peuvent le lire directement."));
+            bool deux = bilan.parCarte.Count > 1 && bilan.parCarte[1] > 0;
+            e = Ajouter(s, Tr.T("Copie en mémoire vidéo"), deux
+                ? Tr.T("Le logiciel répartit le modèle entre les cartes. La première reçoit {0} Go et la seconde {1} Go.", bilan.parCarte[0], bilan.parCarte[1])
+                : Tr.T("Le logiciel copie les poids dans la mémoire vidéo de la première carte."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
-            e.vramGo = TailleModeleGo;
+            e.vramGo = bilan.dansVideoGo;
             Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.2f, !tientEnVram);
+            if (!bilan.seCharge)
+            {
+                e.alerte = Tr.T("Il manque {0} Go pour charger le modèle. Essaie un modèle plus petit ou ajoute de la mémoire.", bilan.horsMemoireGo);
+                e = Ajouter(s, Tr.T("Chargement interrompu"), e.alerte);
+                e.ramGo = ramEnCalcul;
+                e.vramGo = bilan.dansVideoGo;
+                Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 0.3f, true);
+                Ajouter(s, Tr.T("Aucune réponse"), Tr.T("Le calcul ne peut pas commencer. Modifie le montage puis relance ce scénario."));
+                Relier(s.etapes[s.etapes.Count - 1], Noeud.Processeur, Noeud.Ecran, Donnees);
+                return s;
+            }
             if (!tientEnVram)
-                e.alerte = Tr.T("Le modèle ({0} Go) ne tient pas dans {1} Go de mémoire vidéo : {2} Go restent en mémoire vive.", Mathf.RoundToInt(TailleModeleGo), p.gpu.vramGo, Mathf.RoundToInt(deborde));
+                e.alerte = Tr.T("{0} Go de poids restent en mémoire vive. Le processeur prend cette partie du calcul.", bilan.dansViveGo);
 
             e = Ajouter(s, Tr.T("Ta question devient des nombres"),
                 Tr.T("Le processeur découpe ta phrase en petits morceaux (des jetons) et remplace chacun par un nombre, puis les envoie à la carte graphique."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
-            e.vramGo = TailleModeleGo;
+            e.vramGo = bilan.dansVideoGo;
             Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees);
 
             e = Ajouter(s, Tr.T("La carte graphique calcule"),
@@ -201,7 +214,7 @@ namespace PCArchitecte
                                : Tr.T("Une partie du modèle est restée en mémoire vive : les données font l'aller-retour à chaque mot.")));
             e.coeurs = tientEnVram ? 1 : Mathf.Min(8, p.cpu.coeurs);
             e.ramGo = ramEnCalcul;
-            e.vramGo = TailleModeleGo;
+            e.vramGo = bilan.dansVideoGo;
             Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.8f);
             if (!tientEnVram)
             {
@@ -214,7 +227,7 @@ namespace PCArchitecte
                 Tr.T("Chaque mot calculé repart vers le processeur, qui le retransforme en texte et l'affiche. C'est pour cela que la réponse apparaît mot à mot."));
             e.coeurs = 2;
             e.ramGo = ramEnCalcul;
-            e.vramGo = TailleModeleGo;
+            e.vramGo = bilan.dansVideoGo;
             Relier(e, Noeud.CarteGraphique, Noeud.Processeur, Donnees, tientEnVram ? 1.5f : 0.5f, !tientEnVram);
             Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image);
             return s;
@@ -307,7 +320,8 @@ namespace PCArchitecte
         {
             var s = new Scenario { nom = Tr.T("Entraîner une IA"), resume = Tr.T("Ajuster un modèle sur tes propres exemples : bien plus lourd que de le faire répondre.") };
             const float vramEntrainement = 24f;
-            bool vramJuste = p.gpu.vramGo < vramEntrainement;
+            s.calculReparti = true;
+            bool vramJuste = p.ia.memoireVideoGo < vramEntrainement;
 
             var e = Ajouter(s, Tr.T("Les exemples sont chargés"),
                 Tr.T("Des milliers de textes ou d'images d'exemple sont lus sur le SSD et préparés en mémoire vive."));
@@ -324,7 +338,7 @@ namespace PCArchitecte
             e.vramGo = vramEntrainement;
             Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.3f, vramJuste);
             if (vramJuste)
-                e.alerte = Tr.T("L'entraînement demande {0} Go de mémoire vidéo, la carte graphique en a {1} : il faut réduire les lots, et tout va plus lentement.", Mathf.RoundToInt(vramEntrainement), p.gpu.vramGo);
+                e.alerte = Tr.T("L'entraînement demande {0} Go de mémoire vidéo, la carte graphique en a {1} : il faut réduire les lots, et tout va plus lentement.", Mathf.RoundToInt(vramEntrainement), p.ia.memoireVideoGo);
 
             e = Ajouter(s, Tr.T("Le modèle se trompe, puis se corrige"),
                 Tr.T("La carte graphique fait répondre le modèle, mesure son erreur, puis retouche légèrement des milliards de nombres. Elle doit garder tous ses calculs intermédiaires : d'où le besoin de mémoire vidéo."));

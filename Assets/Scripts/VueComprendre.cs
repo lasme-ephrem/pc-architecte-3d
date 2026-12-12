@@ -88,7 +88,7 @@ namespace PCArchitecte
             ui.infoBas.text = Tr.T("Étape {0} sur {1}", comprendre.IndexEtape + 1, scenario.etapes.Count);
             ui.listeBas.Add(LigneCoeurs(etape.coeurs, cpu.coeurs));
             ui.listeBas.Add(LigneMemoire(Tr.T("Mémoire vive"), etape.ramGo, ram.capaciteGo));
-            ui.listeBas.Add(LigneMemoire(Tr.T("Mémoire vidéo"), etape.vramGo, gpu.vramGo));
+            ui.listeBas.Add(LigneMemoire(Tr.T("Mémoire vidéo"), etape.vramGo, comprendre.ScenarioCourant.calculReparti ? IA.MemoireVideo(atelier.Config) : gpu.vramGo));
 
             // Ouvrir une piece
             var ouvrir = Ui.Ligne();

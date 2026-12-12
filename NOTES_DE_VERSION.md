@@ -1,5 +1,16 @@
 # Notes de version
 
+## 4.0.0 (12 décembre 2026)
+
+- Le jeu passe à Unity 6.7 LTS avec le rendu URP 17.7. L’accueil présente deux machines en 3D. Le catalogue permet de rechercher un modèle, une marque ou une référence.
+- Les 37 modèles retravaillés ont des pales courbes, des grilles, des ouïes et de nouveaux détails de finition. Les couleurs des boîtiers suivent mieux les références du catalogue.
+- Dans le **Labo**, compare les réglages de la tour simulée et consulte le matériel détecté localement. Le coût annuel tient compte de la durée quotidienne de charge. Le profil BIOS s’applique en mode libre lorsque la tour virtuelle est éteinte.
+- Trois nouveaux défis portent le total à 18. Essaie « Canicule à 32 °C », « Sans changer une pièce » et « Chaque image compte ».
+- **Mon setup** prête un établi au départ et permet d’équiper une pièce vide avec six articles au prix affiché. Chaque article peut être changé ou retiré.
+- La seconde carte graphique nécessite son câble, compte dans les achats et réinitialise les pilotes. Les scénarios, le banc et la vue IA partagent le même calcul de mémoire. La panne mystère vérifie les modèles de pièces utilisés.
+- Le partage PCA2 conserve les réglages BIOS, le budget exact, le système et les pilotes. Les anciens codes PCA1 restent lisibles.
+- Les écritures de sauvegarde conservent la version précédente. L’installateur vérifie le dossier avant la mise à jour et la désinstallation s’appuie sur la liste des fichiers livrés.
+
 ## 3.2.0 (12 novembre 2026)
 
 ### Des ambiances calmes à la place d'Arcade et Néon

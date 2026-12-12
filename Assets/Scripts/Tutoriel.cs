@@ -101,8 +101,8 @@ namespace PCArchitecte
                 Emplacement.Processeur, () => Monte(Emplacement.Processeur));
             P("Le levier du socket", "Le processeur est posé, pas encore tenu. Clique l'étiquette verte près de lui, ou la ligne verte sous l'étape Processeur, à gauche.",
                 null, () => c.Faite(Finition.LevierSocket));
-            P("La pâte thermique", "Dépose la pâte thermique maintenant : une fois le refroidisseur posé, il sera trop tard. C'est l'oubli le plus courant.",
-                null, () => c.Faite(Finition.PateThermique) || Monte(Emplacement.Refroidissement));
+            P("La pâte thermique", "Dépose la pâte thermique avant de poser le refroidisseur. Si tu l’as déjà posé sans pâte, retire-le pour accéder au processeur.",
+                null, () => c.Faite(Finition.PateThermique));
             P("Le refroidissement", "Choisis un refroidisseur qui évacue au moins autant de watts que le processeur en consomme. Les deux chiffres sont sur leurs fiches.",
                 Emplacement.Refroidissement, () => Monte(Emplacement.Refroidissement));
             P("La mémoire vive", "Installe des barrettes DDR5, puis enclenche leurs clips (étiquette verte). 32 Go est le bon point de départ.",
@@ -113,7 +113,7 @@ namespace PCArchitecte
                 Emplacement.CarteGraphique, () => Monte(Emplacement.CarteGraphique) && c.Faite(Finition.VisCarteGraphique));
             P("Le câblage", "Reste à tout brancher. Fais les gestes surlignés en vert dans la liste de gauche : câble 24 broches, câble du processeur, câble de la carte graphique, ventilateurs.",
                 null, () => c.FinitionsRestantes == 0);
-            P("Le diagnostic", "Regarde le panneau du bas. S'il signale un point « Bloquant », corrige-le : il t'explique quoi faire. Le but est de lire « Ce PC démarre ».",
+            P("Le diagnostic", "Corrige les points bloquants du diagnostic jusqu’à voir « Montage vérifié ». Le test de démarrage vient ensuite.",
                 null, () => Diagnostic.Analyser(c).Pret);
             P("L'allumage", "Le moment de vérité : clique « Allumer le PC », en haut de l'écran, et regarde-le démarrer.",
                 null, () => atelier.Banc.Etat == EtatBanc.Bureau || atelier.Banc.Etat == EtatBanc.Test || atelier.Banc.Etat == EtatBanc.Resultats);

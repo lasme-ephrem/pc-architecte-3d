@@ -78,9 +78,9 @@ namespace PCArchitecte
         // Revient a la vue de face (en quittant l'ecran titre).
         public void VueDeFace()
         {
-            lacetVise = 18f;
-            tangageVise = 12f;
-            distanceVisee = 13f;
+            lacetVise = 16f;
+            tangageVise = 10f;
+            distanceVisee = 14.6f;
         }
 
         void Update()
@@ -88,10 +88,9 @@ namespace PCArchitecte
             var souris = Mouse.current;
             if (orbiteAuto)
             {
-                // Va-et-vient de 22 degres de part et d'autre, a 4 ou 5 degres par seconde au plus.
-                lacetVise = 12f + 22f * Mathf.Sin(Time.unscaledTime * 0.2f);
-                tangageVise = 14f;
-                distanceVisee = 13.5f;
+                lacetVise = 17f + 7f * Mathf.Sin(Time.unscaledTime * 0.16f);
+                tangageVise = 9f;
+                distanceVisee = 11.2f;
             }
             else if (souris != null)
             {
@@ -160,7 +159,7 @@ namespace PCArchitecte
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
             // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
-            Vector3 visee = orbiteAuto ? cible - rotation * Vector3.right * 0.55f : Vector3.Lerp(cible, pointRegarde, partRegard * 0.75f);
+            Vector3 visee = orbiteAuto ? new Vector3(0, 2.28f, 0) - rotation * Vector3.right * (1.47f * Mathf.Clamp(Screen.width / (float)Screen.height, 1.3f, 2.4f)) : Vector3.Lerp(cible, pointRegarde, partRegard * 0.75f);
             float recul = distance * (1f - 0.42f * partRegard);
             transform.position = visee - rotation * Vector3.forward * recul;
             transform.rotation = rotation;

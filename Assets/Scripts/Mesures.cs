@@ -44,7 +44,7 @@ namespace PCArchitecte
         public static string MotBruit(float db) =>
             db < 28 ? Tr.T("presque inaudible") : db < 34 ? Tr.T("discret") : db < 40 ? Tr.T("audible") : Tr.T("bruyant");
 
-        public static Mesures Calculer(Configuration c)
+        public static Mesures Calculer(Configuration c, float temperaturePiece = 25f, Piece ecranEssai = null)
         {
             var m = new Mesures();
             var boitier = c.Obtenir(Emplacement.Boitier);
@@ -55,7 +55,7 @@ namespace PCArchitecte
             var gpu = c.Obtenir(Emplacement.CarteGraphique);
             var gpu2 = c.Obtenir(Emplacement.CarteGraphique2);
             var ventilation = c.Obtenir(Emplacement.Ventilation);
-            m.ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete;
+            m.ecran = ecranEssai ?? c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete;
 
             // ---- Air : le boitier, plus les ventilateurs ajoutes ; sans branchement, presque rien ne circule.
             m.aeration = Mathf.Clamp((boitier?.fluxAir ?? 0) + (ventilation?.fluxAir ?? 0) + (c.Faite(Finition.RangerCables) ? 4 : 0), 0, 100);
@@ -66,8 +66,8 @@ namespace PCArchitecte
             float airReel = ventilateursBranches ? m.aeration : m.aeration * 0.35f;
 
             // ---- Chaleur : la puissance degagee rechauffe l'air du boitier, d'autant plus qu'il se renouvelle mal.
-            m.wattsComposants = 80 + wattsCpu + (gpu?.watts ?? 0) + (gpu2?.watts ?? 0);
-            m.temperatureBoitier = 25f + m.wattsComposants / (airReel + 20f) * 1.8f;
+            m.wattsComposants = Charge(c);
+            m.temperatureBoitier = Mathf.Clamp(temperaturePiece, 15f, 40f) + m.wattsComposants / (airReel + 20f) * 1.8f;
             if (cpu != null)
             {
                 float evacuation = refroid != null ? refroid.dissipationW : 25f;   // sans refroidisseur, le capot seul
@@ -89,7 +89,7 @@ namespace PCArchitecte
             if (m.temperatureProcesseur > 85f || m.temperatureCarteGraphique > 85f) m.bruitDb += 3f;
 
             // ---- Electricite : l'alimentation perd une part du courant en chaleur.
-            m.rendement = alim == null ? 0.9f : alim.certification == "Bronze" ? 0.85f : alim.certification == "Gold" ? 0.9f : alim.certification == "Platinum" ? 0.92f : 0.94f;
+            m.rendement = Rendement(alim);
             m.wattsPrise = Mathf.RoundToInt(m.wattsComposants / m.rendement);
             m.chargeAlimentation = alim != null ? m.wattsComposants / (float)alim.puissanceW : 0f;
             m.coutAnnuel = m.wattsPrise * HeuresParJour * 365f / 1000f * PrixKwh;
@@ -98,7 +98,7 @@ namespace PCArchitecte
             float memoire = bios.profilMemoire || ram == null ? 1f : 0.94f;
             float bride = bios.eco ? 0.97f : 1f;
             if (cpu != null && gpu != null) Jeux(m, cpu, gpu, memoire * bride);
-            if (gpu != null) IA(m, cpu, gpu, ram, (bios.eco ? 0.8f : 1f) * (bios.profilMemoire ? 1f : 0.85f), gpu2);
+            if (gpu != null) Modeles(m, c);
             return m;
         }
 
@@ -136,33 +136,19 @@ namespace PCArchitecte
         // Vitesse d'une carte graphique en IA (jetons par seconde sur un petit modele).
         public static float VitesseIA(Piece gpu) => gpu.indiceIA * 1.1f * (gpu.marque == "Nvidia" ? 1f : 0.75f);
 
-        static void IA(Mesures m, Piece cpu, Piece gpu, Piece ram, float freinProcesseur, Piece gpu2 = null)
+        public static int Charge(Configuration c) => 80 + ReglagesBios.WattsProcesseur(c.Obtenir(Emplacement.Processeur), c.Bios)
+            + (c.Obtenir(Emplacement.CarteGraphique)?.watts ?? 0) + (c.Obtenir(Emplacement.CarteGraphique2)?.watts ?? 0);
+
+        public static float Rendement(Piece alim) => alim == null ? 0.9f : alim.certification == "Bronze" ? 0.85f :
+            alim.certification == "Gold" ? 0.9f : alim.certification == "Platinum" ? 0.92f : 0.94f;
+
+        static void Modeles(Mesures m, Configuration c)
         {
-            float memoireVive = ram != null ? ram.capaciteGo : 0f;
-            float vitesseCarte = VitesseIA(gpu);
-            int vram = gpu.vramGo;
-            if (gpu2 != null)
-            {
-                // Les couches du modele se partagent entre les deux cartes : la memoire s'additionne,
-                // mais chaque mot traverse les deux cartes l'une apres l'autre, au rythme de la plus lente.
-                vram += gpu2.vramGo;
-                vitesseCarte = Mathf.Min(vitesseCarte, VitesseIA(gpu2)) * 0.92f;
-            }
-            float vitesseProcesseur = (cpu != null ? cpu.indiceCalcul : 30) * 0.08f * freinProcesseur;
             void Modele(string nom, float go)
             {
-                // La vitesse baisse avec la taille : plus de nombres a parcourir pour chaque mot.
-                float echelle = Mathf.Pow(8f / go, 0.7f);
-                bool toutEnVideo = go <= vram;
-                bool seCharge = toutEnVideo || go - vram + 6f <= memoireVive;
-                float vitesse = 0f;
-                if (seCharge)
-                {
-                    float part = Mathf.Clamp01(vram / go);
-                    // Chaque mot traverse les deux parties : c'est la plus lente qui compte le plus.
-                    vitesse = 1f / (part / (vitesseCarte * echelle) + (1f - part) / (vitesseProcesseur * echelle));
-                }
-                m.ia.Add(new LigneIA { modele = nom, tailleGo = go, seCharge = seCharge, toutEnMemoireVideo = toutEnVideo, jetonsParSeconde = vitesse });
+                var b = IA.PourTaille(c, go);
+                m.ia.Add(new LigneIA { modele = nom, tailleGo = go, seCharge = b.seCharge,
+                    toutEnMemoireVideo = b.toutEnVideo, jetonsParSeconde = b.jetonsParSeconde });
             }
             Modele(Tr.T("Petit modèle"), 8f);
             Modele(Tr.T("Modèle moyen"), 20f);

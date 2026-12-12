@@ -115,7 +115,7 @@ namespace PCArchitecte
         {
             switch (role)
             {
-                case "Coque": return Formes.Mat(p.teinte, 0.5f, 0.55f, "grain_n", 6f, 0.35f);
+                case "Coque": return Formes.Mat(p.id.EndsWith("-blanc") || p.id == "boitier-grand-vitre" ? Palette.Papier : Palette.Graphite, 0.47f, 0.48f, "grain_n", 6f, 0.35f);
                 case "Interieur": return Formes.Mat(Palette.Panneau, 0.3f, 0.2f, "grain_n", 6f, 0.3f);
                 case "Sombre": return Formes.Mat(Palette.Graphite, 0.45f, 0.3f, "grain_n", 8f, 0.4f);
                 case "Noir": return Formes.Mat(Palette.Ombre, 0.3f, 0f, "grain_n", 8f, 0.4f);
@@ -129,7 +129,7 @@ namespace PCArchitecte
                 case "Etiquette": return Formes.Mat(Palette.Papier, 0.25f);
                 case "Verre": return Formes.Verre();
                 case "Lueur": return Formes.Lumineux(p.teinte, 2.2f);
-                case "LueurAccent": return Formes.Lumineux(Formes.CouleurEclairage, 2f);
+                case "LueurAccent": return Formes.Lumineux(Formes.CouleurEclairage, 4.2f);
                 case "LueurOr": return Formes.Lumineux(Palette.Or, 1.2f);
             }
             Debug.LogWarning($"[PC Architecte] Role de materiau inconnu dans un modele : « {role} ».");
@@ -143,8 +143,8 @@ namespace PCArchitecte
             led.transform.SetParent(boitier, false);
             led.transform.localPosition = new Vector3(0.9f, Sol + hauteur * 0.62f, -0.7f);
             led.type = LightType.Point;
-            led.color = Color.Lerp(Formes.CouleurEclairage, Palette.Texte, 0.75f);
-            led.intensity = 9f;
+            led.color = Color.Lerp(Formes.CouleurEclairage, Palette.Texte, 0.38f);
+            led.intensity = 12f;
             led.range = 7f;
             led.shadows = LightShadows.None;
         }

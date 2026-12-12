@@ -59,7 +59,7 @@ namespace PCArchitecte
             cam = Camera.main;
             racine = Formes.Groupe(transform, "Piece du setup", Origine).transform;
             racine.gameObject.SetActive(false);
-            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var l in FindObjectsByType<Light>())
                 if (l.type == LightType.Directional) soleil = l;
             if (soleil != null) intensiteSoleil = soleil.intensity;
             cielAmbiant = RenderSettings.ambientSkyColor;
@@ -90,7 +90,7 @@ namespace PCArchitecte
                     orbite.lacetMax = 62f;
                     orbite.tangageMax = 62f;
                     orbite.orbiteAuto = false;
-                    orbite.Viser(40f, 27f, 35f);
+                    orbite.Viser(29f, 20f, 29.5f);
                     orbite.Sauter();
                 }
                 Ambiance.FlouPermis(false);
@@ -267,6 +267,22 @@ namespace PCArchitecte
             Bloc("Plinthe du fond", new Vector3(0f, 0.5f, MurFond - 0.05f), new Vector3(50f, 1f, 0.12f), plinthe);
             Bloc("Plinthe de droite", new Vector3(MurDroit - 0.05f, 0.5f, -4f), new Vector3(0.12f, 1f, 40f), plinthe);
 
+            // Parement de chêne et éclairage indirect le long du mur, hors du volume du bureau.
+            var chene = Formes.Mat(Hex("#86583D"), 0.32f, 0f, "bois_n", 1f, 0.4f, "bois_a");
+            var feutre = Formes.Mat(Hex("#101720"), 0.1f);
+            Bloc("Feutre acoustique", new Vector3(11.5f, 14.5f, MurFond - 0.05f), new Vector3(8.5f, 27, 0.1f), feutre);
+            for (int i = 0; i < 17; i++)
+                Bloc("Tasseau", new Vector3(7.5f + i * 0.5f, 14.5f, MurFond - 0.18f), new Vector3(0.34f, 27f, 0.2f), chene);
+            var teinte = ambiance == 2 ? Palette.Accent : Palette.LumiereCle;
+            Bloc("Profil lumineux", new Vector3(7.15f, 14.5f, MurFond - 0.15f), new Vector3(0.07f, 27, 0.07f), Formes.Lumineux(teinte, 3f));
+            Lampe("Applique", new Vector3(6.6f, 11f, MurFond - 1.5f), teinte, 38f, 11f);
+            if (parquet)
+            {
+                var joint = Formes.Mat(Color.Lerp(sol, Palette.BoisSombre, 0.58f));
+                for (int i = 1; i < 22; i++)
+                    Bloc("Joint du parquet", new Vector3(0, 0.001f, 15 - 1.8f * i), new Vector3(48f, 0.002f, 0.014f), joint);
+            }
+
             // ---- Lumiere : jour (plein soleil), soir (lampes chaudes), neon (sombre et colore)
             if (soleil != null) soleil.intensity = intensiteSoleil * (ambiance == 0 ? 1.15f : ambiance == 1 ? 0.22f : 0.06f);
             float ambiant = ambiance == 0 ? 1.25f : ambiance == 1 ? 0.5f : 0.28f;
@@ -306,11 +322,20 @@ namespace PCArchitecte
             }
             else
             {
-                largeurPlateau = 0f;
-                hauteurPlateau = 0f;
-                centrePlateau = new Vector3(-2f, 0f, MurFond - 4f);
+                // Établi prêté, comme l'écran de l'atelier. Aucun achat dans le profil.
+                largeurPlateau = 14f;
+                hauteurPlateau = 7.4f;
+                profondeurPlateau = 6f;
+                centrePlateau = new Vector3(-2f, hauteurPlateau, MurFond - 3.6f);
+                Bloc("Établi prêté", centrePlateau - Vector3.up * 0.17f, new Vector3(14, 0.34f, 6), chene);
+                foreach (float x in new[] { -8.4f, 4.4f })
+                {
+                    Bloc("Pied", new Vector3(x, 0.12f, centrePlateau.z), new Vector3(0.45f, 0.24f, 5.6f), feutre);
+                    foreach (float dz in new[] { -2.4f, 2.4f })
+                        Bloc("Montant", new Vector3(x, 3.55f, centrePlateau.z + dz), new Vector3(0.38f, 7f, 0.38f), feutre);
+                }
             }
-            bool aPlateau = bureau != null;
+            bool aPlateau = largeurPlateau > 0;
 
             // ---- Le PC du joueur : sur le plateau s'il est assez large, sinon au sol a droite du bureau
             bool pcSurPlateau = aPlateau && largeurPlateau >= 13.5f;
@@ -335,7 +360,7 @@ namespace PCArchitecte
             var noirMat = Formes.Mat(Hex("#0E1116"), 0.35f);
             bool allume = Diagnostic.Analyser(atelier.Config).Pret;
             Bloc("Dalle", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran - 0.14f), new Vector3(lEcran, hEcran, 0.03f),
-                allume ? Formes.Lumineux(Color.Lerp(Palette.Accent, Ui.AccentB, 0.6f), ambiance == 0 ? 0.45f : 0.7f) : Formes.Mat(Hex("#05070A"), 0.9f));
+                allume ? Formes.Image("ecran_a", new Vector3(0.5f, 0.5f, 0), Vector2.one, 1.1f) : Formes.Mat(Hex("#05070A"), 0.9f));
             Bloc("Coque de l'ecran", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran), new Vector3(lEcran + 0.18f, hEcran + 0.18f, 0.25f), noirMat);
             if (bras != null)
             {

@@ -222,14 +222,36 @@ class Modele(Maillage):
         rotor = Maillage()
         zero = (0, 0, 0)
         rotor.cylindre(zero, rayon * 0.3, epaisseur * 0.8, axe, moyeu)
-        # Pale courbe : trois troncons de plus en plus larges, de plus en plus couches vers le bout.
+        # Surface extrudée continue : le pas diminue du moteur à la pointe.
         for k in range(pales):
-            for position, corde, balayage, pas in ((0.38, 0.26, 0, 38), (0.58, 0.36, 9, 30), (0.78, 0.42, 20, 23)):
-                m = (AXES[axe] @ Matrix.Rotation(2 * math.pi * k / pales + math.radians(balayage), 4, "Z")
-                     @ Matrix.Translation((rayon * position, 0, 0))
-                     @ Matrix.Rotation(math.radians(pas), 4, "X")
-                     @ Matrix.Diagonal((rayon * 0.24, rayon * corde, 0.012, 1)))
-                rotor.boite(None, None, "Pale", matrice=m)
+            rotation = AXES[axe] @ Matrix.Rotation(2 * math.pi * k / pales, 4, "Z")
+            sections = []
+            for j in range(9):
+                t = j / 8
+                r = rayon * (0.26 + 0.62 * t)
+                angle = 0.57 * t * t - 0.15 * t
+                largeur = (0.66 + 0.26 * t - 0.22 * t ** 9) * math.pi / pales
+                pas = epaisseur * (0.32 - 0.12 * t)
+                section = []
+                for bord, z in ((-1, -0.005), (1, -0.005), (1, 0.005), (-1, 0.005)):
+                    a = angle + largeur * bord
+                    v = Vector((r * math.cos(a), r * math.sin(a), z + bord * pas))
+                    section.append(rotor.bm.verts.new(rotation @ v))
+                sections.append(section)
+            for p, q in zip(sections, sections[1:]):
+                for i in range(4):
+                    u = (i + 1) % 4
+                    f = rotor.bm.faces.new((p[i], p[u], q[u], q[i]))
+                    f.smooth = i % 2 == 0
+            rotor.bm.faces.new(tuple(reversed(sections[0])))
+            rotor.bm.faces.new(tuple(sections[-1]))
+        rotor._marquer("Pale")
+        if lueur:
+            for signe in (-1, 1):
+                bord = list(centre)
+                bord["xyz".index(axe)] += signe * epaisseur * 0.515
+                self.anneau(bord, rayon * 0.985, rayon * 0.933, 0.012, axe, lueur, 64)
+                self.anneau(bord, rayon * 0.925, rayon * 0.905, 0.009, axe, "Metal", 64)
         decalage = {"x": (-1, 0, 0), "y": (0, -1, 0), "z": (0, 0, -1)}[axe]
         rotor.cylindre(tuple(d * epaisseur * 0.42 for d in decalage), rayon * 0.2, 0.02, axe, lueur or "Etiquette")
         # Bras qui tiennent le moteur, derriere les pales
@@ -336,6 +358,27 @@ def boitier(m, hauteur, plein=False):
     m.boite((-LARGEUR / 2 - 0.045, HAUT_CARTE - 0.75, 0.6), (0.012, 1.3, 0.42), "Noir", 0)
     for i in range(7):
         m.boite((-LARGEUR / 2 - 0.045, 2.5 - i * 0.2, 0.25), (0.012, 0.15, 1.2), "Metal", 0)
+    # Languettes de masse et connecteurs du panneau arrière.
+    x = -LARGEUR / 2 - 0.058
+    for i in range(4):
+        for j in range(2):
+            y, z = HAUT_CARTE - 0.30 - 0.21 * i, 0.51 + j * 0.18
+            m.boite((x, y, z), (0.02, 0.105, 0.145), "Metal", 0.004)
+            m.boite((x - 0.012, y, z), (0.012, 0.074, 0.125), "Noir", 0)
+            m.boite((x - 0.02, y + 0.009, z), (0.008, 0.025, 0.103), "Circuit", 0)
+    for j in range(3):
+        m.anneau((x, HAUT_CARTE - 1.19, 0.48 + j * 0.12), 0.052, 0.034, 0.05, "x", "Or", 18)
+    for i in range(7):
+        for j in range(9):
+            m.boite((x, 2.5 - i * 0.2, -0.24 + j * 0.12), (0.022, 0.085, 0.07), "Noir", 0)
+    # Grille d'extraction et vis captives du panneau.
+    for i in range(-7, 8):
+        m.boite((x, HAUT_CARTE - 0.75 + i * 0.075, -0.21),
+                (0.018, 0.046, 2 * math.sqrt(0.57**2 - (i * 0.075)**2)), "Noir", 0)
+    for y in (SOL + 0.18, SOL + h - 0.18):
+        for z in (-0.85, 0.85):
+            m.cylindre((x, y, z), 0.043, 0.06, "x", "Metal", 16)
+            m.cylindre((x - 0.031, y, z), 0.025, 0.006, "x", "Noir", 6)
     # Passe-cables du plateau
     for y in (1.5, 2.5, 3.5):
         m.boite((0.68, y, 0.955), (0.2, 0.7, 0.02), "Noir", 0.008)
@@ -631,6 +674,22 @@ def carte_graphique(m, longueur_mm):
         m.boite((cx, y, avant - 0.004), (longueur * 0.97, 0.012, 0.012), "Metal", 0)
     for z in (-0.5, 0.5):
         m.cylindre((gauche - 0.045, 2.33, cz + z), 0.035, 0.012, "x", "Sombre", 10)
+    # Plaque de dissipation, ouïes, entretoises et têtes de vis Torx.
+    m.boite((cx, 2.296, cz), (longueur - 0.06, 0.018, 1.24), "Sombre", 0.006)
+    for j in range(13):
+        x = cx + longueur * (0.155 + 0.023 * j)
+        m.boite((x, 2.307, cz), (longueur * 0.014, 0.007, 0.72 + 0.018 * j), "Noir", 0)
+    for a in (-0.42, -0.195, 0.09, 0.415):
+        for b in (-0.53, 0.53):
+            x = cx + longueur * a
+            m.cylindre((x, 2.307, cz + b), 0.033, 0.007, "y", "Metal", 12)
+            m.cylindre((x, 2.312, cz + b), 0.018, 0.005, "y", "Noir", 6)
+    for i in range(6):
+        m.boite((cx - longueur * (0.414 - i * 0.018), 2.308, cz - 0.08 + 0.03 * i),
+                (0.016, 0.006, 0.5 + 0.06 * i), "Metal", 0)
+    for i in range(9):
+        m.boite((cx + longueur * 0.49, 1.94, avant + 0.11 + i * 0.12),
+                (0.075, 0.19, 0.035), "Metal", 0.005)
     # Ventilateurs sous la carte
     nombre = 3 if longueur > 2.8 else 2
     rayon = min(0.5, longueur / nombre / 2 - 0.05)
@@ -1356,7 +1415,7 @@ def principal():
     os.makedirs(dossier, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     # On repart d'un dossier propre : un modele dont la piece a disparu ne doit pas rester.
-    for fichier in os.listdir(dossier):
+    for fichier in os.listdir(dossier) if len(sys.argv) == sys.argv.index("--") + 2 else ():
         if fichier.endswith(".fbx") and fichier[:-4] not in MODELES:
             os.remove(os.path.join(dossier, fichier))
             meta = os.path.join(dossier, fichier + ".meta")

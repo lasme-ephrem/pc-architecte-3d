@@ -15,6 +15,7 @@ namespace PCArchitecte
         public string reference;    // reference du fabricant (peut manquer)
         public int prix;
         public string date, marchand, url;
+        public bool licence;
         public Piece piece;         // null pour un article du setup
     }
 
@@ -36,7 +37,7 @@ namespace PCArchitecte
             if (c.Systeme == "windows" || c.Systeme == "double")
                 foreach (var r in References.Setup)
                     if (r.id == "systeme-windows-11")
-                        l.Add(new LigneRecap { famille = Tr.T("Système"), picto = "systeme", nom = r.Nom, reference = r.reference, prix = Mathf.RoundToInt(r.prix),
+                        l.Add(new LigneRecap { licence = true, famille = Tr.T("Système"), picto = "systeme", nom = r.Nom, reference = r.reference, prix = Mathf.RoundToInt(r.prix),
                             date = r.date, marchand = r.marchand, url = r.url });
             if (avecSetup)
                 foreach (var a in Setup.ArticlesChoisis())

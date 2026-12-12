@@ -12,6 +12,8 @@ namespace PCArchitecte
         static readonly int[] PaliersBudget = { 0, 1200, 1500, 1800, 2200, 2600, 3000, 3500, 4000, 5000, 6500, 8000, 12000 };
 
         static string ficheOuverte;     // identifiant de la fiche du catalogue depliee (une seule a la fois)
+        static string recherche = "";
+        static Emplacement famille;
         static bool roleOuvert;         // explication de la famille de pieces depliee
 
         public static void Remplir(InterfaceAtelier ui, Rapport rapport)
@@ -61,17 +63,47 @@ namespace PCArchitecte
             int point = role.IndexOf(". ", StringComparison.Ordinal);
             ui.texteDroite.text = roleOuvert || point < 0 ? role : role.Substring(0, point + 1);
             Outils(ui, choix, point >= 0);
-            if (!config.PeutInstaller(choix, out string raison))
-                ui.listeDroite.Add(Ui.Avertissement(raison, Palette.Attention));
+            if (famille != choix) { famille = choix; recherche = ""; }
+            var barre = Ui.Ligne();
+            barre.style.marginBottom = 10;
+            var champ = InterfaceMenus.ChampTexte(recherche);
+            champ.textEdition.placeholder = Tr.T("Modèle, marque ou référence");
+            champ.style.fontSize = 14;
+            champ.style.flexBasis = 0;
+            barre.Add(champ);
+            barre.Add(Ui.BoutonPicto("fermer", "", () => { champ.value = ""; champ.Focus(); }));
+            ui.outilsDroite.Add(barre);
             var pieces = FiltresCatalogue.Liste(choix, config, rapport.prixTotal, out int cachees);
-            foreach (var piece in pieces)
-                ui.listeDroite.Add(CartePiece(ui, piece, config.Obtenir(choix) == piece));
-            if (cachees > 0)
-                ui.listeDroite.Add(Ui.Paragraphe(Tr.T("{0} pièces masquées par les filtres.", cachees), 13, Palette.TexteDoux));
-            var releve = Ui.Paragraphe(Tr.T("Prix constatés en France le {0}.", References.DateEnClair())
-                + (References.PrixJoueur > 0 ? " " + Tr.T("{0} prix corrigés par ton fichier.", References.PrixJoueur) : ""), 12, Palette.Alpha(Palette.TexteDoux, 0.8f));
-            releve.style.marginTop = 4;
-            ui.listeDroite.Add(releve);
+            void Resultats()
+            {
+                ui.listeDroite.Clear();
+                if (!config.PeutInstaller(choix, out string raison))
+                    ui.listeDroite.Add(Ui.Avertissement(raison, Palette.Attention));
+                int trouves = 0;
+                var mots = recherche.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var piece in pieces)
+                {
+                    if (!Correspond(piece, mots)) continue;
+                    ui.listeDroite.Add(CartePiece(ui, piece, config.Obtenir(choix) == piece));
+                    ++trouves;
+                }
+                if (trouves == 0)
+                    ui.listeDroite.Add(Ui.Avertissement(Tr.T("Aucun résultat. Essaie un autre nom ou retire un filtre."), Palette.Attention));
+                if (cachees > 0)
+                    ui.listeDroite.Add(Ui.Paragraphe(Tr.T("{0} pièces masquées par les filtres.", cachees), 13, Palette.TexteDoux));
+                var releve = Ui.Paragraphe(Tr.T("Prix indicatifs · France · {0}", References.DateEnClair())
+                    + (References.PrixJoueur > 0 ? " " + Tr.T("{0} prix corrigés par ton fichier.", References.PrixJoueur) : ""), 12, Palette.TexteDoux);
+                releve.style.marginTop = 4;
+                ui.listeDroite.Add(releve);
+            }
+            champ.RegisterValueChangedCallback(evt =>
+            {
+                recherche = evt.newValue;
+                Resultats();
+                var liste = ui.listeDroite.GetFirstAncestorOfType<ScrollView>();
+                if (liste != null) liste.scrollOffset = Vector2.zero;
+            });
+            Resultats();
 
             if (FiltresCatalogue.Comparees.Count > 0)
             {
@@ -82,6 +114,15 @@ namespace PCArchitecte
             if (atelier.Panne.Actif) VueOutils.Panne(ui);
             else if (atelier.Reconnaissance.Actif) VueOutils.Reconnaitre(ui);
             else VueDiagnostic.Remplir(ui, rapport);
+        }
+
+        public static bool Correspond(Piece piece, string[] mots)
+        {
+            if (mots.Length == 0) return true;
+            string description = $"{piece.nom} {piece.genre} {piece.marque} {piece.reference}";
+            foreach (string mot in mots)
+                if (description.IndexOf(mot, StringComparison.OrdinalIgnoreCase) < 0) return false;
+            return true;
         }
 
         // « 6 pièces sur 8 » et sa barre, sous le titre du panneau de gauche.

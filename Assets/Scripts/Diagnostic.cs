@@ -26,7 +26,6 @@ namespace PCArchitecte
     // Verifie la compatibilite des pieces et note la configuration pour l'objectif choisi.
     public static class Diagnostic
     {
-        const int ConsommationDeBase = 80; // carte mere, memoire, SSD, ventilateurs
         const float MargeAlimentation = 1.2f;
 
         // Pourquoi cette piece ne peut physiquement pas etre montee sur le PC actuel (null si elle rentre).
@@ -101,7 +100,7 @@ namespace PCArchitecte
                 else if (Catalogue.Indispensable(e)) r.complet = false;
             }
 
-            r.consommation = ConsommationDeBase + (cpu?.watts ?? 0) + (gpu?.watts ?? 0) + (gpu2?.watts ?? 0);
+            r.consommation = Mesures.Charge(c);
             r.puissanceConseillee = Mathf.CeilToInt(r.consommation * MargeAlimentation / 50f) * 50;
 
             // ---- Une piece qui ne rentre pas (configuration chargee ou fabriquee a la main)
@@ -146,9 +145,9 @@ namespace PCArchitecte
             if (gpu2 != null)
             {
                 if (c.Objectif == Objectif.Gamer)
-                    Ajouter(r, Niveau.Conseil, Tr.T("En jeu, la seconde carte graphique ne sert à rien : les jeux n'utilisent plus qu'une carte. Elle n'est utile qu'en IA et en calcul."));
+                    Ajouter(r, Niveau.Conseil, Tr.T("Les jeux simulés utilisent la première carte. La seconde peut accueillir une partie d’un modèle d’IA."));
                 else
-                    Ajouter(r, Niveau.Conseil, Tr.T("Deux cartes graphiques : {0} Go de mémoire vidéo au total. Chaque carte reçoit 8 lignes PCIe au lieu de 16, sans effet notable en IA.", gpu.vramGo + gpu2.vramGo));
+                    Ajouter(r, Niveau.Conseil, Tr.T("Les deux cartes offrent {0} Go au total aux logiciels qui savent répartir un modèle. Les transferts entre cartes peuvent ralentir le calcul.", gpu.vramGo + gpu2.vramGo));
             }
 
             // ---- Chaleur estimee
@@ -167,7 +166,7 @@ namespace PCArchitecte
             if (!r.complet)
                 Ajouter(r, Niveau.Conseil, Tr.T("Montage en cours : il manque encore {0}.", Manquantes(c)));
             else if (r.erreurs == 0)
-                Ajouter(r, Niveau.Ok, Tr.T("Toutes les pièces sont compatibles et branchées : ce PC démarre."));
+                Ajouter(r, Niveau.Ok, Tr.T("Contrôle matériel réussi. Le banc d’essai vérifie le démarrage et la stabilité."));
 
             if (r.erreurs > 0) r.score = Mathf.Min(r.score, 20);
             return r;

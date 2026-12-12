@@ -93,6 +93,18 @@ namespace PCArchitecte.Tests
         }
 
         [Test]
+        public void Setup_KitUniqueEtPrixAnnonce()
+        {
+            Setup.Vider();
+            Setup.Equiper();
+            Assert.AreEqual(6, Setup.ArticlesChoisis().Count());
+            Assert.AreEqual(Setup.PrixDepart, Setup.Total());
+            Setup.Retirer("souris-logitech-g203");
+            Setup.Equiper();
+            Assert.AreEqual(5, Setup.ArticlesChoisis().Count());
+        }
+
+        [Test]
         public void SecondeCarte_ASonPropreCableEtCompteDansLePrix()
         {
             var c = TestsRegles.Monter(StationIA);

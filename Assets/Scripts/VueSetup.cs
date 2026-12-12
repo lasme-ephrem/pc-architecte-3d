@@ -78,6 +78,13 @@ namespace PCArchitecte
             titre.style.marginRight = 22;
             bandeau.Add(titre);
             bandeau.Add(Ui.Onglets(new[] { Tr.T("Jour"), Tr.T("Soir"), Tr.T("Néon") }, Mathf.Clamp(etat.ambiance, 0, 2), i => { etat.ambiance = i; Setup.Signaler(); }));
+            if (etat.articles.Count == 0)
+            {
+                var initial = Ui.BoutonPicto("plus", Tr.T("Équiper la pièce · {0}", Tr.Prix(Setup.PrixDepart)), Setup.Equiper);
+                initial.style.marginLeft = 14;
+                initial.tooltip = Tr.T("Bureau, chaise, clavier, souris, tapis et lampe. Chaque article reste modifiable.");
+                bandeau.Add(initial);
+            }
             bandeau.Add(Ui.Ressort());
             var liste = new Button(() => atelier.Ouvrir(Outil.Recap));
             Ui.Nettoyer(liste);
@@ -126,6 +133,8 @@ namespace PCArchitecte
             var teteGauche = Ui.Texte(Tr.T("Mon espace"), 20, Palette.Texte, true);
             teteGauche.style.marginLeft = 4;
             gauche.Add(teteGauche);
+            if (Setup.Choix(FamilleSetup.Bureau) == null)
+                gauche.Add(Ui.Paragraphe(Tr.T("Établi prêté en attendant le choix du bureau."), 13, Palette.TexteDoux));
             var defilementGauche = Ui.Defilement();
             defilementGauche.style.marginTop = 8;
             gauche.Add(defilementGauche);

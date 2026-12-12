@@ -14,7 +14,7 @@ namespace PCArchitecte
             ui.texteScore.text = Tr.T("{0} / 100", rapport.score);
             ui.barreScore.style.width = Length.Percent(rapport.score);
             ui.barreScore.style.backgroundColor = rapport.erreurs > 0 ? Palette.Erreur : rapport.score >= 70 ? Palette.Valide : rapport.score >= 40 ? Palette.Attention : Palette.Accent;
-            ui.infoBas.text = rapport.Pret ? Tr.T("Ce PC démarre") : rapport.complet ? Tr.T("Ce PC ne démarre pas encore") : Tr.T("Montage en cours");
+            ui.infoBas.text = rapport.Pret ? Tr.T("Montage vérifié") : rapport.complet ? Tr.T("Ce PC ne démarre pas encore") : Tr.T("Montage en cours");
             ui.infoBas.style.color = rapport.Pret ? Palette.Valide : rapport.erreurs > 0 ? Palette.Erreur : Palette.TexteDoux;
 
             ui.ongletsBas.Add(Ui.Onglets(new[] { Tr.T("Compatibilité"), Tr.T("Performances"), Tr.T("Chaleur et bruit"), Tr.T("Électricité") },

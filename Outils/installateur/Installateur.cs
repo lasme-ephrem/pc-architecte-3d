@@ -54,16 +54,9 @@ static class Installateur
                 Application.DoEvents();
             }
 
-            if (Directory.Exists(cible)) Directory.Delete(cible, true);
-            Directory.CreateDirectory(cible);
-            string archive = Path.Combine(Path.GetTempPath(), "pcarchitecte-" + Guid.NewGuid().ToString("N") + ".zip");
-            using (var flux = Ressource("jeu.zip"))
-            using (var fichier = File.Create(archive)) flux.CopyTo(fichier);
-            ZipFile.ExtractToDirectory(archive, cible);
-            File.Delete(archive);
-            File.WriteAllText(Path.Combine(cible, "desinstaller.ps1"), Lire("desinstaller.ps1"), new System.Text.UTF8Encoding(true));
+            cible = Path.GetFullPath(cible);
+            InstallerFichiers(cible);
             string exe = Path.Combine(cible, Nom + ".exe");
-            if (!File.Exists(exe)) throw new Exception("le jeu n'a pas été trouvé après la copie.");
 
             if (!essai)
             {
@@ -84,6 +77,82 @@ static class Installateur
             if (attente != null) attente.Close();
             Dire(essai, "L'installation n'a pas abouti : " + e.Message, MessageBoxIcon.Error);
             return 1;
+        }
+    }
+
+    // Une mise à jour ne touche qu'aux fichiers livrés. Les documents ajoutés par le joueur restent en place.
+    static void InstallerFichiers(string cible)
+    {
+        string exe = Path.Combine(cible, Nom + ".exe");
+        if (Directory.GetParent(cible) == null || (Directory.Exists(cible) &&
+            ((File.GetAttributes(cible) & FileAttributes.ReparsePoint) != 0 ||
+             (Directory.GetFileSystemEntries(cible).Length != 0 &&
+              (!File.Exists(exe) || !File.Exists(Path.Combine(cible, "UnityPlayer.dll")) ||
+               !File.Exists(Path.Combine(cible, "desinstaller.ps1")))))))
+            throw new IOException("Choisis un dossier vide ou celui de PC Architecte.");
+
+        string temporaire = Path.Combine(Path.GetTempPath(), "pcarchitecte-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(temporaire);
+        string source = Path.Combine(temporaire, "jeu");
+        string archive = Path.Combine(temporaire, "jeu.zip");
+        var copies = new System.Collections.Generic.List<string>();
+        var originaux = new System.Collections.Generic.Dictionary<string, string>();
+        bool conserver = false;
+        try
+        {
+            using (var flux = Ressource("jeu.zip"))
+            using (var fichier = File.Open(archive, FileMode.CreateNew, FileAccess.Write)) flux.CopyTo(fichier);
+            ZipFile.ExtractToDirectory(archive, source);
+            if (!File.Exists(Path.Combine(source, Nom + ".exe")) || !File.Exists(Path.Combine(source, "UnityPlayer.dll")))
+                throw new IOException("Archive du jeu incomplète.");
+            File.WriteAllText(Path.Combine(source, "desinstaller.ps1"), Lire("desinstaller.ps1"), new System.Text.UTF8Encoding(true));
+            var fichiers = new System.Collections.Generic.List<string>();
+            foreach (string f in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+                fichiers.Add(f.Substring(source.Length + 1));
+            fichiers.Add("fichiers-pc-architecte.txt");
+            File.WriteAllLines(Path.Combine(source, "fichiers-pc-architecte.txt"), fichiers, System.Text.Encoding.UTF8);
+            Directory.CreateDirectory(cible);
+            foreach (string relatif in fichiers)
+            {
+                string dest = Path.Combine(cible, relatif);
+                string dossier = Path.GetDirectoryName(dest);
+                for (var d = new DirectoryInfo(dossier); d != null && d.FullName != cible; d = d.Parent)
+                    if (d.Exists && (d.Attributes & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("Un lien se trouve dans le dossier du jeu.");
+                Directory.CreateDirectory(dossier);
+                if (File.Exists(dest))
+                {
+                    if ((File.GetAttributes(dest) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("Le fichier est un lien.");
+                    string avant = Path.Combine(temporaire, Guid.NewGuid().ToString("N"));
+                    File.Copy(dest, avant);
+                    originaux.Add(dest, avant);
+                }
+                copies.Add(dest);
+                File.Copy(Path.Combine(source, relatif), dest, true);
+            }
+        }
+        catch
+        {
+            try
+            {
+                foreach (string f in copies)
+                {
+                    string avant;
+                    if (originaux.TryGetValue(f, out avant)) File.Copy(avant, f, true);
+                    else if (File.Exists(f)) File.Delete(f);
+                }
+            }
+            catch (Exception e)
+            {
+                conserver = true;
+                throw new IOException("Fichiers de récupération dans " + temporaire, e);
+            }
+            throw;
+        }
+        finally
+        {
+            if (!conserver && Directory.Exists(temporaire)) Directory.Delete(temporaire, true);
         }
     }
 

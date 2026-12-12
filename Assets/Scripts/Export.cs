@@ -10,7 +10,36 @@ namespace PCArchitecte
     // Sort une configuration du jeu : fiche en texte, fiche en image, code de partage.
     public static class Export
     {
-        const string Prefixe = "PCA1";
+        // Numéros publiés. Ajouter les nouvelles références à la fin et conserver les places retirées.
+        static readonly string[] IndexPartage =
+        {
+            "boitier-mini", "boitier-mini-aere", "boitier-moyen", "boitier-silence", "boitier-vitre", "boitier-grand",
+            "boitier-grand-silence", "alim-550", "alim-650", "alim-750", "alim-850", "alim-1000",
+            "alim-1200", "alim-1600", "cm-b650", "cm-b850", "cm-b850-atx", "cm-x870",
+            "cm-x870e", "cm-b860", "cm-b860-atx", "cm-z890", "cpu-7600", "cpu-9600x",
+            "cpu-9700x", "cpu-7800x3d", "cpu-9800x3d", "cpu-9900x", "cpu-9950x", "cpu-9950x3d",
+            "cpu-245k", "cpu-265k", "cpu-285k", "refroid-bas", "refroid-tour", "refroid-tour-plus",
+            "refroid-double", "refroid-aio240", "refroid-aio", "refroid-aio420", "ram-16", "ram-ddr4-32",
+            "ram-32", "ram-48", "ram-64", "ram-96", "ram-128", "ram-192",
+            "ssd-500", "ssd-1", "ssd-2-pcie4", "ssd-2", "ssd-4", "ssd-4-pcie5",
+            "ssd-8", "gpu-b580", "gpu-5060", "gpu-9060xt", "gpu-5060ti", "gpu-5070",
+            "gpu-9070", "gpu-9070xt", "gpu-7900xtx", "gpu-5070ti", "gpu-5080", "gpu-4090",
+            "gpu-5090", "hdd-4", "hdd-12", "hdd-20", "ssd-sata-2", "ventilos-2",
+            "ventilos-3-silence", "ventilos-3-perf", "wifi-7", "reseau-10g", "ecran-24-60", "ecran-24-144",
+            "ecran-27-165", "ecran-27-4k", "ecran-27-360", "ecran-32-4k", "ecran-34-uw", "boitier-moyen-eco",
+            "boitier-mini-vitre", "boitier-mini-silence", "boitier-moyen-blanc", "boitier-moyen-flux", "boitier-grand-vitre", "alim-500",
+            "alim-750-plat", "alim-850-plat", "alim-1000-plat", "alim-1300", "cm-a620", "cm-b650-atx",
+            "cm-x870e-extreme", "cm-h810", "cm-z890-matx", "cm-z890-extreme", "cpu-7600x", "cpu-9600",
+            "cpu-7700", "cpu-9900x3d", "cpu-7950x3d", "cpu-225", "cpu-265kf", "cpu-285",
+            "refroid-bas-plus", "refroid-tour-silence", "refroid-double-plus", "refroid-aio360-ecran", "ram-ddr4-16", "ram-32-6400",
+            "ram-64-6400", "ram-256", "ssd-1-pcie5", "ssd-2-qlc", "ssd-4-qlc", "gpu-b570",
+            "gpu-5050", "gpu-9060xt-8", "gpu-5060ti-8", "gpu-7700xt", "gpu-7800xt", "gpu-4070s",
+            "gpu-9070xt-oc", "gpu-5070ti-oc", "gpu-4080s", "hdd-8", "hdd-16", "ssd-sata-1",
+            "ssd-sata-4", "ventilos-2-silence", "ventilos-3-lumineux", "wifi-6e", "reseau-25g", "ecran-24-100",
+            "ecran-24-180", "ecran-27-240-oled", "ecran-27-4k-160", "ecran-32-4k-240", "ecran-34-oled", "cm-x870e-creator",
+            "cm-z890-creator", "gpu-3090-occasion", "gpu-b60", "gpu-r9700", "gpu-pro-5000", "gpu-pro-6000",
+        };
+        static readonly string[] Systemes = { "", "windows", "linux", "double" };
         const string Chiffres = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
         // Dossier « PC Architecte » dans les documents de l'utilisateur.
@@ -118,20 +147,30 @@ namespace PCArchitecte
         // ------------------------------------------------------------ code de partage
 
         // Le code decrit le montage : deux caracteres par emplacement, puis objectif, budget et gestes faits.
+        public static int Numero(Piece p) => p == null ? 0 : Array.IndexOf(IndexPartage, p.id) + 1;
+
         public static string Code(Configuration c)
         {
-            var s = new StringBuilder(Prefixe + "-");
+            bool etendu = c.Budget % 100 != 0 || !c.Bios.ParDefaut || c.Systeme != "";
+            var s = new StringBuilder(etendu ? "PCA2-" : "PCA1-");
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
                 var p = c.Obtenir(e);
-                int index = p == null ? 0 : Catalogue.Pieces.IndexOf(p) + 1;
+                int index = Numero(p);
+                if (p != null && index == 0) throw new InvalidOperationException(p.id);
                 s.Append(Chiffres[index / 36]).Append(Chiffres[index % 36]);
             }
             int gestes = 0;
             foreach (var f in c.FinitionsFaites) gestes |= 1 << (int)f;
             s.Append('-').Append(c.Objectif == Objectif.IA ? 'I' : 'G');
-            s.Append('-').Append(Base36(c.Budget / 100));
+            s.Append('-').Append(Base36(etendu ? c.Budget : c.Budget / 100));
             s.Append('-').Append(Base36(gestes));
+            if (etendu)
+            {
+                int options = c.Bios.courbe | (c.Bios.profilMemoire ? 4 : 0) | (c.Bios.eco ? 8 : 0)
+                    | (c.Bios.disqueDemarrage << 4) | (Array.IndexOf(Systemes, c.Systeme) << 5) | (c.Pilotes ? 128 : 0);
+                s.Append('-').Append(Base36(options));
+            }
             return s.ToString();
         }
 
@@ -143,7 +182,9 @@ namespace PCArchitecte
             // Les codes d'avant la version 3 decrivent douze emplacements ; les nouveaux en ajoutent un (seconde carte graphique).
             int emplacements = Enum.GetValues(typeof(Emplacement)).Length;
             if (parts.Length == 5 && parts[1].Length == 24) emplacements = 12;
-            if (parts.Length != 5 || parts[0] != Prefixe || parts[1].Length != emplacements * 2 || parts[2].Length != 1)
+            bool etendu = parts[0] == "PCA2";
+            if ((etendu ? parts.Length != 6 : parts.Length != 5 || parts[0] != "PCA1") ||
+                parts[1].Length != emplacements * 2 || (parts[2] != "G" && parts[2] != "I"))
                 return Tr.T("Ce code n'est pas un code de partage PC Architecte.");
 
             var pieces = new List<Piece>();
@@ -154,8 +195,8 @@ namespace PCArchitecte
                 if (a < 0 || b < 0) return Tr.T("Ce code contient un caractère inattendu.");
                 int index = a * 36 + b;
                 if (index == 0) continue;
-                if (index > Catalogue.Pieces.Count) return Tr.T("Ce code vient d'une version du jeu qui a d'autres pièces.");
-                var p = Catalogue.Pieces[index - 1];
+                var p = index <= IndexPartage.Length ? Catalogue.Trouver(IndexPartage[index - 1]) : null;
+                if (p == null) return Tr.T("Ce code vient d'une version du jeu qui a d'autres pièces.");
                 // Un code trafique pourrait ranger une piece au mauvais emplacement.
                 if (i == (int)Emplacement.CarteGraphique2)
                 {
@@ -168,9 +209,30 @@ namespace PCArchitecte
             }
             if (!Lire36(parts[3], out int budget) || !Lire36(parts[4], out int gestes)) return Tr.T("Ce code contient un caractère inattendu.");
             var faites = new List<Finition>();
+            int reste = gestes;
             foreach (var f in Finitions.Toutes)
-                if ((gestes & (1 << (int)f)) != 0) faites.Add(f);
-            c.Remplacer(pieces, parts[2] == "I" ? Objectif.IA : Objectif.Gamer, faites, budget * 100, seconde);
+                if ((gestes & (1 << (int)f)) != 0) { faites.Add(f); reste &= ~(1 << (int)f); }
+            const string invalide = "Ce code de partage est incomplet ou incohérent.";
+            int options = 5;
+            if (reste != 0 || (!etendu && budget > int.MaxValue / 100) ||
+                (etendu && (!Lire36(parts[5], out options) || options > 255 || (options & 3) == 3)))
+                return Tr.T(invalide);
+            var bios = new ReglagesBios
+            {
+                courbe = options & 3, profilMemoire = (options & 4) != 0, eco = (options & 8) != 0,
+                disqueDemarrage = (options >> 4) & 1
+            };
+            string systeme = Systemes[(options >> 5) & 3];
+            bool pilotes = (options & 128) != 0;
+            var essai = new Configuration();
+            essai.Remplacer(pieces, parts[2] == "I" ? Objectif.IA : Objectif.Gamer, faites, etendu ? budget : budget * 100, seconde);
+            if (essai.Nombre != pieces.Count + (seconde == null ? 0 : 1) || faites.Exists(f => !essai.Faite(f)) ||
+                (systeme != "" && essai.Obtenir(Emplacement.Stockage) == null) || (pilotes && systeme == ""))
+                return Tr.T(invalide);
+            // La partie en cours n'est touchée qu'une fois tous les champs validés.
+            c.Remplacer(pieces, essai.Objectif, faites, essai.Budget, seconde);
+            c.DefinirBios(bios);
+            c.DefinirSysteme(systeme, pilotes);
             return null;
         }
 
@@ -189,11 +251,11 @@ namespace PCArchitecte
         static bool Lire36(string s, out int valeur)
         {
             valeur = 0;
-            if (s.Length == 0 || s.Length > 6) return false;
+            if (s.Length == 0 || s.Length > 7) return false;
             foreach (char ch in s)
             {
                 int d = Chiffres.IndexOf(ch);
-                if (d < 0) return false;
+                if (d < 0 || valeur > (int.MaxValue - d) / 36) return false;
                 valeur = valeur * 36 + d;
             }
             return true;

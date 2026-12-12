@@ -125,14 +125,11 @@ namespace PCArchitecte
         static void ChargerProfils()
         {
             if (profils != null) return;
-            try
-            {
-                if (File.Exists(CheminProfils)) profils = JsonUtility.FromJson<ListeProfils>(File.ReadAllText(CheminProfils));
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[PC Architecte] Liste des profils illisible : " + e.Message);
-            }
+            profils = FichierJeu.Lire<ListeProfils>(CheminProfils, p =>
+                p.noms != null && p.noms.Count > 0 && p.fichiers != null && p.fichiers.Count == p.noms.Count &&
+                new HashSet<string>(p.fichiers, StringComparer.OrdinalIgnoreCase).Count == p.fichiers.Count &&
+                p.fichiers.TrueForAll(n => n == "configurations.json" ||
+                    (n != null && System.Text.RegularExpressions.Regex.IsMatch(n, @"\Aprofil-[0-9]+\.json\z"))));
             if (profils == null || profils.noms == null || profils.noms.Count == 0 || profils.fichiers == null || profils.fichiers.Count != profils.noms.Count)
                 profils = new ListeProfils { courant = "Joueur", noms = new List<string> { "Joueur" }, fichiers = new List<string> { "configurations.json" } };
             if (!profils.noms.Contains(profils.courant)) profils.courant = profils.noms[0];
@@ -178,7 +175,8 @@ namespace PCArchitecte
 
         static void EcrireProfils()
         {
-            try { File.WriteAllText(CheminProfils, JsonUtility.ToJson(profils, true)); }
+            if (EcritureSuspendue) return;
+            try { FichierJeu.Ecrire(CheminProfils, profils); }
             catch (Exception e) { Debug.LogError("[PC Architecte] Impossible d'écrire la liste des profils : " + e.Message); }
         }
 
@@ -203,7 +201,7 @@ namespace PCArchitecte
             if (profils.noms.Contains(nom)) return Tr.T("Ce profil existe déjà.");
             int n = 2;
             string fichier;
-            do fichier = "profil-" + n++ + ".json"; while (profils.fichiers.Contains(fichier) || File.Exists(Path.Combine(Dossier, fichier)));
+            do fichier = "profil-" + n++ + ".json"; while (profils.fichiers.Contains(fichier) || File.Exists(Path.Combine(Dossier, fichier)) || File.Exists(Path.Combine(Dossier, fichier + ".bak")));
             string langue = donnees.reglages.langue;
             Ecrire();
             profils.noms.Add(nom);
@@ -234,7 +232,7 @@ namespace PCArchitecte
             ChargerProfils();
             int i = profils.noms.IndexOf(nom);
             if (i < 0 || nom == profils.courant) return;
-            try { File.Delete(Path.Combine(Dossier, profils.fichiers[i])); }
+            try { if (!EcritureSuspendue) FichierJeu.Supprimer(Path.Combine(Dossier, profils.fichiers[i])); }
             catch (Exception e) { Debug.LogWarning("[PC Architecte] Fichier du profil non supprimé : " + e.Message); }
             profils.noms.RemoveAt(i);
             profils.fichiers.RemoveAt(i);
@@ -260,17 +258,8 @@ namespace PCArchitecte
 
         public static void Charger()
         {
-            donnees = new Fichier();
-            try
-            {
-                if (File.Exists(Chemin))
-                    donnees = JsonUtility.FromJson<Fichier>(File.ReadAllText(Chemin)) ?? new Fichier();
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning("[PC Architecte] Sauvegardes illisibles, on repart de zéro : " + e.Message);
-                donnees = new Fichier();
-            }
+            donnees = FichierJeu.Lire<Fichier>(Chemin, f =>
+                f.configurations != null || f.reglages != null || f.enCours != null) ?? new Fichier();
             if (donnees.reglages == null) donnees.reglages = new ReglagesSauves();
             if (donnees.enCours == null) donnees.enCours = new ConfigurationSauvee();
             if (donnees.configurations == null) donnees.configurations = new List<ConfigurationSauvee>();
@@ -446,7 +435,7 @@ namespace PCArchitecte
             if (EcritureSuspendue) return;
             try
             {
-                File.WriteAllText(Chemin, JsonUtility.ToJson(donnees, true));
+                FichierJeu.Ecrire(Chemin, donnees);
             }
             catch (Exception e)
             {

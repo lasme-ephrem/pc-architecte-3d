@@ -39,7 +39,7 @@ namespace PCArchitecte
         public LigneIA Modele(int index) => index < mesures.ia.Count ? mesures.ia[index] : default;
     }
 
-    // Les douze defis du jeu, du plus simple au plus exigeant.
+    // Les défis du jeu.
     public static class Defis
     {
         static List<Defi> liste;
@@ -101,7 +101,7 @@ namespace PCArchitecte
                     oublis = new[] { Finition.CableProcesseur, Finition.ClipsMemoire },
                     criteres = b => new List<Critere> {
                         C(1, Tr.T("Le PC démarre"), b.rapport.Pret),
-                        C(2, Tr.T("Aucune pièce n'a été changée"), b.rapport.Pret && b.rapport.prixTotal == b.prixDepart),
+                        C(2, Tr.T("Aucune pièce n'a été changée"), b.rapport.Pret && MemesPieces(b.config, Trouver("panne"))),
                         C(3, Tr.T("Il a passé le test du banc d'essai"), b.testReussi) } },
 
                 new Defi { id = "silence", titre = Tr.T("Silence !"), objectif = Objectif.Gamer,
@@ -173,7 +173,7 @@ namespace PCArchitecte
 
                 // ---- Les trois defis de la version 3 : l'IA locale
                 new Defi { id = "deux-cartes", titre = Tr.T("Deux cartes, un modèle"), objectif = Objectif.IA,
-                    consigne = Tr.T("Aucune carte grand public ne loge seule un très grand modèle. Monte deux cartes graphiques : leur mémoire vidéo s'additionne."),
+                    consigne = Tr.T("Le logiciel de ce défi sait répartir les poids du modèle. Choisis deux cartes dont la mémoire vidéo suffit à ce calcul."),
                     criteres = b => new List<Critere> {
                         C(1, Tr.T("Le PC démarre avec deux cartes graphiques"), b.rapport.Pret && b.config.Obtenir(Emplacement.CarteGraphique2) != null),
                         C(2, Tr.T("Le grand modèle (40 Go) tient en entier dans la mémoire vidéo"), b.rapport.Pret && b.config.Obtenir(Emplacement.CarteGraphique2) != null && b.Modele(2).toutEnMemoireVideo),
@@ -192,6 +192,32 @@ namespace PCArchitecte
                         C(1, Tr.T("Le PC démarre, le modèle moyen (20 Go) tient en mémoire vidéo, 38 dB au plus"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 38f),
                         C(2, Tr.T("37 dB au plus"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 37f),
                         C(3, Tr.T("36 dB au plus, et le grand modèle (40 Go) se charge"), b.rapport.Pret && b.Modele(1).toutEnMemoireVideo && b.mesures.bruitDb <= 36f && b.Modele(2).seCharge) } },
+
+                new Defi { id = "canicule", titre = Tr.T("Canicule à 32 °C"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Il fait 32 °C dans la pièce. Vérifie la température du processeur dans le labo et garde un jeu fluide malgré la chaleur."),
+                    criteres = b =>
+                    {
+                        var chaud = Mesures.Calculer(b.config, 32f);
+                        return new List<Critere> {
+                            C(1, Tr.T("Montage vérifié avec un processeur à 80 °C maximum"), b.rapport.Pret && chaud.temperatureProcesseur <= 80),
+                            C(2, Tr.T("Carte graphique à 80 °C maximum et au moins 60 images/s en aventure"), chaud.temperatureCarteGraphique <= 80 && b.ImagesAventure >= 60),
+                            C(3, Tr.T("Processeur à 70 °C maximum et bruit sous 42 dB"), chaud.temperatureProcesseur <= 70 && chaud.bruitDb < 42) };
+                    } },
+
+                new Defi { id = "sobriete", titre = Tr.T("Sans changer une pièce"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Réduis la puissance du PC fourni dans le BIOS. Vérifie ensuite la stabilité sur le banc."),
+                    depart = new[] { "boitier-moyen", "alim-850", "cm-x870e", "cpu-9800x3d", "refroid-aio", "ram-32", "ssd-2", "gpu-5080" },
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Activer le mode économie sans changer le matériel"), b.rapport.Pret && b.config.Bios.eco && MemesPieces(b.config, Trouver("sobriete"))),
+                        C(2, Tr.T("Moins de 600 W à la prise et au moins 60 images/s en aventure"), b.mesures.wattsPrise < 600 && b.ImagesAventure >= 60),
+                        C(3, Tr.T("Il a passé le test du banc d'essai"), b.testReussi) } },
+
+                new Defi { id = "haute-frequence", titre = Tr.T("Chaque image compte"), objectif = Objectif.Gamer,
+                    consigne = Tr.T("Le club de jeu veut un écran rapide. Trouve une carte et un écran qui affichent ensemble toutes les images utiles."),
+                    criteres = b => new List<Critere> {
+                        C(1, Tr.T("Montage vérifié et écran de 144 Hz ou plus"), b.rapport.Pret && b.mesures.ecran.hertz >= 144),
+                        C(2, Tr.T("Afficher au moins 144 images/s en jeu compétitif"), b.mesures.jeux.Count > 0 && b.mesures.jeux[0].imagesAffichees >= 144),
+                        C(3, Tr.T("Jouer en 1440p à 90 images/s ou plus en aventure"), b.mesures.ecran.definition.StartsWith("1440p") && b.ImagesAventure >= 90) } },
             };
         }
 
@@ -201,7 +227,15 @@ namespace PCArchitecte
             return true;
         }
 
-        // Charge dans la configuration le montage de depart d'un defi et renvoie son prix.
+        public static bool MemesPieces(Configuration c, Defi defi)
+        {
+            var restantes = new List<string>(defi.depart ?? Array.Empty<string>());
+            foreach (var p in c.Pieces)
+                if (!restantes.Remove(p.id)) return false;
+            return restantes.Count == 0;
+        }
+
+        // Charge dans la configuration le montage de depart et renvoie son prix.
         public static int Preparer(Defi d, Configuration c)
         {
             var pieces = new List<Piece>();

@@ -42,7 +42,7 @@ namespace PCArchitecte
         {
             instance = this;
             document = GetComponent<UIDocument>();
-            atelier = FindFirstObjectByType<Atelier>();
+            atelier = FindAnyObjectByType<Atelier>();
             comprendre = atelier.Comprendre;
             cam = Camera.main;
             Reglages.Initialiser(document);
@@ -323,6 +323,7 @@ namespace PCArchitecte
             var gauche = Ui.Panneau();
             Ui.Remplissage(gauche, 14, 14);
             gauche.style.width = 330;
+            gauche.style.flexShrink = 0;
             gauche.style.alignSelf = Align.FlexStart;
             gauche.style.maxHeight = Length.Percent(100);
             titreGauche = Ui.Texte("", 20, Palette.Texte, true);
@@ -337,6 +338,9 @@ namespace PCArchitecte
             listeGauche = defilementGauche.contentContainer;
             piedGauche = new VisualElement();
             piedGauche.style.marginLeft = piedGauche.style.marginRight = 4;
+            piedGauche.style.flexShrink = 0;
+            enteteGauche.style.flexShrink = 0;
+            titreGauche.style.flexShrink = 0;
             gauche.Add(piedGauche);
             zoneMilieu.Add(gauche);
 
@@ -344,6 +348,7 @@ namespace PCArchitecte
             var centre = new VisualElement();
             centre.pickingMode = PickingMode.Ignore;
             centre.style.flexGrow = 1;
+            centre.style.flexBasis = 0;
             centre.style.flexShrink = 1;
             centre.style.justifyContent = Justify.FlexEnd;
             centre.style.paddingLeft = centre.style.paddingRight = 12;
@@ -362,7 +367,8 @@ namespace PCArchitecte
             Ui.Remplissage(barreOutils, 6, 5);
             barreOutils.style.marginBottom = 6;
             Ui.Border(barreOutils, 1, Ui.Trait);
-            Ui.Arrondir(barreOutils, 16);
+            Ui.Arrondir(barreOutils, Ui.Rayon);
+            barreOutils.style.maxWidth = Length.Percent(100);
             centre.Add(barreOutils);
 
             aide = Ui.Texte("", 13, Palette.Alpha(Palette.Texte, 0.7f));
@@ -406,17 +412,21 @@ namespace PCArchitecte
             ongletsBas = new VisualElement();
             ongletsBas.style.marginTop = 8;
             corpsBas.Add(ongletsBas);
-            listeBas = new VisualElement();
-            listeBas.style.marginTop = 6;
-            corpsBas.Add(listeBas);
+            var details = Ui.Defilement();
+            details.style.maxHeight = 174;
+            details.style.marginTop = 6;
+            listeBas = details.contentContainer;
+            corpsBas.Add(details);
 
             // Droite
             var droite = Ui.Panneau();
             Ui.Remplissage(droite, 14, 14);
             droite.style.width = 430;
+            droite.style.flexShrink = 0;
             var enTeteDroite = Ui.Ligne();
             pictoDroite = new VisualElement();
             pictoDroite.style.marginRight = 10;
+            enTeteDroite.style.flexShrink = 0;
             enTeteDroite.Add(pictoDroite);
             titreDroite = Ui.Texte("", 22, Palette.Texte, true);
             titreDroite.style.flexGrow = 1;
@@ -427,11 +437,14 @@ namespace PCArchitecte
             texteDroite = Ui.Paragraphe("", 14, Palette.Alpha(Palette.Texte, 0.82f));
             texteDroite.style.marginTop = 8;
             texteDroite.style.marginBottom = 4;
+            texteDroite.style.flexShrink = 0;
             droite.Add(texteDroite);
             outilsDroite = new VisualElement();
+            outilsDroite.style.flexShrink = 0;
             droite.Add(outilsDroite);
             var defilement = Ui.Defilement();
             defilement.style.flexGrow = 1;
+            defilement.style.flexBasis = 0;
             droite.Add(defilement);
             listeDroite = defilement.contentContainer;
             zoneMilieu.Add(droite);
@@ -653,7 +666,8 @@ namespace PCArchitecte
             foreach (var paire in etiquettesLibres)
             {
                 var b = paire.Value;
-                bool libre = atelier.EstLibre(paire.Key);
+                bool libre = (paire.Key == atelier.Selection || Catalogue.Indispensable(paire.Key) ||
+                    atelier.PieceGlissee?.emplacement == paire.Key) && atelier.EstLibre(paire.Key);
                 b.style.display = libre ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!libre) continue;
                 bool choisi = paire.Key == atelier.Selection;

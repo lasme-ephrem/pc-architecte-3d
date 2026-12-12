@@ -29,6 +29,9 @@ namespace PCArchitecte.Tests
             { "premier-pc", "boitier-mini-aere alim-500 cm-a620 cpu-9600x refroid-tour ram-16 ssd-500 gpu-b570" },
             { "gamer-1200", "boitier-mini-aere alim-550 cm-a620 cpu-9800x3d refroid-tour ram-32-6400 ssd-500 gpu-7700xt" },
             { "panne", "" },
+            { "canicule", "boitier-moyen alim-850 cm-x870e cpu-9800x3d refroid-aio ram-32 ssd-2 gpu-5080" },
+            { "sobriete", "" },
+            { "haute-frequence", "boitier-moyen alim-850 cm-x870e cpu-9800x3d refroid-aio ram-32 ssd-2 gpu-5080 ecran-27-165" },
             { "silence", "boitier-silence alim-850-plat cm-b650-atx cpu-7800x3d refroid-tour-silence ram-32 ssd-2-pcie4 gpu-4070s" },
             { "mise-a-niveau", "alim-650 cpu-9800x3d refroid-double gpu-3090-occasion" },
             { "ia-serree", "boitier-moyen-eco alim-850 cm-h810 cpu-265kf refroid-aio ram-16 ssd-4 gpu-3090-occasion" },
@@ -52,10 +55,10 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ defis
 
         [Test]
-        public void Defis_QuinzeDefisAvecTroisNiveaux()
+        public void Defis_DixHuitDefisAvecTroisNiveaux()
         {
-            Assert.AreEqual(15, Defis.Liste.Count);
-            Assert.AreEqual(15, Defis.Liste.Select(d => d.id).Distinct().Count());
+            Assert.AreEqual(18, Defis.Liste.Count);
+            Assert.AreEqual(18, Defis.Liste.Select(d => d.id).Distinct().Count());
             foreach (var d in Defis.Liste)
             {
                 var c = new Configuration();
@@ -99,7 +102,8 @@ namespace PCArchitecte.Tests
                 c.FaireToutes();
                 if (refroidisseur != null) c.Installer(refroidisseur);
                 c.FaireToutes();
-                var criteres = d.criteres(Juger(d, c, prix, d.id == "panne"));
+                if (d.id == "sobriete") c.ChangerBios(b => b.eco = true);
+                var criteres = d.criteres(Juger(d, c, prix, d.id == "panne" || d.id == "sobriete"));
                 Assert.AreEqual(3, Defis.Etoiles(criteres), d.id + " : " + string.Join(" | ", criteres.Where(x => !x.rempli).Select(x => x.texte)));
             }
         }

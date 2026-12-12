@@ -55,7 +55,9 @@ namespace PCArchitecte
 
         void Awake()
         {
-            Sauvegardes.Charger();
+            controle = ControleVisuel.Demande;
+            if (controle) ControleVisuel.Parametrer();
+            else Sauvegardes.Charger();
             Formes.Initialiser(matiereBase, matiereLumineuse);
             Decor.Construire(transform);
             racinePieces = Formes.Groupe(transform, "Pieces", Vector3.zero).transform;
@@ -90,7 +92,13 @@ namespace PCArchitecte
             EtatChange += ReconstruireReperes;
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
-            if (orbite) orbite.orbiteAuto = true;
+            if (orbite)
+            {
+                orbite.cible = new Vector3(0.38f, 1.15f, 0f);
+                orbite.orbiteAuto = true;
+                orbite.Viser(29, 9, 11.2f);
+                orbite.Sauter();
+            }
             if (sons) sons.AppliquerVolumes();
             // Le dernier montage sert de decor a l'ecran titre. Rien n'est enregistre pendant sa relecture :
             // sinon le montage, encore vide a ce moment, ecraserait celui du disque (defaut de la version 2.0).
@@ -100,37 +108,16 @@ namespace PCArchitecte
             // Le montage en cours est garde a chaque changement.
             // (sauf pendant un defi, dont le montage ne doit pas ecraser celui du joueur)
             Config.Changee += _ => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
-            Config.Changee += _ => { if (!controle) Succes.VerifierMontage(this); };
+            Config.Changee += _ => { testReussiDefi = false; if (!controle && !chargement) Succes.VerifierMontage(this); };
+            Config.BiosChange += () => testReussiDefi = false;
             Config.Changee += SurChangement;
             Reconstruire(null);
             Debug.Log("PC Architecte " + Application.version + " : atelier pret.");
-            // Controle de l'executable : « PC Architecte.exe -capture image.png » monte un PC de demonstration,
-            // ecrit une image de l'ecran et quitte, sans toucher aux sauvegardes.
-            string[] arguments = System.Environment.GetCommandLineArgs();
-            int rang = System.Array.IndexOf(arguments, "-capture");
-            if (rang >= 0 && rang + 1 < arguments.Length) StartCoroutine(CaptureDeControle(arguments[rang + 1]));
+            if (controle) StartCoroutine(ControleVisuel.Executer(this, cam));
         }
 
         bool controle;
-        bool chargement;    // un montage est en cours de relecture : on n'enregistre rien
-
-        System.Collections.IEnumerator CaptureDeControle(string chemin)
-        {
-            controle = true;
-            yield return null;
-            AllerA(EtatJeu.Atelier);
-            Config.Vider();
-            foreach (var id in "boitier-moyen alim-850 cm-x870e cpu-9800x3d ram-32 ssd-2 gpu-5080".Split(' '))
-                Config.Installer(Catalogue.Trouver(id));
-            Config.FaireToutes();
-            Config.Installer(Catalogue.Trouver("refroid-double"));
-            Config.FaireToutes();
-            yield return new WaitForSecondsRealtime(4f);
-            ScreenCapture.CaptureScreenshot(chemin);
-            yield return new WaitForSecondsRealtime(1.5f);
-            Debug.Log("Capture de controle ecrite : " + chemin);
-            Application.Quit();
-        }
+        bool chargement;
 
         public void AllerA(EtatJeu etat)
         {
@@ -143,9 +130,11 @@ namespace PCArchitecte
                 Banc.Eteindre();
                 Comprendre.Activer(false);
                 if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
-                else Config.Vider();
+                else Reinitialiser();
             }
+            bool changeVitrine = Etat == EtatJeu.Titre || etat == EtatJeu.Titre;
             Etat = etat;
+            if (changeVitrine) Reconstruire(null);
             Time.timeScale = etat == EtatJeu.Pause ? 0f : 1f;
             // Les menus se montrent devant un atelier au repos.
             if (etat == EtatJeu.Titre || etat == EtatJeu.Defis)
@@ -233,7 +222,7 @@ namespace PCArchitecte
             Reglages.AppliquerQualite();
             if (sons) sons.AppliquerVolumes();
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
-            else { Config.DefinirBios(null); Config.Vider(); }
+            else Reinitialiser();
             Historique.Vider();
             LangueChangee();
         }
@@ -288,10 +277,7 @@ namespace PCArchitecte
             Comprendre.Activer(false);
             ArreterActivites();
             DefiCourant = null;
-            Config.DefinirBios(null);
-            Config.Vider();
-            Historique.Vider();
-            Selection = Emplacement.Boitier;
+            Reinitialiser();
             AllerA(EtatJeu.Atelier);
             Tutoriel.Commencer();
         }
@@ -395,14 +381,46 @@ namespace PCArchitecte
 
         void SurChangement(Emplacement? pose) => Reconstruire(pose);
 
+        // Les machines exposées sont indépendantes de la partie et de ses sauvegardes.
+        Configuration vitrine;
+        public Configuration Vitrine => vitrine ??= AssemblerVitrine(Objectif.Gamer);
+
+        public static Configuration AssemblerVitrine(Objectif usage)
+        {
+            var c = new Configuration();
+            string ids = usage == Objectif.Gamer
+                ? "boitier-moyen alim-850 cm-x870e cpu-9800x3d ram-32 ssd-2 gpu-5080"
+                : "boitier-grand alim-1200 cm-x870e cpu-9950x ram-64 ssd-2 gpu-5090";
+            c.Remplacer(ids.Split(' ').Select(Catalogue.Trouver), usage);
+            c.FaireToutes();
+            c.Installer(Catalogue.Trouver("refroid-aio"));
+            c.FaireToutes();
+            return c;
+        }
+
+        public void ChangerVitrine()
+        {
+            vitrine = AssemblerVitrine(Vitrine.Objectif == Objectif.Gamer ? Objectif.IA : Objectif.Gamer);
+            Reconstruire(null);
+        }
+
+        public void Reinitialiser()
+        {
+            Config.DefinirBios(null);
+            Config.Remplacer(Array.Empty<Piece>(), Objectif.Gamer);
+            Selection = Emplacement.Boitier;
+            Historique.Vider();
+        }
+
         void Reconstruire(Emplacement? pose)
         {
+            var montage = Etat == EtatJeu.Titre ? Vitrine : Config;
             foreach (Transform enfant in racinePieces) Destroy(enfant.gameObject);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
-                var piece = Config.Obtenir(e);
+                var piece = montage.Obtenir(e);
                 if (piece == null) continue;
-                var go = ModelesPieces.Construire(piece, Config, racinePieces);
+                var go = ModelesPieces.Construire(piece, montage, racinePieces);
                 go.AddComponent<CibleEmplacement>().emplacement = e;
                 if (e == Emplacement.CarteGraphique2)
                 {
@@ -413,13 +431,13 @@ namespace PCArchitecte
                 if (pose == e) go.AddComponent<ArriveePiece>().Pour(e);
             }
             // Sans ecran choisi, l'atelier prete son vieil ecran : on peut cliquer dessus pour en choisir un.
-            if (Config.Obtenir(Emplacement.Ecran) == null)
-                ModelesPieces.Construire(EcranPrete, Config, racinePieces).AddComponent<CibleEmplacement>().emplacement = Emplacement.Ecran;
+            if (montage.Obtenir(Emplacement.Ecran) == null)
+                ModelesPieces.Construire(EcranPrete, montage, racinePieces).AddComponent<CibleEmplacement>().emplacement = Emplacement.Ecran;
             foreach (Transform enfant in racineFinitions) Destroy(enfant.gameObject);
             foreach (var f in Finitions.Toutes)
-                if (Config.Faite(f) && Config.Concerne(f)) ModelesFinitions.Construire(f, Config, racineFinitions);
+                if (montage.Faite(f) && montage.Concerne(f)) ModelesFinitions.Construire(f, montage, racineFinitions);
             // Le refroidisseur qui vient d'etre pose ecrase la noisette de pate.
-            if (pose == Emplacement.Refroidissement && Config.Faite(Finition.PateThermique))
+            if (pose == Emplacement.Refroidissement && montage.Faite(Finition.PateThermique))
                 foreach (var t in racineFinitions.GetComponentsInChildren<Transform>())
                     if (t.name == "Pate thermique")
                     {
@@ -427,18 +445,20 @@ namespace PCArchitecte
                         etalement.depart = ModelesFinitions.PateNoisette;
                         etalement.arrivee = ModelesFinitions.PateEtalee;
                     }
-            ReconstruireVitre(pose);
+            if (Etat == EtatJeu.Titre)
+                foreach (var rotor in racinePieces.GetComponentsInChildren<Rotor>()) rotor.presentation = true;
+            ReconstruireVitre(pose, montage);
             Ambiance.Rafraichir();
             ReconstruireReperes();
         }
 
         // La vitre laterale se referme sur le boitier quand le PC est complet, fixe et branche.
         // Elle s'ecarte un instant quand on ajoute encore une piece.
-        void ReconstruireVitre(Emplacement? pose)
+        void ReconstruireVitre(Emplacement? pose, Configuration montage)
         {
             foreach (Transform enfant in racineVitre) Destroy(enfant.gameObject);
-            var boitier = Config.Obtenir(Emplacement.Boitier);
-            bool prete = boitier != null && Diagnostic.Analyser(Config).Pret;
+            var boitier = montage.Obtenir(Emplacement.Boitier);
+            bool prete = boitier != null && Diagnostic.Analyser(montage).Pret;
             if (prete)
             {
                 var vitre = ModelesPieces.ConstruireVitre(boitier, racineVitre);

@@ -29,11 +29,11 @@ namespace PCArchitecte
         void Start()
         {
             instance = this;
-            atelier = FindFirstObjectByType<Atelier>();
+            atelier = FindAnyObjectByType<Atelier>();
             racine = GetComponent<UIDocument>().rootVisualElement;
             // Tout bouton de l'interface se fait entendre, a la souris comme au clavier : un clic pour la plupart,
             // un son a part pour les onglets, les fermetures et les ajouts (classes posees par Ui).
-            var sons = FindFirstObjectByType<Sons>();
+            var sons = FindAnyObjectByType<Sons>();
             Action<IEventHandler> clic = cible =>
             {
                 for (var e = cible as VisualElement; e != null; e = e.parent)
@@ -113,7 +113,7 @@ namespace PCArchitecte
                     case EtatJeu.Defis: atelier.AllerA(EtatJeu.Titre); break;
                     case EtatJeu.Ecran: atelier.AllerA(EtatJeu.Atelier); break;
                     case EtatJeu.Setup: if (!vueSetup.Retour()) atelier.AllerA(EtatJeu.Titre); break;
-                    case EtatJeu.Titre: if (profilsOuverts) { profilsOuverts = false; Rafraichir(); } break;
+                    case EtatJeu.Titre: if (bibliothequeOuverte) { profilsOuverts = bibliothequeOuverte = false; Rafraichir(); } break;
                 }
             }
         }
@@ -176,30 +176,49 @@ namespace PCArchitecte
             ecranTitre.style.flexDirection = FlexDirection.Row;
             ecranTitre.style.alignItems = Align.Stretch;
 
-            // Volet de gauche : un voile qui s'eclaircit vers la droite, pour laisser voir l'atelier.
+            var ombre = new VisualElement { pickingMode = PickingMode.Ignore };
+            ombre.style.position = Position.Absolute;
+            ombre.style.left = ombre.style.bottom = ombre.style.top = 0;
+            ombre.style.width = Length.Percent(74);
+            Ui.Voile(ombre, Palette.Alpha(Ui.Encre, 0.995f), 0.39f);
+            ecranTitre.Add(ombre);
+            var bas = new VisualElement { pickingMode = PickingMode.Ignore };
+            bas.style.position = Position.Absolute;
+            bas.style.left = bas.style.right = bas.style.bottom = 0;
+            bas.style.height = Length.Percent(33);
+            Ui.FondDegrade(bas, Palette.Alpha(Ui.Encre, 0), Palette.Alpha(Ui.Encre, 0.98f), true);
+            ecranTitre.Add(bas);
+
             var volet = new VisualElement();
-            volet.style.width = 860;
-            volet.style.flexShrink = 0;
-            Ui.Voile(volet, Palette.Alpha(Ui.Encre, 0.93f), 0.62f);
-            volet.style.paddingLeft = 64;
-            volet.style.paddingRight = 230;
-            volet.style.paddingTop = 54;
-            volet.style.paddingBottom = 26;
+            volet.style.width = 560;
+            volet.style.marginLeft = Length.Percent(6);
+            volet.style.paddingTop = 42;
+            volet.style.paddingBottom = 32;
             ecranTitre.Add(volet);
 
-            var marque = Ui.Ligne();
-            var logo = new Image { image = Resources.Load<Texture2D>("Icone"), scaleMode = ScaleMode.ScaleToFit };
-            logo.style.width = logo.style.height = 76;
-            logo.style.marginRight = 18;
-            logo.style.flexShrink = 0;
-            marque.Add(logo);
-            var titres = new VisualElement();
-            titres.Add(Ui.Texte("PC Architecte", 56, Palette.Texte, true));
-            var accroche = Ui.Texte(Tr.T("Monte ton PC de 2026 avec de vraies pièces, à leurs vrais prix."), 17, Palette.Alpha(Palette.Texte, 0.75f));
-            accroche.style.marginTop = -2;
-            titres.Add(accroche);
-            marque.Add(titres);
-            marque.style.marginBottom = 30;
+            var signature = Ui.Ligne();
+            signature.Add(Pictos.Creer(Pictos.De(Emplacement.Processeur), 29, Palette.Accent));
+            var studio = Ui.Texte(Tr.T("SIMULATEUR DE MONTAGE"), 14, Palette.Accent, true);
+            studio.style.letterSpacing = 3.5f;
+            studio.style.marginLeft = 12;
+            signature.Add(studio);
+            volet.Add(signature);
+            volet.Add(Ui.Ressort());
+
+            var marque = new VisualElement();
+            var logotype = Ui.Ligne();
+            var sigle = Ui.Texte("PC", 79, Palette.Accent, true);
+            sigle.style.letterSpacing = -2;
+            sigle.style.marginRight = 16;
+            logotype.Add(sigle);
+            var nomJeu = Ui.Texte("ARCHITECTE", 79, Palette.Texte, true);
+            nomJeu.style.letterSpacing = -2.7f;
+            logotype.Add(nomJeu);
+            marque.Add(logotype);
+            var accroche = Ui.Texte(Tr.T("Choisis tes pièces. Monte la tour. Lance le premier test."), 20, Palette.TexteDoux);
+            accroche.style.marginTop = -6;
+            marque.Add(accroche);
+            marque.style.marginBottom = 33;
             volet.Add(marque);
             Entrer(marque, 0f);
 
@@ -212,7 +231,7 @@ namespace PCArchitecte
                 var essai = new Configuration();
                 Sauvegardes.Appliquer(Sauvegardes.EnCours, essai);
                 var rapport = Diagnostic.Analyser(essai);
-                tuile = Tuile("jouer", Tr.T("Continuer le montage"), Tr.T("{0} pièces  ·  {1}", essai.Nombre, Tr.Prix(rapport.prixTotal)) + (rapport.Pret ? "  ·  " + Tr.T("il démarre") : ""), () =>
+                tuile = Tuile("jouer", Tr.T("Continuer le montage"), Tr.T("{0} pièces  ·  {1}", essai.Nombre, Tr.Prix(rapport.prixTotal)) + (rapport.Pret ? "  ·  " + Tr.T("Montage vérifié") : ""), () =>
                 {
                     Sauvegardes.Appliquer(Sauvegardes.EnCours, atelier.Config);
                     atelier.AllerA(EtatJeu.Atelier);
@@ -235,32 +254,42 @@ namespace PCArchitecte
             void Petite(string picto, string titre, string detail, Action action)
             {
                 var t = Tuile(picto, titre, detail, action, false);
-                t.style.width = Length.Percent(49);
+                t.style.width = Length.Percent(49.15f);
                 grille.Add(t);
                 Entrer(t, retard); retard += 0.04f;
             }
             Petite("plus", Tr.T("Nouveau montage"), Tr.T("Établi vide, tout le catalogue."), () =>
             {
-                atelier.Config.Vider();
+                atelier.Reinitialiser();
                 atelier.AllerA(EtatJeu.Atelier);
             });
             if (!premiereFois) Petite("livre", Tr.T("Montage guidé"), Tr.T("16 étapes, pas à pas."), () => atelier.CommencerTutoriel());
             Petite("trophee", Tr.T("Défis"), Tr.T("{0} étoiles sur {1}", Sauvegardes.TotalEtoiles, Defis.Liste.Count * 3), () => atelier.AllerA(EtatJeu.Defis));
             int setup = Setup.Total();
             Petite("setup", Tr.T("Mon setup"), setup > 0 ? Tr.T("Ta pièce : {0}", Tr.Prix(setup)) : Tr.T("Bureau, chaise, clavier, souris…"), () => atelier.AllerA(EtatJeu.Setup));
-            Petite("reglages", Tr.T("Réglages"), Tr.T("Son, image, langue, commandes."), () => { ongletPause = 1; depuisTitre = true; atelier.AllerA(EtatJeu.Pause); });
-            Petite("allumer", Tr.T("Quitter"), Tr.T("Fermer le jeu."), Application.Quit);
+            if (premiereFois) Petite("jouer", Tr.T("Explorer le PC exposé"), Tr.T("Tester et modifier cette machine."), ExplorerVitrine);
+            var utilitaires = Ui.Ligne();
+            utilitaires.style.marginTop = 4;
+            void Option(string icone, string texte, Action clic)
+            {
+                var bouton = Ui.BoutonPicto(icone, texte, clic);
+                bouton.style.marginRight = 8;
+                utilitaires.Add(bouton);
+            }
+            Option("reglages", Tr.T("Réglages"), () => { ongletPause = 1; depuisTitre = true; atelier.AllerA(EtatJeu.Pause); });
+            Option("allumer", Tr.T("Quitter"), Application.Quit);
+            volet.Add(utilitaires);
 
             volet.Add(Ui.Ressort());
 
             // Ouvrir un montage recu sous forme de code de partage
             var blocCode = new VisualElement();
-            blocCode.style.width = 520;
+            blocCode.style.width = 472;
             blocCode.Add(Ui.TitreSection(Tr.T("Ouvrir un montage partagé")));
             var ligneCode = Ui.Ligne();
             ligneCode.style.marginTop = 6;
             var champ = ChampTexte("");
-            champ.textEdition.placeholder = Tr.T("Code de partage (PCA1-...)");
+            champ.textEdition.placeholder = Tr.T("Code de partage (PCA1 ou PCA2)");
             ligneCode.Add(champ);
             ligneCode.Add(Ui.BoutonPicto("fleche-droite", Tr.T("Ouvrir"), () =>
             {
@@ -280,18 +309,67 @@ namespace PCArchitecte
                 blocCode.Add(m);
             }
             volet.Add(blocCode);
-            var version = Ui.Texte(Tr.T("Version {0}  ·  prix constatés le {1}", Application.version, References.DateEnClair()), 13, Palette.Alpha(Palette.TexteDoux, 0.8f));
+            var version = Ui.Texte(Tr.T("Version {0}  ·  Catalogue du {1}  ·  Prix indicatifs", Application.version, References.DateEnClair()), 13, Palette.Alpha(Palette.TexteDoux, 0.8f));
             version.style.marginTop = 14;
             volet.Add(version);
 
             ecranTitre.Add(Ui.Ressort());
 
-            // Colonne de droite : le profil du joueur, puis ses configurations enregistrees.
+            var commandes = Ui.Ligne();
+            commandes.style.position = Position.Absolute;
+            commandes.style.top = 38;
+            commandes.style.right = 48;
+            var ouvrir = Ui.BoutonPicto("profil", NomProfil(Sauvegardes.Profil), () =>
+            {
+                bibliothequeOuverte = !bibliothequeOuverte;
+                profilsOuverts = false;
+                Rafraichir();
+            }, bibliothequeOuverte, 20);
+            commandes.Add(ouvrir);
+            var sauvegardes = Ui.BoutonPicto("enregistrer", Tr.T("Mes configurations") + "   " + Sauvegardes.Liste.Count, () =>
+            {
+                bibliothequeOuverte = true;
+                profilsOuverts = false;
+                Rafraichir();
+            });
+            sauvegardes.style.marginLeft = 8;
+            commandes.Add(sauvegardes);
+            ecranTitre.Add(commandes);
+            if (!bibliothequeOuverte)
+            {
+                var machine = new VisualElement();
+                machine.style.position = Position.Absolute;
+                machine.style.right = 48;
+                machine.style.bottom = 40;
+                machine.style.alignItems = Align.FlexEnd;
+                var config = atelier.Vitrine;
+                var liste = Ui.Ligne();
+                var serie = Ui.Texte(config.Objectif == Objectif.Gamer ? Tr.T("01   /   JEU 4K") : Tr.T("02   /   STATION IA"), 16, Palette.Accent, true);
+                serie.style.letterSpacing = 2;
+                serie.style.marginRight = 14;
+                liste.Add(serie);
+                liste.Add(Ui.BoutonPicto("fleche-droite", Tr.T("Changer de PC"), () => { atelier.ChangerVitrine(); RemplirTitre(); }));
+                machine.Add(liste);
+                var modele = Ui.Texte(config.Obtenir(Emplacement.CarteGraphique).genre, 32, Palette.Texte, true);
+                modele.style.marginTop = 6;
+                machine.Add(modele);
+                machine.Add(Ui.Texte(config.Obtenir(Emplacement.Processeur).genre + "    /    " + config.Obtenir(Emplacement.Memoire).genre, 16, Palette.TexteDoux));
+                if (!enCours && !premiereFois)
+                {
+                    var explorer = Ui.BoutonPicto("jouer", Tr.T("Explorer le PC exposé"), ExplorerVitrine);
+                    explorer.style.marginTop = 12;
+                    machine.Add(explorer);
+                }
+                ecranTitre.Add(machine);
+                Entrer(machine, 0.2f);
+                return;
+            }
+
             var droite = new VisualElement();
             droite.style.width = 470;
             droite.style.flexShrink = 0;
-            droite.style.paddingTop = 30;
-            droite.style.paddingRight = 34;
+            droite.style.paddingTop = 94;
+            droite.style.paddingRight = 48;
             droite.style.paddingBottom = 30;
             ecranTitre.Add(droite);
             var profil = CarteProfil();
@@ -322,6 +400,16 @@ namespace PCArchitecte
             }
         }
 
+        bool bibliothequeOuverte;
+
+        void ExplorerVitrine()
+        {
+            if (Sauvegardes.MontageEnCours) return;
+            Sauvegardes.Appliquer(Sauvegardes.Copier("", atelier.Vitrine), atelier.Config);
+            atelier.Selectionner(Emplacement.CarteGraphique);
+            atelier.AllerA(EtatJeu.Atelier);
+        }
+
         // Tuile du menu : pictogramme, titre, une ligne d'explication. La tuile principale est en couleur.
         static Button Tuile(string picto, string titre, string detail, Action action, bool principale)
         {
@@ -334,14 +422,14 @@ namespace PCArchitecte
             b.style.justifyContent = Justify.FlexStart;
             Ui.Remplissage(b, principale ? 18 : 14, principale ? 16 : 12);
             b.style.marginBottom = 10;
-            Ui.Arrondir(b, 16);
+            Ui.Arrondir(b, 7);
             Ui.Douceur(b, 0.16f);
             Color repos = principale ? Color.clear : Palette.Alpha(Ui.FondCarte, 0.92f);
             if (principale) Ui.FondDegrade(b, Palette.Accent, Ui.AccentB);
             else b.style.backgroundColor = repos;
             Ui.Border(b, 1, principale ? Color.clear : Ui.Trait);
             Color encre = principale ? Ui.Encre : Palette.Texte;
-            var pastille = Ui.Pastille(picto, principale ? 52 : 42, principale ? Palette.Alpha(Ui.Encre, 0.16f) : Palette.Alpha(Palette.Accent, 0.14f), principale ? Ui.Encre : Palette.Accent);
+            var pastille = Ui.Pastille(picto, principale ? 46 : 36, principale ? Palette.Alpha(Ui.Encre, 0.16f) : Palette.Alpha(Palette.Accent, 0.14f), principale ? Ui.Encre : Palette.Accent);
             pastille.style.marginRight = 14;
             b.Add(pastille);
             var textes = new VisualElement();
@@ -349,7 +437,7 @@ namespace PCArchitecte
             textes.style.flexGrow = 1;
             textes.style.flexBasis = 0;
             textes.style.alignItems = Align.FlexStart;
-            var nom = Ui.Texte(titre, principale ? 26 : 20, encre, true);
+            var nom = Ui.Texte(titre, principale ? 25 : 19, encre, true);
             nom.pickingMode = PickingMode.Ignore;
             textes.Add(nom);
             var sous = Ui.Paragraphe(detail, principale ? 15 : 13, principale ? Palette.Alpha(Ui.Encre, 0.8f) : Palette.TexteDoux, principale);

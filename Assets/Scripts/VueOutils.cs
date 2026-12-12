@@ -6,7 +6,7 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    public enum Outil { Aucun, ComparerMontages, Conseiller, Bios, Recap, VueIA }
+    public enum Outil { Aucun, ComparerMontages, Conseiller, Bios, Recap, VueIA, Laboratoire }
 
     // Barre d'outils de l'atelier (sous la vue 3D) et panneaux qu'elle ouvre au centre :
     // conseiller de budget, comparaison de montages, BIOS, reconnaissance des pieces, panne mystere, mise a niveau.
@@ -32,8 +32,9 @@ namespace PCArchitecte
                 b.style.alignItems = Align.Center;
                 b.style.justifyContent = Justify.Center;
                 b.style.width = 76;
+                b.style.flexShrink = 1;
                 Ui.Remplissage(b, 2, 6);
-                Ui.Arrondir(b, 11);
+                Ui.Arrondir(b, 6);
                 Ui.Douceur(b);
                 Color repos = actif ? Palette.Alpha(Palette.Accent, 0.18f) : Color.clear;
                 Color encre = actif ? Palette.Accent : Palette.Texte;
@@ -70,7 +71,7 @@ namespace PCArchitecte
             Outil("photo", Tr.T("Photo"), a.Photo.Entrer, false, true);
             Outil("bios", Tr.T("BIOS"), () => a.Ouvrir(PCArchitecte.Outil.Bios), a.OutilOuvert == PCArchitecte.Outil.Bios, rapport.Pret && !a.Panne.Actif);
             Separation();
-            Outil("liste", Tr.T("Ma config"), () => a.Ouvrir(PCArchitecte.Outil.Recap), a.OutilOuvert == PCArchitecte.Outil.Recap, true);
+            Outil("graphique", Tr.T("Labo"), () => a.Ouvrir(PCArchitecte.Outil.Laboratoire), a.OutilOuvert == PCArchitecte.Outil.Laboratoire, !a.Panne.Actif && !a.Reconnaissance.Actif);
             Outil("comparer", Tr.T("Comparer"), () => a.Ouvrir(PCArchitecte.Outil.ComparerMontages), a.OutilOuvert == PCArchitecte.Outil.ComparerMontages, true);
             Outil("conseiller", Tr.T("Conseiller"), () => a.Ouvrir(PCArchitecte.Outil.Conseiller), a.OutilOuvert == PCArchitecte.Outil.Conseiller, !activite);
             Separation();
@@ -91,6 +92,7 @@ namespace PCArchitecte
             if (a.Comprendre.Actif) return false;
             switch (a.OutilOuvert)
             {
+                case PCArchitecte.Outil.Laboratoire: VueLaboratoire.Remplir(ui.modale, a); return true;
                 case PCArchitecte.Outil.Recap: VueRecap.Remplir(ui.modale, a); return true;
                 case PCArchitecte.Outil.VueIA: VueIA.Remplir(ui.modale, a); return true;
             }

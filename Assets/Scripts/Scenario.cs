@@ -33,6 +33,7 @@ namespace PCArchitecte
     {
         public string nom;
         public string resume;
+        public bool calculReparti;
         public readonly List<Etape> etapes = new List<Etape>();
     }
 }

@@ -123,7 +123,7 @@ namespace PCArchitecte
         void OublierSysteme(Emplacement e)
         {
             if (e == Emplacement.Stockage) { Systeme = ""; Pilotes = false; }
-            if (e == Emplacement.CarteGraphique || e == Emplacement.CarteMere) Pilotes = false;
+            if (e == Emplacement.CarteGraphique || e == Emplacement.CarteGraphique2 || e == Emplacement.CarteMere) Pilotes = false;
         }
 
         void RetirerEnCascade(Emplacement e)

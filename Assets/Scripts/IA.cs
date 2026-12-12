@@ -41,7 +41,7 @@ namespace PCArchitecte
         public static readonly int[] Tailles = { 8, 14, 32, 70, 120 };     // milliards de parametres
         public static readonly int[] Precisions = { 16, 8, 4 };            // bits par parametre
         public static readonly int[] HeuresParJour = { 2, 8, 24 };
-        const float ReserveSysteme = 6f;    // Go de memoire vive gardes pour le systeme
+        public const float ReserveSysteme = 6f;    // Go de memoire vive gardes pour le systeme
 
         public static string NomUsage(UsageIA u) =>
             u == UsageIA.Discuter ? Tr.T("Discuter") : u == UsageIA.Ajuster ? Tr.T("Ajuster") : Tr.T("Entraîner");
@@ -114,6 +114,13 @@ namespace PCArchitecte
 
         // Le PC du joueur.
         public static BilanIA PourConfiguration(Configuration c, int milliards, int bits, UsageIA usage, int heuresParJour)
+            => PourTaille(c, Besoin(milliards, bits, usage), usage, heuresParJour);
+
+        public static int MemoireVideo(Configuration c) =>
+            (c.Obtenir(Emplacement.CarteGraphique)?.vramGo ?? 0) + (c.Obtenir(Emplacement.CarteGraphique2)?.vramGo ?? 0);
+
+        // Même modèle pour le banc, les défis, la vue IA et les scénarios.
+        public static BilanIA PourTaille(Configuration c, float go, UsageIA usage = UsageIA.Discuter, int heuresParJour = 2)
         {
             var gpu = c.Obtenir(Emplacement.CarteGraphique);
             var gpu2 = c.Obtenir(Emplacement.CarteGraphique2);
@@ -132,8 +139,8 @@ namespace PCArchitecte
             // En calcul d'IA, les cartes graphiques tournent a plein, le processeur beaucoup moins.
             int watts = 80 + Mathf.RoundToInt((gpu?.watts ?? 0) * 0.92f + (gpu2?.watts ?? 0) * 0.92f + ReglagesBios.WattsProcesseur(cpu, c.Bios) * 0.45f);
             var alim = c.Obtenir(Emplacement.Alimentation);
-            float rendement = alim == null ? 0.9f : alim.certification == "Bronze" ? 0.85f : alim.certification == "Gold" ? 0.9f : alim.certification == "Platinum" ? 0.92f : 0.94f;
-            return Ranger(Besoin(milliards, bits, usage), memoires, vitesses, ram != null ? ram.capaciteGo : 0f, vitesseProcesseur, usage, Mathf.RoundToInt(watts / rendement), heuresParJour);
+            float rendement = Mesures.Rendement(alim);
+            return Ranger(go, memoires, vitesses, ram != null ? ram.capaciteGo : 0f, vitesseProcesseur, usage, Mathf.RoundToInt(watts / rendement), heuresParJour);
         }
 
         // ------------------------------------------------------------ machines toutes faites

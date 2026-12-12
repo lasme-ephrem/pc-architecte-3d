@@ -151,7 +151,21 @@ namespace PCArchitecte
         public static int Total() => ArticlesChoisis().Sum(a => a.Prix);
 
         // Ajoute l'article (en remplacant celui de la meme famille si elle n'en admet qu'un).
-        public static void Ajouter(ArticleSetup a)
+        public static void Ajouter(ArticleSetup a) => Poser(a, true);
+
+        static readonly string[] Depart = { "bureau-ikea-lagkapten-adils-140", "chaise-ikea-markus", "clavier-logitech-g413-tkl-se",
+            "souris-logitech-g203", "tapis-steelseries-qck-plus", "lumiere-benq-screenbar" };
+
+        public static int PrixDepart => Depart.Sum(id => Trouver(id).Prix);
+
+        public static void Equiper()
+        {
+            if (Etat.articles.Count != 0) return;
+            foreach (var id in Depart) Poser(Trouver(id), false);
+            Signaler();
+        }
+
+        static void Poser(ArticleSetup a, bool signaler)
         {
             if (a == null || Choisi(a.id)) return;
             float x = 0f, z = 0f, angle = 0f;
@@ -168,7 +182,7 @@ namespace PCArchitecte
             }
             else PlaceParDefaut(a.famille, out x, out z, Etat.articles.Count(p => Trouver(p.id)?.famille == a.famille));
             Etat.articles.Add(new PlacementSetup { id = a.id, x = x, z = z, angle = angle });
-            Signaler();
+            if (signaler) Signaler();
         }
 
         public static void Retirer(string id)

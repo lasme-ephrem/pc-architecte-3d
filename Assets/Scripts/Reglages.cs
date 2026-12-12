@@ -40,6 +40,8 @@ namespace PCArchitecte
             if (panneau == null) return;
             // Agrandir le texte revient a dire a l'interface que l'ecran est plus petit.
             float taille = Mathf.Clamp(Sauvegardes.Reglages.tailleTexte, 0.8f, 1.4f);
+            // Garde les deux colonnes accessibles aussi en 4:3 et en fenêtre étroite.
+            panneau.screenMatchMode = PanelScreenMatchMode.Expand;
             panneau.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / taille), Mathf.RoundToInt(1080f / taille));
         }
 

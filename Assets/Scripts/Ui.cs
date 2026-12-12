@@ -6,24 +6,24 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Charte graphique de l'interface (version 3) : tout element visible passe par ici,
+    // Charte graphique de l'interface (version 4) : tout element visible passe par ici,
     // pour que couleurs, arrondis, espacements et mouvements soient les memes sur tous les ecrans.
     //   - surfaces opaques en trois niveaux (panneau, carte, survol) : le decor ne se voit plus a travers ;
     //   - une seule couleur d'accent (bleu), l'or pour les prix, le vert pour ce qui est fait ;
     //   - boutons principaux en degrade, boutons secondaires sombres, pictogrammes dessines (Pictos).
     public static class Ui
     {
-        public static readonly Color Encre = Hex("#0A0E14");          // voiles et fonds d'ecran
-        public static readonly Color Fond = Palette.Alpha(Hex("#121922"), 0.97f);   // panneaux
-        public static readonly Color FondPlein = Hex("#121922");
-        public static readonly Color FondCarte = Hex("#1A232F");      // cartes posees sur un panneau
-        public static readonly Color FondSurvol = Hex("#28364A");
-        public static readonly Color FondDiscret = Hex("#222D3B");    // boutons secondaires, rails
-        public static readonly Color Trait = new Color(1f, 1f, 1f, 0.09f);
+        public static readonly Color Encre = Hex("#070D14");          // voiles et fonds d'ecran
+        public static readonly Color Fond = Palette.Alpha(Hex("#0C151F"), 0.97f);   // panneaux
+        public static readonly Color FondPlein = Hex("#0C151F");
+        public static readonly Color FondCarte = Hex("#14232E");      // cartes posees sur un panneau
+        public static readonly Color FondSurvol = Hex("#234052");
+        public static readonly Color FondDiscret = Hex("#1D303F");    // boutons secondaires, rails
+        public static readonly Color Trait = new Color(0.45f, 0.71f, 0.79f, 0.18f);
         public static readonly Color TraitFort = new Color(1f, 1f, 1f, 0.2f);
-        public static readonly Color AccentB = Hex("#5B8DFF");        // seconde couleur du degrade d'accent
+        public static readonly Color AccentB = Hex("#45C6D8");        // seconde couleur du degrade d'accent
 
-        public const int Rayon = 16, RayonCarte = 14, RayonBouton = 11;
+        public const int Rayon = 9, RayonCarte = 7, RayonBouton = 6;
 
         static Color Hex(string h)
         {
@@ -33,13 +33,21 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ polices
         // Polices de Windows, lues sur la machine du joueur (rien n'est embarque dans le jeu) :
-        // Bahnschrift pour les titres, Segoe UI pour le texte. Si elles manquent, la police de Unity reste en place.
+        // Un atlas unique évite les glyphes manquants du second atlas dynamique sous D3D12.
+        // Unity synthétise la graisse à partir du même champ de distance.
         static bool policesCherchees;
-        static FontAsset policeTexte, policeTitre;
+        static FontAsset policeTexte;
 
         static FontAsset Creer(string famille, string style)
         {
-            try { return FontAsset.CreateFontAsset(famille, style, 90); }
+            try
+            {
+                var police = FontAsset.CreateFontAsset(famille, style, 90);
+                // Préparer les glyphes avant la première image du panneau (notamment sur Direct3D 12).
+                police?.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" +
+                    "ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒàâäçéèêëîïôöùûüÿœ €°·…’«»–—→×−+/%.,:;?!()[]#'&<>_=-");
+                return police;
+            }
             catch (Exception) { return null; }
         }
 
@@ -48,9 +56,6 @@ namespace PCArchitecte
             if (policesCherchees) return;
             policesCherchees = true;
             policeTexte = Creer("Segoe UI", "Regular");
-            var gras = Creer("Segoe UI", "Bold");
-            if (policeTexte != null && gras != null) policeTexte.fontWeightTable[7].regularTypeface = gras;
-            policeTitre = Creer("Bahnschrift", "SemiBold") ?? Creer("Bahnschrift", "Bold") ?? Creer("Bahnschrift", "Regular");
         }
 
         // A appeler sur la racine de l'interface : tous les textes en heritent.
@@ -58,14 +63,6 @@ namespace PCArchitecte
         {
             ChercherPolices();
             if (policeTexte != null) racine.style.unityFontDefinition = new FontDefinition { fontAsset = policeTexte };
-        }
-
-        public static void PoliceTitre(VisualElement e)
-        {
-            ChercherPolices();
-            if (policeTitre == null) return;
-            e.style.unityFontDefinition = new FontDefinition { fontAsset = policeTitre };
-            e.style.unityFontStyleAndWeight = FontStyle.Normal;
         }
 
         // ------------------------------------------------------------ mouvements
@@ -311,12 +308,11 @@ namespace PCArchitecte
             l.style.unityTextAlign = TextAnchor.UpperLeft;
             l.style.unityFontStyleAndWeight = gras ? FontStyle.Bold : FontStyle.Normal;
             ChercherPolices();
-            if (gras && taille >= 20 && policeTitre != null)
+            if (gras && taille >= 20)
             {
-                // Les titres ont leur propre police, deja demi-grasse.
-                l.style.unityFontDefinition = new FontDefinition { fontAsset = policeTitre };
-                l.style.unityFontStyleAndWeight = FontStyle.Normal;
-                l.style.letterSpacing = 0.5f;
+                l.style.letterSpacing = 0.3f;
+                l.style.unityTextOutlineColor = couleur;
+                l.style.unityTextOutlineWidth = taille >= 50 ? 1.05f : 0.32f;
             }
             l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0;
             l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0;

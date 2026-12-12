@@ -1,13 +1,13 @@
 # PC Architecte
 
-Un atelier en 3D pour apprendre comment marche un ordinateur de 2026 et monter son PC, pour le jeu ou pour l'IA, avec de vrais produits à leurs vrais prix.
-Le jeu est en français et en anglais.
+Un atelier en 3D pour apprendre comment marche un ordinateur de 2026 et monter son PC, pour le jeu ou pour l'IA, avec des références commerciales et des prix datés.
+Le jeu est en français et en anglais. Consulte les [notes de version](NOTES_DE_VERSION.md) et le [rapport de validation](VALIDATION.md).
 
 ## Installer et lancer le jeu
 
 - **Avec l'installateur** : double-clique sur `Build/Installer PC Architecte.exe`. Le jeu s'installe pour ton compte Windows seulement (pas besoin de droits d'administrateur), dans `%LOCALAPPDATA%\Programs\PC Architecte`, avec un raccourci sur le bureau et dans le menu Démarrer. On le désinstalle depuis Paramètres > Applications > Applications installées.
 - **Sans installer** : double-clique sur `Build/PC Architecte/PC Architecte.exe`.
-- Le dossier `Build` n'est pas gardé dans git. Pour le refaire : ouvre le projet dans Unity 6000.3.28f1, menu **PC Architecte > Construire pour Windows**, puis fabrique l'installateur :
+- Le dossier `Build` n'est pas gardé dans git. Pour le refaire : ouvre le projet dans Unity 6.7 LTS (6000.7.0f1), menu **PC Architecte > Construire pour Windows**, puis fabrique l'installateur :
 
 ```bash
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
@@ -19,12 +19,14 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 
 | Partie | À quoi elle sert |
 |---|---|
+| Accueil | Alterne entre une tour de jeu et une station IA. Si aucun montage n’est en cours, « Explorer le PC exposé » ouvre une copie modifiable dans l’atelier. |
 | Guide | 16 étapes qui apprennent à monter un premier PC, pièce par pièce, jusqu'à l'installation du système. |
 | Montage libre | 150 produits réels à choisir, à glisser dans le boîtier, puis à fixer, brancher et ranger (vis, clips, pâte thermique, câbles). Les gestes sont animés. |
-| Catalogue | Une fiche par produit (image, référence exacte, prix relevé), filtres, tri, comparaison de deux pièces, budget à ne pas dépasser. |
+| Catalogue | Recherche par fabricant, modèle ou référence, filtres de compatibilité et de budget, comparaison et vignettes en 3D. |
 | Ma configuration | La liste d'achats du montage : nom exact, référence, prix, marchand, total. À copier ou à enregistrer en texte, en tableau ou en image. |
 | Diagnostic | Dit ce qui ne rentre pas, ce qui manque, ce qui est mal branché, et donne une note sur 100. |
 | Mesures | Températures, bruit, électricité à la prise et coût par an, images par seconde en jeu, vitesse des modèles d'IA. |
+| Labo | Compare trois températures ambiantes, quatre durées de charge, plusieurs écrans et profils BIOS. Les informations de l’ordinateur hôte sont lues localement. Seule l’application explicite du profil BIOS modifie le montage virtuel. |
 | Banc d'essai | Allume le PC : démarrage, pannes, test de charge. |
 | Vue écran | Passe devant le moniteur du PC allumé : installe Windows 11, Linux ou les deux, puis utilise un bureau avec six applications (matériel et pilotes, moniteur, jeux, assistant IA, affichage, disques). |
 | BIOS | Profil mémoire, courbe des ventilateurs, disque de démarrage, mode économie du processeur, avec leur effet sur les mesures. |
@@ -37,10 +39,10 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 | Reconnais la pièce | Une pièce brille en doré : laquelle est-ce ? Dix manches. |
 | Mode photo | Interface cachée, caméra libre, image enregistrée dans `Documents/PC Architecte`. |
 | Comprendre | 11 scénarios animés (lancer un jeu, faire tourner une IA, diffuser en direct, copier un dossier, compiler...), l'intérieur de 6 pièces, un glossaire et un quiz par scénario. |
-| Défis | 15 défis notés de 1 à 3 étoiles, et 25 succès à débloquer. |
+| Défis | 18 défis notés de 1 à 3 étoiles, et 25 succès à débloquer. |
 | Mon setup | Une pièce en 3D autour du PC : bureau, chaise et 69 articles réels à placer, trois ambiances, posture notée sur 100, photo. |
 | Profils | Plusieurs joueurs sur le même PC, chacun avec son emblème, sa couleur, ses montages, ses étoiles et ses réglages. |
-| Export | Fiche du montage en texte ou en image et code de partage `PCA1-...` à coller sur l'écran titre. |
+| Export | Fiche du montage en texte ou en image et code de partage `PCA1-...` ou `PCA2-...` à coller sur l'écran titre. |
 | Réglages | Langue, taille du texte, qualité, plein écran, volumes, palette de sons (Atelier, Détente, Lo-fi, Café, Nuage, Jardin zen, Lagon, Veillée), couleur de l'éclairage, formes en plus des couleurs. |
 
 ## Commandes
@@ -67,14 +69,16 @@ powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.
 
 Tout est gardé tout seul dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (l'éditeur Unity, lui, utilise le sous-dossier `Editeur`) :
 `configurations.json` pour le premier profil, `profil-2.json`, `profil-3.json`... pour les suivants, et `profils.json` pour la liste.
-La désinstallation ne les efface pas : une réinstallation retrouve tout.
+Une écriture passe par un fichier temporaire et conserve la version précédente au format `.bak`. En cas de fichier illisible, le jeu essaie cette copie au lancement. Les sauvegardes restent en place après désinstallation.
+
+Les anciens codes PCA1 gardent leur numérotation. Le jeu produit un code PCA2 si le budget exige une précision à l’euro, si le BIOS a été modifié ou si un système est installé. Les codes contiennent le montage seul, sans les articles du setup ni les prix personnalisés.
 
 ## Ce qu'il faut savoir
 
-- Les **prix** sont réels : relevés en France le 11 novembre 2026, avec le marchand et la date dans chaque fiche. Ils bougent chaque semaine : « Voir les prix en ligne » ouvre une recherche du produit, et le fichier `Documents/PC Architecte/prix.tsv` (menu, onglet Prix) permet de les corriger soi-même.
-- Les températures, les images par seconde et les vitesses d'IA restent des **ordres de grandeur** choisis pour apprendre, pas des mesures.
+- Le catalogue français est daté du 11 novembre 2026. Sur 150 pièces, 147 prix sont marqués comme relevés, deux comme estimés et un comme ancien. Le marchand, la date et la source figurent dans la fiche lorsqu’ils sont disponibles. Tu peux modifier les prix dans `Documents/PC Architecte/prix.tsv`.
+- Les estimations de performances, de consommation, de chaleur, de bruit et de vitesse en IA servent à comparer des choix dans un modèle simplifié. Le jeu ne lance pas de test de charge sur le PC hôte.
 - Le réglage **Qualité de l'image** allège l'image sur une machine modeste : « Légère » coupe les ombres et les effets, « Belle » ajoute le flou d'arrière-plan.
-- Toutes les pièces sont des produits réels de 2025-2026, avec leur référence exacte. Les caractéristiques utiles au montage (cotes, sockets, connecteurs) sont celles des fiches des fabricants ; les performances sont simplifiées.
+- Les formes 3D sont partagées entre plusieurs références d’une même famille. La fiche commerciale permet d’identifier le produit. Pour 31 pièces, le code fabricant reste à renseigner. Vérifie le manuel du fabricant avant un achat réel.
 
 ## Pour modifier le jeu
 
@@ -84,16 +88,16 @@ La désinstallation ne les efface pas : une réinstallation retrouve tout.
 | `Outils/prix` | Les relevés de prix (`releves/*.tsv` : produit, référence, prix, date, marchand, lien, caractéristiques). Après un changement : `python Outils/prix/assembler.py`, qui écrit `Assets/Resources/Donnees`. `CONSIGNES.md` explique comment faire un relevé. |
 | `Assets/Resources/Modeles` | Les 104 modèles 3D (pièces, mobilier et accessoires du setup), fabriqués par `Outils/generer_modeles.py` avec Blender. |
 | `Assets/Resources/Textures` | Les textures de matière, fabriquées par le menu **PC Architecte > Fabriquer les textures**. |
-| `Assets/Editor/Tests` | 68 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
+| `Assets/Editor/Tests` | 80 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
 | `Outils/traductions/anglais.tsv` | Les textes anglais. Après un changement : `python Outils/generer_anglais.py`. `python Outils/extraire_textes.py` liste les textes sans traduction. |
 | `Outils/installateur` | L'installateur (un petit programme C# compilé avec le compilateur fourni avec Windows) et son script de désinstallation. |
 
-Les nouvelles pièces doivent être ajoutées **à la fin** du catalogue (aujourd'hui `CatalogueIA.cs`) : les codes de partage numérotent les pièces dans l'ordre du catalogue. Chaque pièce a sa ligne dans les relevés de `Outils/prix`, avec le même identifiant.
+Pour conserver les anciens codes de partage, ajoute l’identifiant de chaque nouvelle pièce à la fin du tableau `IndexPartage` de `Export.cs`. Garde les positions déjà utilisées. Chaque pièce a sa ligne dans les relevés de `Outils/prix`, avec le même identifiant.
 
-Refaire les modèles 3D :
+Pour régénérer les modèles, lance Blender depuis la racine du projet avec `blender` accessible dans le terminal. Les 37 modèles révisés en version 4 ont été générés avec le module Python `bpy` 5.3.1.
 
 ```bash
-"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --factory-startup --disable-autoexec -b --python Outils/generer_modeles.py -- Assets/Resources/Modeles
+blender --factory-startup --disable-autoexec -b --python Outils/generer_modeles.py -- Assets/Resources/Modeles
 ```
 
 Ajouter des noms de modèles après le dossier (par exemple `setup-souris decor`) ne refait que ceux-là.

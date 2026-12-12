@@ -1810,3 +1810,75 @@ Steel-drum, ukulélé et percussions légères : une brise tropicale.	Steel drum
 Harpe et cordes en valse lente : doux comme une fin de soirée.	Harp and strings in a slow waltz: as gentle as the end of an evening.
 Chaque palette change ensemble la musique, le clic et les effets. Clique sur une carte pour l'écouter.	Each palette changes the music, the click and the effects together. Click a card to hear it.
 Choisie	Selected
+SIMULATEUR DE MONTAGE	PC BUILDING SIMULATOR
+Choisis tes pièces. Monte la tour. Lance le premier test.	Pick your parts. Build your PC. Run your first test.
+Explorer le PC exposé	Explore this build
+Tester et modifier cette machine.	Test and modify this machine.
+Version {0}  ·  Catalogue du {1}  ·  Prix indicatifs	Version {0}  ·  Catalog dated {1}  ·  Indicative prices
+01   /   JEU 4K	01   /   4K GAMING
+02   /   STATION IA	02   /   AI WORKSTATION
+Changer de PC	Switch PC
+Code de partage (PCA1 ou PCA2)	Share code (PCA1 or PCA2)
+Modèle, marque ou référence	Model, brand or part number
+Aucun résultat. Essaie un autre nom ou retire un filtre.	No results. Try another name or remove a filter.
+Prix indicatifs · France · {0}	Indicative prices · France · {0}
+{0} articles  ·  catalogue français du {1}	{0} items  ·  French catalog dated {1}
+Ce code de partage est incomplet ou incohérent.	This share code is incomplete or inconsistent.
+Voyant VGA allumé. La seconde carte ne répond pas.	VGA light on. The second card is not responding.
+Seconde carte détectée · {0} · {1} Go	Second card detected · {0} · {1} GB
+Le SSD fournit les poids du modèle de {0} Go. Le chargement peut se faire par blocs en mémoire vive.	The SSD supplies {0} GB of model weights. They can be loaded into RAM in chunks.
+Le logiciel répartit le modèle entre les cartes. La première reçoit {0} Go et la seconde {1} Go.	The software splits the model across both cards. The first gets {0} GB and the second {1} GB.
+Le logiciel copie les poids dans la mémoire vidéo de la première carte.	The software copies the weights to the first card's video memory.
+Il manque {0} Go pour charger le modèle. Essaie un modèle plus petit ou ajoute de la mémoire.	You need another {0} GB to load the model. Try a smaller model or add memory.
+Chargement interrompu	Loading stopped
+Aucune réponse	No response
+Le calcul ne peut pas commencer. Modifie le montage puis relance ce scénario.	Computing cannot start. Change the build and run this scenario again.
+{0} Go de poids restent en mémoire vive. Le processeur prend cette partie du calcul.	{0} GB of weights stay in RAM. The CPU runs this part of the model.
+Les jeux simulés utilisent la première carte. La seconde peut accueillir une partie d’un modèle d’IA.	Simulated games use the first GPU. The second can hold part of an AI model.
+Les deux cartes offrent {0} Go au total aux logiciels qui savent répartir un modèle. Les transferts entre cartes peuvent ralentir le calcul.	Both cards provide {0} GB in total to software that can split a model. Transfers between cards can slow down computation.
+Dépose la pâte thermique avant de poser le refroidisseur. Si tu l’as déjà posé sans pâte, retire-le pour accéder au processeur.	Apply thermal paste before fitting the cooler. If you fitted it without paste, remove it to reach the CPU.
+Laboratoire	Lab
+Labo	Lab
+Compare des réglages à pleine charge. Le montage reste intact pendant les essais.	Compare settings under full load without changing your build.
+Cet ordinateur · Détecté localement	This computer · Detected locally
+{0} Mo de mémoire graphique déclarée · {1} Mo de RAM	{0} MB of reported graphics memory · {1} MB of RAM
+Termine le montage et corrige les erreurs du diagnostic pour lancer une simulation.	Complete the build and fix any diagnostic errors to run a simulation.
+Écran de test · 144 Hz hors montage	Test monitor · 144 Hz for previews
+Température de la pièce	Room temperature
+Pleine charge par jour	Full load per day
+Processeur et ventilation	CPU and cooling
+Actuel	Current
+Éco	Eco
+Éco limite le processeur et ralentit les ventilateurs. Performance rétablit la puissance et accélère la ventilation.	Eco limits CPU power and slows the fans. Performance restores full power and speeds up cooling.
+Appliquer ce profil au BIOS	Apply this BIOS profile
+À la prise	At the wall
+{0} W de pertes	{0} W lost
+par rapport au BIOS	vs BIOS
+Images affichées / calculées par seconde	Displayed / rendered frames per second
+Limite actuelle · {0}	Current limit · {0}
+Températures en charge	Temperatures under load
+Estimations pédagogiques issues du modèle du jeu. Le coût ne couvre que les heures de charge de la tour. Seul le profil BIOS peut être enregistré, en mode libre et PC éteint.	Educational estimates from the game model. Costs only include the tower under load. You can save just the BIOS profile in free play with the PC off.
+Équiper la pièce · {0}	Furnish the room · {0}
+Bureau, chaise, clavier, souris, tapis et lampe. Chaque article reste modifiable.	Desk, chair, keyboard, mouse, pad and light. Each item can be changed.
+Établi prêté en attendant le choix du bureau.	Loaner workbench until you choose a desk.
+Montage vérifié	Hardware checked
+Contrôle matériel réussi. Allume le PC pour vérifier le démarrage et tester la stabilité.	Hardware checks passed. Power on the PC to check startup and test stability.
+Corrige les points bloquants du diagnostic jusqu’à voir « Montage vérifié ». Le test de démarrage vient ensuite.	Fix the issues flagged by the diagnostics until you see “Hardware checked”. The boot test comes next.
+Contrôle matériel réussi. Le banc d’essai vérifie le démarrage et la stabilité.	Hardware checks passed. The test bench checks startup and stability.
+Le logiciel de ce défi sait répartir les poids du modèle. Choisis deux cartes dont la mémoire vidéo suffit à ce calcul.	The software in this challenge can split model weights. Choose two cards with enough combined video memory.
+Canicule à 32 °C	Heat wave at 32 °C
+Il fait 32 °C dans la pièce. Vérifie la température du processeur dans le labo et garde un jeu fluide malgré la chaleur.	The room is at 32 °C. Check the CPU temperature in the lab and keep games smooth in the heat.
+Montage vérifié avec un processeur à 80 °C maximum	Hardware checked and CPU at or below 80 °C
+Carte graphique à 80 °C maximum et au moins 60 images/s en aventure	GPU at or below 80 °C and at least 60 fps in adventure games
+Processeur à 70 °C maximum et bruit sous 42 dB	CPU at or below 70 °C and noise below 42 dB
+Sans changer une pièce	Keep every part
+Réduis la puissance du PC fourni dans le BIOS. Vérifie ensuite la stabilité sur le banc.	Reduce the supplied PC’s power draw in the BIOS. Then verify stability on the test bench.
+Activer le mode économie sans changer le matériel	Enable eco mode without changing hardware
+Moins de 600 W à la prise et au moins 60 images/s en aventure	Under 600 W at the wall and at least 60 adventure fps
+Chaque image compte	Every frame counts
+Le club de jeu veut un écran rapide. Trouve une carte et un écran qui affichent ensemble toutes les images utiles.	The gaming club wants a fast monitor. Pair it with a graphics card that can keep up.
+Montage vérifié et écran de 144 Hz ou plus	Hardware checked with a 144 Hz or faster monitor
+Afficher au moins 144 images/s en jeu compétitif	Display at least 144 fps in competitive games
+Jouer en 1440p à 90 images/s ou plus en aventure	Play adventure games at 1440p and 90 fps or more
+IA locale · Mémoire vidéo utilisée par modèle	Local AI · Video memory used per model
+Insuffisant	Insufficient

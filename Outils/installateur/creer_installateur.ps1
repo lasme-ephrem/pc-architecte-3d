@@ -9,18 +9,18 @@ $ErrorActionPreference = "Stop"
 $racine = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $jeu = Join-Path $racine "Build\PC Architecte"
 $sortie = Join-Path $racine "Build\Installer PC Architecte.exe"
-$atelier = Join-Path $env:TEMP "pcarchitecte-installateur"
+$nomAtelier = "pcarchitecte-installateur-" + [Guid]::NewGuid().ToString("N")
+$atelier = Join-Path $env:TEMP $nomAtelier
 $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 
 if (-not (Test-Path (Join-Path $jeu "PC Architecte.exe"))) { throw "Construis d'abord le jeu (Build\PC Architecte\PC Architecte.exe introuvable)." }
 if (-not (Test-Path $csc)) { throw "Compilateur C# de Windows introuvable : $csc" }
 $version = (Select-String -Path (Join-Path $racine "ProjectSettings\ProjectSettings.asset") -Pattern "^  bundleVersion: (.+)" -CaseSensitive).Matches[0].Groups[1].Value.Trim()
 
-if (Test-Path $atelier) { Remove-Item -Recurse -Force $atelier }
 New-Item -ItemType Directory -Path $atelier | Out-Null
 
 # Le jeu, sans les fichiers de debogage qui ne doivent pas etre distribues.
-$fichiers = Get-ChildItem $jeu | Where-Object { $_.Name -notlike "*DoNotShip*" }
+$fichiers = Get-ChildItem -LiteralPath $jeu | Where-Object { $_.Name -notmatch "DoNotShip|DontShipItWithYourGame" }
 Compress-Archive -Path $fichiers.FullName -DestinationPath (Join-Path $atelier "jeu.zip") -CompressionLevel Optimal
 Set-Content -Path (Join-Path $atelier "version.txt") -Value $version -Encoding ASCII
 
@@ -52,6 +52,9 @@ $arguments = @(
 )
 & $csc $arguments
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $sortie)) { throw "La compilation de l'installateur a échoué." }
-Remove-Item -Recurse -Force $atelier
+$temporaire = (Resolve-Path -LiteralPath $atelier).Path
+if ($temporaire -eq (Join-Path (Resolve-Path -LiteralPath $env:TEMP).Path $nomAtelier) -and -not (Get-Item -LiteralPath $temporaire).LinkType) {
+    Remove-Item -LiteralPath $temporaire -Recurse -Force
+}
 $mo = [math]::Round((Get-Item $sortie).Length / 1MB)
 Write-Output "Installateur fabriqué : $sortie ($mo Mo, version $version)"

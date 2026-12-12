@@ -45,8 +45,23 @@ namespace PCArchitecte
 
             Poussiere();
 
-            var volume = FindFirstObjectByType<Volume>();
-            if (volume != null) volume.profile.TryGet(out flou);
+            var volume = FindAnyObjectByType<Volume>();
+            if (volume != null)
+            {
+                var profil = volume.profile;
+                profil.TryGet(out flou);
+                if (profil.TryGet(out Bloom halo))
+                {
+                    halo.threshold.Override(0.98f);
+                    halo.intensity.Override(0.48f);
+                }
+                if (profil.TryGet(out ChromaticAberration lentille)) lentille.intensity.Override(0.018f);
+                if (profil.TryGet(out ColorAdjustments etalonnage))
+                {
+                    etalonnage.contrast.Override(10);
+                    etalonnage.saturation.Override(-6);
+                }
+            }
             AppliquerQualite(Mathf.Clamp(Sauvegardes.Reglages.qualite, 0, 2));
             Rafraichir();
         }
@@ -129,8 +144,8 @@ namespace PCArchitecte
             if (flou != null && flou.active && cam != null)
             {
                 float d = Vector3.Distance(cam.transform.position, Cible);
-                flou.gaussianStart.value = d + 3.2f;
-                flou.gaussianEnd.value = d + 11f;
+                flou.gaussianStart.value = d + 2.15f;
+                flou.gaussianEnd.value = d + 7.5f;
             }
         }
     }

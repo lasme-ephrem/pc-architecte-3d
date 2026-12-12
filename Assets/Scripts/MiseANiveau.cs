@@ -25,7 +25,7 @@ namespace PCArchitecte
         public event Action Change;
 
         Atelier atelier;
-        HashSet<string> piecesDebutAnnee = new HashSet<string>();
+        List<string> piecesDebutAnnee = new List<string>();
 
         void Awake() => atelier = GetComponent<Atelier>();
 
@@ -48,7 +48,7 @@ namespace PCArchitecte
             TotalDepense = 0;
             Reussites.Clear();
             Resultats.Clear();
-            piecesDebutAnnee = new HashSet<string>(atelier.Config.Pieces.Select(p => p.id));
+            piecesDebutAnnee = atelier.Config.Pieces.Select(p => p.id).ToList();
             Change?.Invoke();
         }
 
@@ -60,7 +60,13 @@ namespace PCArchitecte
         }
 
         // Ce que coutent les pieces ajoutees depuis le debut de l'annee.
-        public int Depenses => atelier.Config.Pieces.Where(p => !piecesDebutAnnee.Contains(p.id)).Sum(p => p.prix);
+        public int Depenses => DepensesDepuis(atelier.Config, piecesDebutAnnee);
+
+        public static int DepensesDepuis(Configuration c, IEnumerable<string> avant)
+        {
+            var disponibles = new List<string>(avant);
+            return c.Pieces.Where(p => !disponibles.Remove(p.id)).Sum(p => p.prix);
+        }
 
         // Performance du PC face aux nouveautes de l'annee suivante.
         public int PerformanceAnneeSuivante() => Performance(atelier.Config, Annee + 1);
@@ -93,7 +99,7 @@ namespace PCArchitecte
             Resultats.Add(perf);
             Reussites.Add(perf >= Cible);
             Cagnotte = Cagnotte - depense + (Fini ? 0 : ParAn);
-            piecesDebutAnnee = new HashSet<string>(atelier.Config.Pieces.Select(p => p.id));
+            piecesDebutAnnee = atelier.Config.Pieces.Select(p => p.id).ToList();
             var sons = GetComponent<Sons>();
             if (Fini)
             {

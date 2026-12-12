@@ -174,6 +174,16 @@ namespace PCArchitecte
                     : Tr.T("L'écran n'est pas relié à la carte graphique."), true);
                 yield break;
             }
+            var seconde = c.Obtenir(Emplacement.CarteGraphique2);
+            if (seconde != null)
+            {
+                if (!c.Faite(Finition.CableCarteGraphique2))
+                {
+                    Tomber(Tr.T("Voyant VGA allumé. La seconde carte ne répond pas."), Finitions.Role(Finition.CableCarteGraphique2), true);
+                    yield break;
+                }
+                Dire(Tr.T("Seconde carte détectée · {0} · {1} Go", seconde.nom, seconde.vramGo), Niveau.Ok);
+            }
             Decor.AllumerEcran(true);
             var ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete;
             Dire(Tr.T("Carte graphique : {0}, {1} Go. Image envoyée en {2} à {3} Hz.", gpu.nom, gpu.vramGo, ecran.definition, ecran.hertz), Niveau.Ok);

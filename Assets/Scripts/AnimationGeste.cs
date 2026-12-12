@@ -47,7 +47,7 @@ namespace PCArchitecte
             // La camera se rapproche du geste, puis revient.
             var orbite = Camera.main != null ? Camera.main.GetComponent<CameraOrbite>() : null;
             if (orbite != null && finition != Finition.RangerCables && finition != Finition.CableEcran)
-                orbite.Regarder(ModelesFinitions.PositionRepere(finition, FindFirstObjectByType<Atelier>().Config), duree + 0.5f);
+                orbite.Regarder(ModelesFinitions.PositionRepere(finition, FindAnyObjectByType<Atelier>().Config), duree + 0.5f);
         }
 
         void Update()
