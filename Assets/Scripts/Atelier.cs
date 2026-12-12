@@ -1,11 +1,13 @@
-using System.Linq;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace PCArchitecte
 {
     // Chef d'orchestre : garde la configuration, construit le decor et les pieces 3D,
+    // coordonne les modes V5 (Vision Thermique, Studio Esthetique RGB, Carriere, Overclock, Presets)
     // et gere les gestes de la souris dans la vue 3D (choisir, glisser une piece, faire une finition).
     public class Atelier : MonoBehaviour
     {
@@ -24,6 +26,9 @@ namespace PCArchitecte
         public PanneMystere Panne { get; private set; }
         public MiseANiveau Annees { get; private set; }
         public Reconnaissance Reconnaissance { get; private set; }
+        public VisionThermique Thermique { get; private set; }
+        public StudioEsthetique StudioRgb { get; private set; }
+        public SessionOverclock SessionOC { get; } = new SessionOverclock();
         public CameraOrbite Orbite => orbite;
         public Sons Sons => sons;
         public PieceSetup Salle { get; private set; }
@@ -36,6 +41,9 @@ namespace PCArchitecte
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
         public Piece PieceGlissee { get; private set; }
         public Defi DefiCourant { get; private set; }
+        public CommandeClient CommandeCourante { get; private set; }
+        public BilanCommande DernierBilanCommande { get; private set; }
+        public event Action CommandeChange;
         int prixDepartDefi;
         bool testReussiDefi;
 
@@ -78,6 +86,8 @@ namespace PCArchitecte
             Panne = gameObject.AddComponent<PanneMystere>();
             Annees = gameObject.AddComponent<MiseANiveau>();
             Reconnaissance = gameObject.AddComponent<Reconnaissance>();
+            StudioRgb = gameObject.AddComponent<StudioEsthetique>();
+            Thermique = gameObject.AddComponent<VisionThermique>();
             gameObject.AddComponent<Vignettes>();
             Salle = gameObject.AddComponent<PieceSetup>();
             gameObject.AddComponent<Pointeur>();
@@ -85,9 +95,17 @@ namespace PCArchitecte
             Photo.Change += ReconstruireReperes;
             Panne.Change += ReconstruireReperes;
             Reconnaissance.Change += ReconstruireReperes;
+            Thermique.Change += SurChangementThermique;
+            StudioRgb.Change += SurChangementStudioRgb;
+
+            // Applique les preferences esthetiques sauvegardees
+            if (!string.IsNullOrEmpty(Sauvegardes.Reglages.presetRgb))
+                StudioRgb.AppliquerPreset(Sauvegardes.Reglages.presetRgb);
+            StudioRgb.DefinirVitre((EtatVitre)Mathf.Clamp(Sauvegardes.Reglages.etatVitre, 0, 2));
+
             // Les reglages du BIOS font partie du montage garde.
-            Config.BiosChange += () => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
-            Config.SystemeChange += () => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.BiosChange += () => { if (DefiCourant == null && CommandeCourante == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
+            Config.SystemeChange += () => { if (DefiCourant == null && CommandeCourante == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
             gameObject.AddComponent<FluxAir>();
             EtatChange += ReconstruireReperes;
             cam = Camera.main;
@@ -106,8 +124,8 @@ namespace PCArchitecte
             if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
             chargement = false;
             // Le montage en cours est garde a chaque changement.
-            // (sauf pendant un defi, dont le montage ne doit pas ecraser celui du joueur)
-            Config.Changee += _ => { if (DefiCourant == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
+            // (sauf pendant un defi ou une commande client, dont le montage ne doit pas ecraser celui du joueur)
+            Config.Changee += _ => { if (DefiCourant == null && CommandeCourante == null && !controle && !chargement) Sauvegardes.EnregistrerEnCours(Config); };
             Config.Changee += _ => { testReussiDefi = false; if (!controle && !chargement) Succes.VerifierMontage(this); };
             Config.BiosChange += () => testReussiDefi = false;
             Config.Changee += SurChangement;
@@ -119,18 +137,46 @@ namespace PCArchitecte
         bool controle;
         bool chargement;
 
+        void SurChangementThermique()
+        {
+            if (Thermique != null && Thermique.Actif && !controle)
+            {
+                Sauvegardes.Stats.sessionsThermiques++;
+                Sauvegardes.EnregistrerStats();
+                Succes.Debloquer("thermique-vision", this);
+            }
+            ReconstruireReperes();
+            InterfaceChange?.Invoke();
+        }
+
+        void SurChangementStudioRgb()
+        {
+            if (!controle && StudioRgb != null)
+            {
+                if (!string.IsNullOrEmpty(StudioRgb.PresetActuel)) Sauvegardes.Reglages.presetRgb = StudioRgb.PresetActuel;
+                Sauvegardes.Reglages.etatVitre = (int)StudioRgb.Vitre;
+                Sauvegardes.EnregistrerReglages();
+            }
+            ReconstruireReperes();
+            InterfaceChange?.Invoke();
+        }
+
         public void AllerA(EtatJeu etat)
         {
             if (Etat == etat) return;
             AnnulerGlisser();
-            // Quitter un defi pour les menus rend au joueur son propre montage.
-            if (DefiCourant != null && (etat == EtatJeu.Titre || etat == EtatJeu.Defis))
+            SessionOC.ArreterStress(true);
+            // Quitter un defi ou une commande client pour les menus rend au joueur son propre montage.
+            if ((DefiCourant != null || CommandeCourante != null) && (etat == EtatJeu.Titre || etat == EtatJeu.Defis))
             {
                 DefiCourant = null;
+                CommandeCourante = null;
+                DernierBilanCommande = null;
                 Banc.Eteindre();
                 Comprendre.Activer(false);
                 if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
                 else Reinitialiser();
+                CommandeChange?.Invoke();
             }
             bool changeVitrine = Etat == EtatJeu.Titre || etat == EtatJeu.Titre;
             Etat = etat;
@@ -168,17 +214,34 @@ namespace PCArchitecte
             Reconnaissance.Arreter();
             Eclatee.Quitter();
             Photo.Quitter();
+            Thermique?.Activer(false);
+            SessionOC.ArreterStress(true);
             OutilOuvert = Outil.Aucun;
         }
 
-        // Ouvre un outil du panneau central (ou le ferme s'il l'etait deja).
+        // Ouvre un outil du panneau central ou d'une fenetre modale (ou le ferme s'il l'etait deja).
         public void Ouvrir(Outil o)
         {
             bool ouvert = OutilOuvert != Outil.Aucun;
+            if (OutilOuvert == Outil.Overclock && o != Outil.Overclock) SessionOC.ArreterStress(true);
             OutilOuvert = OutilOuvert == o ? Outil.Aucun : o;
+            if (OutilOuvert == Outil.Academie && !controle) Succes.Debloquer("academie-glossaire", this);
+            if (OutilOuvert == Outil.StudioRgb && !controle)
+            {
+                Sauvegardes.Stats.sessionsRgb++;
+                Sauvegardes.EnregistrerStats();
+            }
             if (sons && OutilOuvert != Outil.Aucun) sons.Jouer(Sons.Type.Ouvrir);
             else if (sons && ouvert) sons.Jouer(Sons.Type.Fermer);
             InterfaceChange?.Invoke();
+        }
+
+        // Ouvre directement un outil V5 depuis l'ecran titre ou le menu.
+        public void OuvrirDepuisMenu(Outil o)
+        {
+            if (Etat != EtatJeu.Atelier) AllerA(EtatJeu.Atelier);
+            OutilOuvert = Outil.Aucun;
+            Ouvrir(o);
         }
 
         public void RafraichirInterface() => InterfaceChange?.Invoke();
@@ -217,7 +280,13 @@ namespace PCArchitecte
         {
             var r = Sauvegardes.Reglages;
             Reglages.ChoisirLangue(r.langue);
+            Palette.AppliquerTheme((ThemeUi)Mathf.Clamp(r.themeUi, 0, 3));
             Formes.CouleurEclairage = Reglages.CouleursEclairage[Mathf.Clamp(r.couleurEclairage, 0, Reglages.CouleursEclairage.Length - 1)];
+            if (StudioRgb != null)
+            {
+                if (!string.IsNullOrEmpty(r.presetRgb)) StudioRgb.AppliquerPreset(r.presetRgb);
+                StudioRgb.DefinirVitre((EtatVitre)Mathf.Clamp(r.etatVitre, 0, 2));
+            }
             Reglages.AppliquerTexte();
             Reglages.AppliquerQualite();
             if (sons) sons.AppliquerVolumes();
@@ -225,6 +294,95 @@ namespace PCArchitecte
             else Reinitialiser();
             Historique.Vider();
             LangueChangee();
+        }
+
+        // ------------------------------------------------------------ mode Carriere (commandes clients)
+
+        public void CommencerCommande(CommandeClient commande)
+        {
+            if (commande == null) return;
+            Banc.Eteindre();
+            Comprendre.Activer(false);
+            Tutoriel.Arreter();
+            ArreterActivites();
+            DefiCourant = null;
+            CommandeCourante = commande;
+            DernierBilanCommande = null;
+            Config.DefinirBios(null);
+            Config.Remplacer(Array.Empty<Piece>(), commande.objectif, null, commande.budgetMax);
+            Historique.Vider();
+            Selection = Emplacement.Boitier;
+            OutilOuvert = Outil.Aucun;
+            if (Etat == EtatJeu.Atelier) EtatChange?.Invoke(); else AllerA(EtatJeu.Atelier);
+            SelectionChangee?.Invoke();
+            CommandeChange?.Invoke();
+            Dire(Tr.T("Commande acceptée : {0} ({1} max).", commande.titre, Tr.Prix(commande.budgetMax)), Niveau.Conseil);
+        }
+
+        public BilanCommande LivrerCommande()
+        {
+            if (CommandeCourante == null) return null;
+            var bilan = Carriere.Evaluer(CommandeCourante, Config);
+            DernierBilanCommande = bilan;
+            if (bilan.reussie)
+            {
+                Sauvegardes.NoterCommande(CommandeCourante.id, bilan.etoiles, bilan.noteClient, bilan.xpGagne);
+                Succes.VerifierCarriere(Sauvegardes.XpCarriere, Sauvegardes.CommandesReussies, bilan.etoiles, this);
+                if (sons) sons.Jouer(Sons.Type.CarriereFanfare);
+            }
+            else if (sons) sons.Jouer(Sons.Type.Erreur);
+            OutilOuvert = Outil.Carriere;
+            CommandeChange?.Invoke();
+            InterfaceChange?.Invoke();
+            return bilan;
+        }
+
+        public void QuitterCommande()
+        {
+            if (CommandeCourante == null) return;
+            CommandeCourante = null;
+            DernierBilanCommande = null;
+            Banc.Eteindre();
+            if (Sauvegardes.MontageEnCours) Sauvegardes.Appliquer(Sauvegardes.EnCours, Config);
+            else Reinitialiser();
+            CommandeChange?.Invoke();
+            InterfaceChange?.Invoke();
+        }
+
+        public void EffacerBilanCommande()
+        {
+            DernierBilanCommande = null;
+            InterfaceChange?.Invoke();
+        }
+
+        // ------------------------------------------------------------ Galerie 2026 (Presets)
+
+        public void ChargerPreset(ModelePC preset)
+        {
+            if (preset == null) return;
+            Banc.Eteindre();
+            Comprendre.Activer(false);
+            Tutoriel.Arreter();
+            ArreterActivites();
+            DefiCourant = null;
+            CommandeCourante = null;
+            DernierBilanCommande = null;
+            Presets.Appliquer(preset, Config);
+            if (StudioRgb != null && !string.IsNullOrEmpty(preset.presetRgb))
+                StudioRgb.AppliquerPreset(preset.presetRgb);
+            if (!controle)
+            {
+                Sauvegardes.MarquerPresetVu(preset.id);
+                Sauvegardes.Stats.presetsCharges++;
+                Sauvegardes.EnregistrerStats();
+                Succes.Debloquer("galerie-preset", this);
+            }
+            Selection = Emplacement.CarteGraphique;
+            OutilOuvert = Outil.Aucun;
+            if (Etat != EtatJeu.Atelier) AllerA(EtatJeu.Atelier);
+            SelectionChangee?.Invoke();
+            InterfaceChange?.Invoke();
+            Dire(Tr.T("Modèle « {0} » chargé dans l'atelier, finitions et éclairage inclus.", preset.nom), Niveau.Ok);
         }
 
         // ------------------------------------------------------------ defis
@@ -235,6 +393,8 @@ namespace PCArchitecte
             Comprendre.Activer(false);
             Tutoriel.Arreter();
             ArreterActivites();
+            CommandeCourante = null;
+            DernierBilanCommande = null;
             DefiCourant = defi;
             testReussiDefi = false;
             Config.DefinirBios(null);
@@ -277,6 +437,8 @@ namespace PCArchitecte
             Comprendre.Activer(false);
             ArreterActivites();
             DefiCourant = null;
+            CommandeCourante = null;
+            DernierBilanCommande = null;
             Reinitialiser();
             AllerA(EtatJeu.Atelier);
             Tutoriel.Commencer();
@@ -379,30 +541,181 @@ namespace PCArchitecte
                 }
         }
 
+        // En mode libre, permet d'effectuer d'un coup tous les gestes disponibles (sauf pate deja oubliee).
+        public void ToutFinaliser()
+        {
+            if (Panne.Actif || Tutoriel.Actif) return;
+            int faits = 0;
+            bool progres = true;
+            while (progres)
+            {
+                progres = false;
+                foreach (var f in Finitions.Toutes)
+                {
+                    if (Config.Disponible(f) && Config.Faire(f))
+                    {
+                        faits++;
+                        progres = true;
+                    }
+                }
+            }
+            if (faits > 0)
+            {
+                if (sons) sons.Jouer(Sons.Type.Reussite);
+                Dire(Tr.T("{0} finitions effectuées d'un coup.", faits), Niveau.Ok);
+            }
+            else if (Config.PateOubliee)
+                Dire(Tr.T("Pâte thermique oubliée : retire le refroidisseur, dépose la pâte, puis remonte-le."), Niveau.Attention);
+        }
+
         void SurChangement(Emplacement? pose) => Reconstruire(pose);
 
-        // Les machines exposées sont indépendantes de la partie et de ses sauvegardes.
-        Configuration vitrine;
-        public Configuration Vitrine => vitrine ??= AssemblerVitrine(Objectif.Gamer);
+        // ------------------------------------------------------------ Vitrine d'accueil (carrousel 5 machines 2026)
 
-        public static Configuration AssemblerVitrine(Objectif usage)
+        public const int NombreVitrines = 5;
+        public int IndexVitrine { get; private set; }
+        Configuration vitrine;
+        public Configuration Vitrine => vitrine ??= AssemblerVitrine(IndexVitrine);
+
+        public string TitreVitrine => NomVitrine(IndexVitrine);
+        public string TagVitrine => SousTitreVitrine(IndexVitrine);
+
+        public static string NomVitrine(int index)
         {
+            switch (((index % NombreVitrines) + NombreVitrines) % NombreVitrines)
+            {
+                case 0: return Tr.T("01  /  GAMING 4K");
+                case 1: return Tr.T("02  /  STATION IA DUAL-GPU");
+                case 2: return Tr.T("03  /  VITRINE BLANCHE");
+                case 3: return Tr.T("04  /  STUDIO SILENCIEUX");
+                default: return Tr.T("05  /  COMPACT SFF");
+            }
+        }
+
+        public static string SousTitreVitrine(int index)
+        {
+            switch (((index % NombreVitrines) + NombreVitrines) % NombreVitrines)
+            {
+                case 0: return Tr.T("Path Tracing 4K · Boîtier panoramique");
+                case 1: return Tr.T("72 Go VRAM combinée · LLM 70B local");
+                case 2: return Tr.T("Glacier intégral · AIO écran LCD");
+                case 3: return Tr.T("Silence absolu < 30 dB · Création 4K");
+                default: return Tr.T("Mini-tour performante · Empreinte réduite");
+            }
+        }
+
+        static string PresetRgbVitrine(int index)
+        {
+            switch (((index % NombreVitrines) + NombreVitrines) % NombreVitrines)
+            {
+                case 0: return "Cyber Menthe";
+                case 1: return "Néon Neural";
+                case 2: return "Glacier Blanc";
+                case 3: return "Forge Ambre";
+                default: return "Cyber Menthe";
+            }
+        }
+
+        static Piece TrouverOuSecours(params string[] ids)
+        {
+            foreach (var id in ids)
+            {
+                var p = Catalogue.Trouver(id);
+                if (p != null) return p;
+            }
+            return null;
+        }
+
+        public static Configuration AssemblerVitrine(Objectif usage) =>
+            AssemblerVitrine(usage == Objectif.IA ? 1 : 0);
+
+        public static Configuration AssemblerVitrine(int index)
+        {
+            int idx = ((index % NombreVitrines) + NombreVitrines) % NombreVitrines;
             var c = new Configuration();
-            string ids = usage == Objectif.Gamer
-                ? "boitier-moyen alim-850 cm-x870e cpu-9800x3d ram-32 ssd-2 gpu-5080"
-                : "boitier-grand alim-1200 cm-x870e cpu-9950x ram-64 ssd-2 gpu-5090";
-            c.Remplacer(ids.Split(' ').Select(Catalogue.Trouver), usage);
+            var pieces = new List<Piece>();
+            Piece seconde = null;
+            Objectif obj = Objectif.Gamer;
+
+            void Ajouter(params string[] ids)
+            {
+                var p = TrouverOuSecours(ids);
+                if (p != null) pieces.Add(p);
+            }
+
+            switch (idx)
+            {
+                case 0: // Gaming 4K
+                    Ajouter("boitier-pano-noir", "boitier-moyen");
+                    Ajouter("alim-1000-atx31", "alim-850");
+                    Ajouter("cm-x870e");
+                    Ajouter("cpu-9800x3d");
+                    Ajouter("ram-32-7200", "ram-32");
+                    Ajouter("ssd-2-wd", "ssd-2");
+                    Ajouter("gpu-5080-flagship", "gpu-5080");
+                    break;
+                case 1: // Station IA Dual-GPU (72 Go VRAM combinee)
+                    obj = Objectif.IA;
+                    Ajouter("boitier-grand");
+                    Ajouter("alim-1300-titanium", "alim-1600", "alim-1200");
+                    Ajouter("cm-x870e-creator");
+                    Ajouter("cpu-9950x");
+                    Ajouter("ram-128-2x64", "ram-64");
+                    Ajouter("ssd-4-samsung-pcie5", "ssd-2");
+                    Ajouter("gpu-pro-5000", "gpu-5090");
+                    seconde = TrouverOuSecours("gpu-pro-4000", "gpu-3090-occasion");
+                    break;
+                case 2: // Vitrine Blanche
+                    Ajouter("boitier-pano-blanc", "boitier-flux-blanc", "boitier-moyen");
+                    Ajouter("alim-1000-blanc", "alim-850-blanc", "alim-850");
+                    Ajouter("cm-x870-blanc", "cm-b850-blanc", "cm-x870e");
+                    Ajouter("cpu-9800x3d");
+                    Ajouter("ram-32-blanc", "ram-32");
+                    Ajouter("ssd-2-wd", "ssd-2");
+                    Ajouter("gpu-5080-blanc", "gpu-5080");
+                    break;
+                case 3: // Studio Silencieux
+                    Ajouter("boitier-silence-pro", "boitier-grand");
+                    Ajouter("alim-1000-atx31", "alim-850");
+                    Ajouter("cm-x870e-tomahawk", "cm-x870e");
+                    Ajouter("cpu-9950x");
+                    Ajouter("ram-64-blanc", "ram-64");
+                    Ajouter("ssd-4-wd", "ssd-2");
+                    Ajouter("gpu-5070ti-blanc", "gpu-5080");
+                    break;
+                default: // Compact SFF
+                    Ajouter("boitier-sff-compact", "boitier-mini");
+                    Ajouter("alim-850");
+                    Ajouter("cm-b850m-blanc", "cm-b650m");
+                    Ajouter("cpu-9800x3d", "cpu-7700x");
+                    Ajouter("ram-32");
+                    Ajouter("ssd-2");
+                    Ajouter("gpu-9070-compact", "gpu-5070-blanc", "gpu-5070");
+                    break;
+            }
+
+            c.Remplacer(pieces, obj, null, 0, seconde);
             c.FaireToutes();
-            c.Installer(Catalogue.Trouver("refroid-aio"));
+            Piece refroid = idx == 1 ? TrouverOuSecours("refroid-aio420", "refroid-aio")
+                : idx == 2 ? TrouverOuSecours("refroid-aio360-ecran-blanc", "refroid-aio360-blanc", "refroid-aio")
+                : idx == 3 ? TrouverOuSecours("refroid-double-noir", "refroid-double")
+                : idx == 4 ? TrouverOuSecours("refroid-aio240", "refroid-tour-silence", "refroid-bas-noctua", "refroid-double")
+                : TrouverOuSecours("refroid-aio");
+            if (refroid != null && Diagnostic.RaisonRefus(c, refroid) == null) c.Installer(refroid);
             c.FaireToutes();
             return c;
         }
 
-        public void ChangerVitrine()
+        public void ChoisirVitrine(int index)
         {
-            vitrine = AssemblerVitrine(Vitrine.Objectif == Objectif.Gamer ? Objectif.IA : Objectif.Gamer);
+            IndexVitrine = ((index % NombreVitrines) + NombreVitrines) % NombreVitrines;
+            vitrine = AssemblerVitrine(IndexVitrine);
+            if (StudioRgb != null && Etat == EtatJeu.Titre) StudioRgb.AppliquerPreset(PresetRgbVitrine(IndexVitrine));
             Reconstruire(null);
         }
+
+        public void ChangerVitrine() => ChoisirVitrine(IndexVitrine + 1);
+        public void ChangerVitrine(int delta) => ChoisirVitrine(IndexVitrine + delta);
 
         public void Reinitialiser()
         {
@@ -449,6 +762,8 @@ namespace PCArchitecte
                 foreach (var rotor in racinePieces.GetComponentsInChildren<Rotor>()) rotor.presentation = true;
             ReconstruireVitre(pose, montage);
             Ambiance.Rafraichir();
+            StudioRgb?.ReappliquerApresReconstruction();
+            if (Thermique != null && Thermique.Actif) Thermique.Rafraichir(montage);
             ReconstruireReperes();
         }
 
@@ -462,12 +777,17 @@ namespace PCArchitecte
             if (prete)
             {
                 var vitre = ModelesPieces.ConstruireVitre(boitier, racineVitre);
-                if (vitre != null && (!vitrePosee || pose != null))
+                if (vitre != null)
                 {
-                    var arrivee = vitre.AddComponent<ArriveePiece>();
-                    arrivee.decalage = new Vector3(0f, 0.15f, -1.8f);
-                    arrivee.duree = 0.6f;
-                    arrivee.retard = pose != null ? 0.55f : 0.25f;
+                    StudioEsthetique.AppliquerEtatVitreActuel(vitre);
+                    VisionThermique.AppliquerVisibiliteVitre(vitre);
+                    if (!vitrePosee || pose != null)
+                    {
+                        var arrivee = vitre.AddComponent<ArriveePiece>();
+                        arrivee.decalage = new Vector3(0f, 0.15f, -1.8f);
+                        arrivee.duree = 0.6f;
+                        arrivee.retard = pose != null ? 0.55f : 0.25f;
+                    }
                 }
             }
             vitrePosee = prete;
@@ -478,7 +798,7 @@ namespace PCArchitecte
 
         // Les etiquettes des emplacements libres ne s'affichent que pendant le montage, PC eteint.
         public bool ReperesVisibles => Etat == EtatJeu.Atelier && !Comprendre.Actif && Banc.Etat == EtatBanc.Eteint
-            && !Panne.Actif && !Reconnaissance.Actif && !Photo.Actif && !Eclatee.Actif;
+            && !Panne.Actif && !Reconnaissance.Actif && !Photo.Actif && !Eclatee.Actif && (Thermique == null || !Thermique.Actif);
 
         // Reperes : la silhouette transparente de la piece attendue a l'emplacement choisi
         // (les autres emplacements libres ont une etiquette, posee par l'interface),
@@ -486,9 +806,13 @@ namespace PCArchitecte
         void ReconstruireReperes()
         {
             foreach (Transform enfant in racineReperes) Destroy(enfant.gameObject);
-            // En mode Comprendre, la vitre s'efface pour laisser voir les flux.
-            racineVitre.gameObject.SetActive(Comprendre == null || !Comprendre.Actif);
+            // En mode Comprendre, Vision Thermique ou vitre retiree, la vitre s'efface.
+            bool cacherVitre = (Comprendre != null && Comprendre.Actif)
+                || (Thermique != null && Thermique.Actif)
+                || (StudioRgb != null && StudioRgb.Vitre == EtatVitre.Retiree);
+            if (racineVitre != null) racineVitre.gameObject.SetActive(!cacherVitre);
             if (Comprendre != null && Comprendre.Actif) return;
+            if (Thermique != null && Thermique.Actif) return;
             if (Etat != EtatJeu.Atelier && Etat != EtatJeu.Pause) return;   // pas de reperes derriere les menus
             if (Photo.Actif || Reconnaissance.Actif || Eclatee.Actif) return;
             // L'ecran prete occupe deja la place de l'ecran : pas de silhouette par-dessus.
@@ -610,6 +934,23 @@ namespace PCArchitecte
 
         void Update()
         {
+            if (SessionOC.StressActif && Etat == EtatJeu.Atelier)
+            {
+                bool avantTermine = SessionOC.Termine;
+                SessionOC.AvancerStress(Config, Time.unscaledDeltaTime);
+                if (!avantTermine && SessionOC.Termine)
+                {
+                    if (SessionOC.Reussi)
+                    {
+                        Sauvegardes.Stats.overclocksReussis++;
+                        Sauvegardes.EnregistrerStats();
+                        if (sons) sons.Jouer(Sons.Type.OverclockBoost);
+                    }
+                    else if (SessionOC.Crash && sons) sons.Jouer(Sons.Type.OverclockCrash);
+                    Succes.VerifierOverclock(SessionOC.Reglages, SessionOC.DernierResultat, SessionOC.Reussi, SessionOC.Crash, this);
+                }
+            }
+
             var souris = Mouse.current;
             if (souris == null || cam == null || Etat != EtatJeu.Atelier) return;
             Vector2 pos = souris.position.ReadValue();

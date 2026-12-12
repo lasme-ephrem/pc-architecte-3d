@@ -40,6 +40,7 @@ namespace PCArchitecte
         static float PriseCarteGraphique(Configuration c, Emplacement e = Emplacement.CarteGraphique)
         {
             var gpu = c.Obtenir(e);
+            if (gpu != null && gpu.modele == "gpu-flagship") return -2.15f + 3.42f * 0.78f;
             float longueur = gpu != null ? gpu.LongueurVisuelle / 100f : 3f;
             return -2.15f + longueur * 0.8f;
         }

@@ -112,6 +112,36 @@ namespace PCArchitecte
             { "coeur", new[] { "M12 20.5Q3 14 3 8.5Q3 4 7.5 4Q10.5 4 12 7Q13.5 4 16.5 4Q21 4 21 8.5Q21 14 12 20.5Z" } },
             { "diamant", new[] { "M6 3.5H18L22 9L12 21L2 9Z", "M2 9H22", "M9 3.5L8 9L12 21L16 9L15 3.5" } },
             { "etoile", new[] { "M12 2.5L14.8 8.9L21.7 9.6L16.5 14.2L18 21L12 17.5L6 21L7.5 14.2L2.3 9.6L9.2 8.9Z" } },
+
+            // ---- pictogrammes V5 Edition Ultime
+            { "thermique", new[] { "M6.8 14.3V5.5A8.5 5.5 1.7 180 360V14.3A8.5 17.2 3.3 -59 239Z", "!O8.5 17.2 1.3", "M15.2 6.5Q17.2 9 15.2 11.5Q13.2 14 15.2 16.5", "M19.2 6.5Q21.2 9 19.2 11.5Q17.2 14 19.2 16.5" } },
+            { "overclock", new[] { "M6 19.5A12 13.5 8.5 135 405", "!O12 13.5 1.7", "M12 13.5L17.2 8.8", "M12 5V7.2", "M5.8 10.5L7.6 11.4", "M18.2 10.5L16.4 11.4", "M8.5 19.5H15.5" } },
+            { "carriere", new[] { "R3 7.5 18 13 2.5", "M8.5 7.5V5.5Q8.5 4 10 4H14Q15.5 4 15.5 5.5V7.5", "M3 13H21", "R10.5 11.5 3 3 0.7" } },
+            { "client", new[] { "O9 7.5 3.3", "M2.8 20Q2.8 14 9 14Q12.8 14 14 18.5", "M15.5 7H21.2", "M15.5 10.5H20", "M16 16.5L17.8 18.3L21.5 14.5" } },
+            { "rgb", new[] { "O12 8.2 4.6", "O8.5 14.8 4.6", "O15.5 14.8 4.6", "!O12 12.6 1.1" } },
+            { "academie", new[] { "M12 4.5L22 9.5L12 14.5L2 9.5Z", "M6 11.5V16.5Q12 20 18 16.5V11.5", "M20.5 10.5V16.5", "!O20.5 17.5 1.1" } },
+            { "galerie", new[] { "R3 3 8.5 10 1.8", "R13.5 3 7.5 6.5 1.8", "R13.5 11.5 7.5 9.5 1.8", "R3 15 8.5 6 1.8" } },
+            { "goulot", new[] { "M5.5 3.5H18.5", "M5.5 20.5H18.5", "M7 3.5Q7 10 10.5 12Q7 14 7 20.5", "M17 3.5Q17 10 13.5 12Q17 14 17 20.5", "!O12 12 1.2", "M10 7.5H14" } },
+            { "reseau_vitesse", new[] { "M8 19V5", "M4.5 8.5L8 5L11.5 8.5", "M16 5V19", "M12.5 15.5L16 19L19.5 15.5", "!O4 19 1", "!O20 5 1" } },
+            { "studio_crea", new[] { "R3 4.5 18 14 2.2", "M3 14.5H21", "M8 14.5V18.5", "M14 14.5V18.5", "M10 7.5L15 9.8L10 12.1Z", "M8.5 20.5H15.5" } },
+            { "carbone", new[] { "M5.5 18.5C5.5 10 11 5 19.5 4.5C19 13 14 18.5 5.5 18.5Z", "M4.5 19.5L13.5 10.5", "M10 14H14" } },
+            { "etoile_vide", new[] { "M12 2.5L14.8 8.9L21.7 9.6L16.5 14.2L18 21L12 17.5L6 21L7.5 14.2L2.3 9.6L9.2 8.9Z" } },
+            { "etoile_pleine", new[] { "!M12 2.5L14.8 8.9L21.7 9.6L16.5 14.2L18 21L12 17.5L6 21L7.5 14.2L2.3 9.6L9.2 8.9Z" } },
+            { "camera_angle", new[] { "M3.5 8V4.5Q3.5 3.5 4.5 3.5H8", "M16 3.5H19.5Q20.5 3.5 20.5 4.5V8", "M3.5 16V19.5Q3.5 20.5 4.5 20.5H8", "M16 20.5H19.5Q20.5 20.5 20.5 19.5V16", "O12 12 4.2", "!O12 12 1.3" } },
+            { "eclair_oc", new[] { "M12 2.2L20.5 7V17L12 21.8L3.5 17V7Z", "M13 6.5L8.8 12.5H12.3L11 17.5L15.5 11.5H12Z" } },
+            { "theme", new[] { "O12 12 8.5", "!M12 3.5A12 12 8.5 -90 90Z" } },
+            { "wallpaper", new[] { "R2.5 3.5 19 13.5 2", "M3 14L8.5 9.5L12.5 13L16 10L21 14", "!O7.5 7.5 1.3", "M12 17V20", "M8 20.5H16" } },
+            { "cpu_badge", new[] { "R5.5 5.5 13 13 2.2", "M12 8L16 12L12 16L8 12Z", "M9.5 2.5V5.5", "M14.5 2.5V5.5", "M9.5 18.5V21.5", "M14.5 18.5V21.5", "M2.5 9.5H5.5", "M2.5 14.5H5.5", "M18.5 9.5H21.5", "M18.5 14.5H21.5" } },
+            { "gpu_badge", new[] { "R2.5 6 19 11 2", "O8.2 11.5 3", "!O8.2 11.5 1", "O15.8 11.5 3", "!O15.8 11.5 1", "M6 17V19.5H14V17", "M16.5 6V4H19.5V6" } },
+            { "vitre", new[] { "R4 3 16 18 2", "M8 9L13 4", "M8 15L16 7", "M12 17L16 13" } },
+            { "ventilo_courbe", new[] { "M3.5 19.5H20.5", "M3.5 4.5V19.5", "M5.5 17L12.5 13L19.5 6.5", "!O5.5 17 1.4", "!O12.5 13 1.4", "!O19.5 6.5 1.4" } },
+            { "diplome", new[] { "O12 9 6", "!O12 9 2", "M8.5 14L7 21.5L12 18.8L17 21.5L15.5 14" } },
+            { "stress", new[] { "M2.5 12H6.5L9 5.5L13 18.5L15.8 10L17.8 12H21.5" } },
+            { "roi", new[] { "M3.5 19.5H20.5", "M4.5 16L9.5 11.5L13.5 14L19.5 6.5", "M15.5 6.5H19.5V10.5" } },
+            { "filtres", new[] { "M3.5 5H20.5L14 12.5V19L10 17V12.5Z" } },
+            { "inspecter", new[] { "O10.5 10.5 6.5", "M15.5 15.5L21 21", "M8 10.5H13", "M10.5 8V13" } },
+            { "optimiser", new[] { "M4 20L14.5 9.5", "M16.5 4Q17 7 20 7.5Q17 8 16.5 11Q16 8 13 7.5Q16 7 16.5 4Z", "M7 4.5V7.5", "M5.5 6H8.5" } },
+            { "silicium", new[] { "M12 2.5L21 8.5L12 14.5L3 8.5Z", "M3 12.5L12 18.5L21 12.5", "M3 16L12 21.5L21 16" } },
         };
 
         // Pictogramme de chaque famille de pieces.
@@ -141,7 +171,7 @@ namespace PCArchitecte
         public static IEnumerable<string> Noms => Dessins.Keys;
 
         // Emblemes proposes pour les profils de joueur.
-        public static readonly string[] Emblemes = { "manette", "processeur", "eclair", "fusee", "robot", "casque", "flamme", "couronne", "chat", "coeur", "diamant", "etoile" };
+        public static readonly string[] Emblemes = { "manette", "processeur", "eclair", "fusee", "robot", "casque", "flamme", "couronne", "chat", "coeur", "diamant", "etoile", "silicium", "academie", "rgb", "overclock" };
 
         // Un pictogramme de la taille voulue (en pixels), a la couleur donnee.
         public static VisualElement Creer(string nom, int taille, Color couleur)
@@ -171,7 +201,7 @@ namespace PCArchitecte
         static void Dessiner(Painter2D trait, string[] traces, float taille, Color couleur)
         {
             float k = taille / 24f;
-            trait.lineWidth = Mathf.Max(1.4f, 1.9f * k);
+            trait.lineWidth = Mathf.Max(1.35f, 1.85f * k);
             trait.lineCap = LineCap.Round;
             trait.lineJoin = LineJoin.Round;
             trait.strokeColor = couleur;

@@ -82,6 +82,14 @@ namespace PCArchitecte
         public Color teinte = Color.white;
         public string modele;       // cle du modele 3D ; calculee si absente
 
+        // ---- Metadonnees pedagogiques & esthetiques V5
+        public string architecture;         // Zen 5, Arrow Lake, Blackwell, RDNA 4, ATX 3.1, QD-OLED...
+        public int finesseNm;               // gravure en nanometres (CPU/GPU), 0 si non applicable
+        public bool atx31;                  // alimentation : norme ATX 3.1 / connecteur natif 12V-2x6
+        public string pointFort;            // atout principal affiche dans la fiche detaillee
+        public string attention;            // point de vigilance affiche dans la fiche detaillee
+        public string profilEsthetique;     // etiquettes separees par virgules : blanc, noir, panoramique, compact, silencieux, bois, rgb, pro
+
         // Compatibilite
         public string socket;       // processeur, carte mere
         public string typeMemoire;  // memoire, carte mere
@@ -141,36 +149,87 @@ namespace PCArchitecte
 
         public bool EstDisqueDur => emplacement == Emplacement.StockageSecondaire && norme != null && norme.Contains("7200");
 
+        // Verifie la presence d'une etiquette esthetique (blanc, noir, panoramique, compact, silencieux, bois, rgb, pro).
+        public bool AProfil(string tag)
+        {
+            if (string.IsNullOrWhiteSpace(tag)) return false;
+            string cible = tag.Trim().ToLowerInvariant();
+            if (!string.IsNullOrEmpty(profilEsthetique))
+            {
+                foreach (var t in profilEsthetique.Split(','))
+                    if (t.Trim().ToLowerInvariant() == cible) return true;
+            }
+            if (!string.IsNullOrEmpty(couleur) && couleur.ToLowerInvariant().Contains(cible)) return true;
+            return false;
+        }
+
+        public bool EstBlanc => AProfil("blanc") || (!string.IsNullOrEmpty(id) && id.EndsWith("-blanc"));
+        public bool EstCompact => AProfil("compact") || (emplacement == Emplacement.Boitier && hauteur <= 4.4f);
+        public bool EstSilencieux => AProfil("silencieux") || facadePleine || (bruitDb > 0 && bruitDb <= 27);
+        public bool EstPanoramique => AProfil("panoramique") || (!string.IsNullOrEmpty(id) && (id.Contains("pano") || id == "boitier-grand-vitre"));
+
+        // Indice de rapport performance / prix (performance pour 100 EUR).
+        public float RatioPerfPrix(Objectif objectif) => Performance(objectif) / Mathf.Max(1f, prix / 100f);
+
+        static string ModeleOuSecours(string prefere, string secours)
+        {
+            if (!string.IsNullOrEmpty(prefere) && Resources.Load<GameObject>("Modeles/" + prefere) != null)
+                return prefere;
+            return secours;
+        }
+
         // Nom du fichier de modele 3D (Resources/Modeles). Les pieces de meme forme partagent un modele.
         public string CleModele(Configuration c)
         {
-            if (!string.IsNullOrEmpty(modele)) return modele;
             var boitier = c != null ? c.Obtenir(Emplacement.Boitier) : null;
             int h = Mathf.RoundToInt((boitier != null ? boitier.hauteur : 4.7f) * 10f);
+            string secours;
             switch (emplacement)
             {
-                case Emplacement.Boitier: return "boitier-" + Mathf.RoundToInt(hauteur * 10f) + (facadePleine ? "-plein" : "");
-                case Emplacement.Alimentation: return "alim";
-                case Emplacement.CarteMere: return format == "ATX" ? "cm-atx" : "cm-matx";
-                case Emplacement.Processeur: return socket == "LGA1851" ? "cpu-intel" : "cpu-amd";
+                case Emplacement.Boitier:
+                    secours = "boitier-" + Mathf.RoundToInt(hauteur * 10f) + (facadePleine ? "-plein" : "");
+                    if (!string.IsNullOrEmpty(modele)) return ModeleOuSecours(modele, secours);
+                    if (id == "boitier-grand-vitre") return ModeleOuSecours("boitier-panoramique-52", secours);
+                    return secours;
+                case Emplacement.Alimentation:
+                    secours = "alim";
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
+                case Emplacement.CarteMere:
+                    secours = format == "ATX" ? "cm-atx" : "cm-matx";
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
+                case Emplacement.Processeur:
+                    secours = socket == "LGA1851" ? "cpu-intel" : "cpu-amd";
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
                 case Emplacement.Refroidissement:
                     switch (typeRefroidissement)
                     {
-                        case TypeRefroidissement.DoubleTour: return "refroid-double";
-                        case TypeRefroidissement.BasProfil: return "refroid-bas";
-                        // Le modele a ecran n'existe qu'en 360 mm.
-                        case TypeRefroidissement.Watercooling: return "refroid-aio" + radiateurMm + (ecranPompe && radiateurMm == 360 ? "e" : "") + "-" + h;
+                        case TypeRefroidissement.DoubleTour:
+                            secours = "refroid-double";
+                            return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
+                        case TypeRefroidissement.BasProfil:
+                            secours = "refroid-bas";
+                            return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
+                        case TypeRefroidissement.Watercooling:
+                            secours = "refroid-aio" + radiateurMm + "-" + h;
+                            if (ecranPompe) return ModeleOuSecours("refroid-aio" + radiateurMm + "e-" + h, secours);
+                            return secours;
                     }
                     return "refroid-tour";
-                case Emplacement.Memoire: return barrettes >= 4 ? "ram-4" : "ram-2";
+                case Emplacement.Memoire:
+                    secours = barrettes >= 4 ? "ram-4" : "ram-2";
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
                 case Emplacement.Stockage: return "ssd";
-                case Emplacement.CarteGraphique: return "gpu-" + longueurMm;
+                case Emplacement.CarteGraphique:
+                    secours = "gpu-" + References.LongueurModele(longueurMm);
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
                 case Emplacement.StockageSecondaire: return EstDisqueDur ? "hdd" : "ssd-sata";
                 case Emplacement.Ventilation: return "ventilos-" + ventilateurs + "-" + h;
                 case Emplacement.Reseau: return wifi ? "wifi" : "reseau";
-                case Emplacement.Ecran: return "ecran-" + pouces;
+                case Emplacement.Ecran:
+                    secours = "ecran-" + (pouces >= 34 ? 34 : pouces >= 32 ? 32 : pouces >= 27 ? 27 : 24);
+                    return !string.IsNullOrEmpty(modele) ? ModeleOuSecours(modele, secours) : secours;
             }
-            return id;
+            return !string.IsNullOrEmpty(modele) ? modele : id;
         }
 
         static string Capacite(int go) => Tr.NomPiece(go >= 1000 ? (go / 1000) + " To" : go + " Go");
@@ -221,6 +280,7 @@ namespace PCArchitecte
                 case Emplacement.Alimentation:
                     l.Add(puissanceW + " W");
                     l.Add("80 Plus " + certification);
+                    if (atx31) l.Add("ATX 3.1");
                     if (modulaire == "oui") l.Add(Tr.T("Modulaire"));
                     break;
                 case Emplacement.CarteMere:
@@ -335,6 +395,8 @@ namespace PCArchitecte
                 case Emplacement.Alimentation:
                     L(Tr.T("Puissance"), puissanceW + " W", puissanceW, 1);
                     L(Tr.T("Certification"), "80 Plus " + certification);
+                    if (atx31) L(Tr.T("Norme"), "ATX 3.1 / PCIe 5.1 (12V-2x6)");
+                    if (!string.IsNullOrEmpty(modulaire)) L(Tr.T("Câblage modulaire"), modulaire == "oui" ? Tr.T("oui") : Tr.T("non"));
                     L(Tr.T("Bruit"), bruitDb + " dB", bruitDb, -1);
                     break;
                 case Emplacement.CarteMere:
@@ -406,6 +468,10 @@ namespace PCArchitecte
                     if (!string.IsNullOrEmpty(dalle)) L(Tr.T("Dalle"), dalle);
                     break;
             }
+            if (!string.IsNullOrEmpty(architecture)) L(Tr.T("Architecture"), architecture);
+            if (finesseNm > 0) L(Tr.T("Finesse de gravure"), Tr.T("{0} nm", finesseNm), finesseNm, -1);
+            if (!string.IsNullOrEmpty(pointFort)) L(Tr.T("Point fort"), Tr.T(pointFort));
+            if (!string.IsNullOrEmpty(attention)) L(Tr.T("Point d'attention"), Tr.T(attention));
             return f;
         }
     }

@@ -1,5 +1,37 @@
 # Notes de version
 
+## 5.0.0 · Édition Ultime (12 décembre 2026)
+
+La plus grande mise à jour de PC Architecte : refonte visuelle complète, catalogue 2026 massif, simulation matérielle approfondie, Mode Carrière, Laboratoire Overclocking, Vision Thermique 3D, Studio RGB et Bureau Virtuel OS 2.0.
+
+### Catalogue matériel 2026 & Simulation approfondie
+- **216 produits commerciaux réels** (+66 nouvelles références relevées au 12 décembre 2026) : boîtiers panoramiques double vitre (HYTE Y70, Lian Li O11 Vision White), SFF compacts (Lian Li A3-mATX, ASUS AP201 White), éditions blanches intégrales, alimentations ATX 3.1 / 12V-2x6 (Corsair Shift, Seasonic Focus/Prime), cartes mères blanches AM5/LGA1851, DDR5-8000 CUDIMM, SSD PCIe 5.0 4–8 To, RTX 5090/5080 Flagship OC, gammes blanches RTX 5070–5080 / RX 9070 XT, RTX PRO 4000 Blackwell, écrans OLED 240–480 Hz et Mini-LED. Compatibilité totale avec tous les anciens codes `PCA1` et `PCA2`.
+- **12 benchmarks jeux détaillés** (1080p, 1440p, 4K + **1 % Low** + upscaling DLSS 4 / FSR 4 / XeSS 2) et **4 benchmarks créatifs** chronométrés (Blender 3D, Montage 4K, Compilation Unreal, Flux IA).
+- **Analyseur de goulot d'étranglement** (équilibre CPU/GPU %, RAM, PCIe, throttling thermique, courbe de rendement alimentation), **TCO 5 ans & empreinte carbone (FR / UE)**, carte des températures par composant et **aperçu ΔFPS / ΔW / Δ°C avant installation**.
+- **Studio IA Locale élargi à 17 modèles 2026** (Llama 4 Scout/Maverick, Qwen 3, DeepSeek-R1 14B/70B/671B, Gemma 3, Mistral, Flux.1, SDXL, Whisper v3, Wan Video), calcul **KV-Cache (4K à 128K)**, vitesse Prefill/TTFT et **calculateur ROI Cloud API vs PC Local**.
+- **Diagnostic V5 & Conseiller V5** : vérifications ATX 3.1, double canal, flux d'air, harmonie esthétique, optimisations 1 clic, 8 profils d'usage et génération de **3 gammes** (Économe, Équilibré, Performance Max).
+
+### Nouveaux modes de jeu & pédagogie
+- **Mode Carrière · Atelier Clients** : **16 commandes clients** sur 4 paliers avec cahier des charges strict, évaluation sur 3 étoiles, bonus d'excellence, XP et **7 rangs d'architecte**.
+- **Laboratoire Overclocking & Undervolting** : loterie du silicium, réglages CPU/GPU/VRAM/Curve Optimizer/ventilation, 4 profils 1 clic et **banc de stress test 20 secondes** en temps réel avec graphique télémétrique.
+- **Galerie 2026** : **10 configurations d'exposition** 100 % compatibles et documentées, chargeables ou comparables en 1 clic.
+- **Académie Matériel & Certification** : encyclopédie recherchable de **65 termes** sur 8 catégories et **Examen d'Architecte** en 15 questions progressives avec diplôme (Bronze à Maître).
+- **Contenu enrichi** : **30 défis** (+12 défis V5 filtrés par catégorie), **45 succès** (+20 succès V5), **16 scénarios animés** (+5 : Ray Tracing/Path Tracing, DLSS/Frame Gen, DirectStorage, Watercooling, Overclocking/VRM).
+
+### Rendu 3D, Design System, Bureau OS 2.0 & Audio
+- **Vision Thermique Infrarouge 3D (`T`)** : rendu FLIR en temps réel sur toutes les pièces installées avec pastilles de température projetées en 3D.
+- **Studio Esthétique RGB & Vitre (`G`)** : 6 effets lumineux en temps réel sur 6 zones LED, 6 presets d'ambiance et contrôle de la vitre latérale (Claire / Fumée / Retirée).
+- **24 modèles 3D Blender 5.2 nouveaux ou retravaillés** (124 au total) : tours panoramiques et SFF, GPU flagship, double tour pro, AIO à écran LCD, nouveaux accessoires de bureau, éclairage bi-zone corrigé sans zone d'ombre ni reflet parasite en bas du boîtier, 7 angles de caméra rapides (`F1`–`F6`) et flux d'air 4 zones.
+- **Design System V5** : **4 thèmes d'interface** commutables en direct (Atelier Sombre, Studio Clair, Carbone Néon, Blueprint Ingénieur), 117 pictogrammes vectoriels, graphiques `Painter2D` temps réel et **6 visuels studio haute définition** (4 fonds d'écran OS, affiche encadrée d'atelier, emblème d'architecte).
+- **Bureau Virtuel OS 2.0** : 4 fonds d'écran sélectionnables, barre des tâches, dock et **10 applications interactives** (ajout de Réseau & Latence, Studio Créatif, Énergie & Carbone et Personnalisation).
+- **Mon setup élargi** : **102 articles 3D** (+33) et **5 ambiances lumineuses** (Jour Studio, Matin Nordique, Soir Chaleureux, Cyber Néon, Cinéma Sombre).
+- **Audio** : **10 palettes procédurales** (ajout de *Studio Synth* et *Pluie Nocturne*) + 6 nouveaux effets sonores (Thermique, Overclock, Fanfare Carrière, RGB).
+
+### Qualité & Localisation
+- **100 % bilingue français / anglais** (3 397 entrées traduites, validé automatiquement sans reste français).
+- **148 tests EditMode automatisés** (80 tests historiques + 68 nouveaux tests V5), tous réussis.
+- Contrôle visuel automatisé sur **42 captures** (21 vues FR 1920×1080 Direct3D 12 + 21 vues EN texte 125 % 1280×960 Direct3D 11) avec zéro exception.
+
 ## 4.0.0 (12 décembre 2026)
 
 - Le jeu passe à Unity 6.7 LTS avec le rendu URP 17.7. L’accueil présente deux machines en 3D. Le catalogue permet de rechercher un modèle, une marque ou une référence.

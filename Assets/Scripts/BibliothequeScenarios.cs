@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PCArchitecte
 {
-    // Ecrit les scenarios du mode Comprendre a partir des pieces reellement montees :
+    // Ecrit les 16 scenarios du mode Comprendre (11 historiques + 5 V5) a partir des pieces reellement montees :
     // les textes citent leurs chiffres et les goulots dependent de la configuration.
     public static class BibliothequeScenarios
     {
@@ -17,13 +17,17 @@ namespace PCArchitecte
         {
             var p = new Pieces
             {
+                config = c,
+                boitier = c.Obtenir(Emplacement.Boitier),
                 alim = c.Obtenir(Emplacement.Alimentation),
                 carte = c.Obtenir(Emplacement.CarteMere),
                 cpu = c.Obtenir(Emplacement.Processeur),
+                refroid = c.Obtenir(Emplacement.Refroidissement),
                 ram = c.Obtenir(Emplacement.Memoire),
                 ssd = c.Obtenir(Emplacement.Stockage),
                 gpu = c.Obtenir(Emplacement.CarteGraphique),
                 ia = IA.PourTaille(c, TailleModeleGo),
+                mesures = Mesures.Calculer(c),
                 disque = c.Obtenir(Emplacement.StockageSecondaire),
                 ecran = c.Obtenir(Emplacement.Ecran) ?? Atelier.EcranPrete,
             };
@@ -32,13 +36,35 @@ namespace PCArchitecte
             p.debitSsd = rapide ? 14 : Mathf.Min(7, Mathf.RoundToInt(p.ssd.debitMo / 1000f));
             p.vitesseSsd = rapide ? 1.5f : 0.9f;
 
-            return new List<Scenario> { Demarrage(p), Jeu(p), UneImage(p), IALocale(p), MontageVideo(p), Navigation(p), Entrainement(p), Veille(p), Diffusion(p), Copie(p), Compilation(p) };
+            return new List<Scenario>
+            {
+                // 11 scenarios historiques (indices 0..10 conserves a l'identique)
+                Demarrage(p),
+                Jeu(p),
+                UneImage(p),
+                IALocale(p),
+                MontageVideo(p),
+                Navigation(p),
+                Entrainement(p),
+                Veille(p),
+                Diffusion(p),
+                Copie(p),
+                Compilation(p),
+                // 5 nouveaux scenarios V5 (indices 11..15)
+                RayTracing(p),
+                UpscalingIA(p),
+                DirectStorage(p),
+                PhysiqueRefroidissement(p),
+                OverclockingVrm(p)
+            };
         }
 
         class Pieces
         {
-            public Piece alim, carte, cpu, ram, ssd, gpu, disque, ecran;
+            public Configuration config;
+            public Piece boitier, alim, carte, cpu, refroid, ram, ssd, gpu, disque, ecran;
             public BilanIA ia;
+            public Mesures mesures;
             public int debitSsd;
             public float vitesseSsd;
         }
@@ -509,6 +535,267 @@ namespace PCArchitecte
             e.coeurs = 1;
             e.ramGo = 6;
             Relier(e, Noeud.Memoire, Noeud.Stockage, Donnees, p.vitesseSsd);
+            return s;
+        }
+
+        // ================= 5 NOUVEAUX SCENARIOS VERSION 5.0 (INDICES 11..15) =================
+
+        static Scenario RayTracing(Pieces p)
+        {
+            var s = new Scenario
+            {
+                nom = Tr.T("Ray Tracing & Path Tracing en temps réel"),
+                resume = Tr.T("Comment la carte graphique simule des millions de rayons lumineux chaque seconde.")
+            };
+            bool gpuJuste = p.gpu.indiceJeu < 62 || p.gpu.vramGo < 12;
+
+            var e = Ajouter(s, Tr.T("Le processeur construit la carte des obstacles (BVH)"),
+                Tr.T("Avant de lancer un seul rayon, le processeur classe tous les objets 3D dans un arbre géométrique (BVH) pour que la carte graphique sache instantanément ce que chaque rayon touche."));
+            e.coeurs = Mathf.Min(8, p.cpu.coeurs);
+            e.ramGo = 16;
+            e.vramGo = 8;
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.4f);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.4f);
+
+            e = Ajouter(s, Tr.T("L'arbre géométrique et les matériaux montent en VRAM"),
+                Tr.T("La géométrie BVH, les textures et les propriétés des surfaces (verre, métal, eau) prennent place dans les {0} Go de mémoire vidéo de la {1}.", p.gpu.vramGo, p.gpu.nom));
+            e.coeurs = 4;
+            e.ramGo = 16;
+            e.vramGo = 12;
+            Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.3f, p.gpu.vramGo < 12);
+            if (p.gpu.vramGo < 12)
+                e.alerte = Tr.T("Le Path Tracing occupe vite 12 Go de mémoire vidéo : avec {0} Go, la carte devra réduire la finesse des reflets.", p.gpu.vramGo);
+
+            e = Ajouter(s, Tr.T("Les cœurs RT tracent des millions de rebonds lumineux"),
+                Tr.T("Pour chaque pixel, des rayons rebondissent de surface en surface pour calculer ombres douces, reflets et éclairage indirect. Ta carte graphique consomme alors près de {0} W.", p.gpu.watts));
+            e.coeurs = 2;
+            e.ramGo = 16;
+            e.vramGo = 12;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.9f, gpuJuste);
+            if (gpuJuste)
+                e.alerte = Tr.T("Le Path Tracing pousse la {0} dans ses retranchements : activer l'upscaling IA (DLSS/FSR) devient indispensable.", p.gpu.nom);
+
+            e = Ajouter(s, Tr.T("Débruitage IA (Ray Reconstruction)"),
+                Tr.T("Avec quelques rayons par pixel seulement, l'image brute est granuleuse. Les cœurs d'IA du GPU lissent le bruit tout en préservant les détails fins et les reflets nets."));
+            e.coeurs = 1;
+            e.ramGo = 16;
+            e.vramGo = 12;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.6f);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.0f);
+
+            e = Ajouter(s, Tr.T("L'image photoréaliste part vers l'écran"),
+                Tr.T("Chaque reflet suit les lois de l'optique : l'image terminée rejoint ton écran ({0} à {1} Hz).", p.ecran.definition, p.ecran.hertz));
+            e.coeurs = 1;
+            e.ramGo = 16;
+            e.vramGo = 12;
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, gpuJuste ? 0.9f : 1.5f);
+            return s;
+        }
+
+        static Scenario UpscalingIA(Pieces p)
+        {
+            var s = new Scenario
+            {
+                nom = Tr.T("DLSS / FSR & Génération d'images IA"),
+                resume = Tr.T("Calculer moins de pixels bruts, puis reconstruire une image nette et ultra-fluide par IA.")
+            };
+            bool ecranLent = p.ecran.hertz <= 60;
+
+            var e = Ajouter(s, Tr.T("Rendu interne en définition réduite"),
+                Tr.T("Pour afficher une image en {0}, le GPU calcule d'abord une image plus légère (environ moitié moins de pixels), ce qui libère une énorme marge de calcul.", p.ecran.definition));
+            e.coeurs = Mathf.Min(6, p.cpu.coeurs);
+            e.ramGo = 14;
+            e.vramGo = 9;
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.5f);
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.3f);
+
+            e = Ajouter(s, Tr.T("Vecteurs de mouvement et historique"),
+                Tr.T("Le moteur du jeu fournit à la carte graphique la direction de déplacement de chaque objet et les images précédentes : ces indices disent où étaient les détails fins."));
+            e.coeurs = 3;
+            e.ramGo = 14;
+            e.vramGo = 10;
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.3f);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.5f);
+
+            e = Ajouter(s, Tr.T("Reconstruction haute définition par réseau neuronal"),
+                Tr.T("L'algorithme d'upscaling (DLSS, FSR ou XeSS) combine l'image courante, les vecteurs de mouvement et son modèle entraîné pour reconstruire chaque arête en pleine définition."));
+            e.coeurs = 2;
+            e.ramGo = 14;
+            e.vramGo = 10;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.6f);
+
+            e = Ajouter(s, Tr.T("Génération d'images intermédiaires (Frame Generation)"),
+                Tr.T("Entre deux images réellement calculées, l'IA synthétise une ou plusieurs images intermédiaires en prédisant le mouvement. La fluidité affichée bondit sans surcharger le processeur !"));
+            e.coeurs = 1;
+            e.ramGo = 14;
+            e.vramGo = 11;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.5f);
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.8f, ecranLent);
+            if (ecranLent)
+                e.alerte = Tr.T("Ton écran est limité à {0} Hz : la génération d'images brille vraiment sur un écran 144 Hz ou 240 Hz.", p.ecran.hertz);
+
+            e = Ajouter(s, Tr.T("Un affichage soyeux et réactif"),
+                Tr.T("Couplée à une technologie de réduction de latence, la chaîne complète envoie jusqu'à {0} images par seconde à ton écran avec une netteté proche du rendu natif.", p.ecran.hertz));
+            e.coeurs = 2;
+            e.ramGo = 14;
+            e.vramGo = 11;
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.7f);
+            return s;
+        }
+
+        static Scenario DirectStorage(Pieces p)
+        {
+            var s = new Scenario
+            {
+                nom = Tr.T("DirectStorage : du SSD NVMe direct au GPU"),
+                resume = Tr.T("Comment les jeux modernes éliminent les écrans de chargement en décompressant sur le GPU.")
+            };
+            bool bridePcie = p.ssd.generationPcie > p.carte.generationPcie;
+
+            var e = Ajouter(s, Tr.T("Des milliers de requêtes en parallèle sur le SSD NVMe"),
+                Tr.T("Contrairement aux anciens disques, ton SSD NVMe (jusqu'à {0} Go/s) traite des milliers de demandes simultanées de textures et de géométrie sans file d'attente.", p.debitSsd));
+            e.coeurs = 1;
+            e.ramGo = 8;
+            Relier(e, Noeud.Processeur, Noeud.Stockage, Donnees, p.vitesseSsd, bridePcie);
+            if (bridePcie)
+                e.alerte = Tr.T("Ton SSD PCIe {0}.0 est bridé en PCIe {1}.0 par la carte mère : il perd une partie de son débit maximal.", p.ssd.generationPcie, p.carte.generationPcie);
+
+            e = Ajouter(s, Tr.T("Le processeur reste presque au repos"),
+                Tr.T("Avec l'ancienne méthode, le processeur décompressait chaque fichier en RAM. Avec DirectStorage, il se contente d'aiguiller les blocs compressés vers la carte graphique."));
+            e.coeurs = Mathf.Min(2, p.cpu.coeurs);
+            e.ramGo = 10;
+            Relier(e, Noeud.Stockage, Noeud.Memoire, Donnees, p.vitesseSsd);
+            Relier(e, Noeud.Memoire, Noeud.CarteGraphique, Donnees, 1.6f);
+
+            e = Ajouter(s, Tr.T("Transfert compressé à très haut débit par PCIe"),
+                Tr.T("Les données restent compressées pendant tout le voyage sur les 16 lignes PCIe {0}.0 : elles occupent deux fois moins de bande passante jusqu'à la mémoire vidéo !", p.carte.generationPcie));
+            e.coeurs = 1;
+            e.ramGo = 10;
+            e.vramGo = 10;
+            Relier(e, Noeud.Stockage, Noeud.CarteGraphique, Donnees, p.vitesseSsd * 1.15f, bridePcie);
+
+            e = Ajouter(s, Tr.T("Décompression massive en parallèle sur le GPU"),
+                Tr.T("Les milliers de cœurs de la {0} décompressent les textures en une fraction de seconde directement en VRAM, bien plus vite qu'un processeur classique.", p.gpu.nom));
+            e.coeurs = 1;
+            e.ramGo = 10;
+            e.vramGo = 12;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.5f);
+            if (p.gpu.vramGo < 10)
+                e.alerte = Tr.T("Avec {0} Go de VRAM, la carte graphique doit renouveler les textures plus souvent lors des déplacements rapides.", p.gpu.vramGo);
+
+            e = Ajouter(s, Tr.T("Monde ouvert sans écran de chargement"),
+                Tr.T("Les décors apparaissent instantanément quand tu traverses le monde du jeu, sans micro-saccades ni temps mort : le GPU envoie des images fluides à l'écran."));
+            e.coeurs = Mathf.Min(6, p.cpu.coeurs);
+            e.ramGo = 12;
+            e.vramGo = 12;
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.6f);
+            return s;
+        }
+
+        static Scenario PhysiqueRefroidissement(Pieces p)
+        {
+            var s = new Scenario
+            {
+                nom = Tr.T("Physique du Watercooling & pression statique"),
+                resume = Tr.T("Du silicium brûlant jusqu'à l'air de la pièce : le voyage de chaque watt de chaleur.")
+            };
+            bool estAio = p.refroid != null && p.refroid.typeRefroidissement == TypeRefroidissement.Watercooling;
+            bool airFaible = p.mesures.aeration < 58;
+            bool chaud = p.mesures.temperatureProcesseur >= 85f;
+
+            var e = Ajouter(s, Tr.T("Toute l'électricité devient chaleur dans le silicium"),
+                Tr.T("En charge, le {0} absorbe {1} W électriques : presque 100 % de cette énergie se transforme instantanément en chaleur sur quelques centimètres carrés.", p.cpu.nom, p.cpu.watts));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 10;
+            Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie, 1.7f, chaud);
+
+            e = Ajouter(s, Tr.T("Conduction à travers la pâte thermique"),
+                Tr.T("La chaleur traverse le capot métallique du processeur puis la fine couche de pâte thermique qui chasse l'air microscopique vers la base en cuivre du refroidisseur."));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 10;
+            Relier(e, Noeud.Processeur, Noeud.CarteMere, Energie, 1.3f, p.config.PateOubliee);
+            if (p.config.PateOubliee)
+                e.alerte = Tr.T("Sans pâte thermique, l'air piège la chaleur et le processeur frôle immédiatement 100 °C !");
+
+            e = Ajouter(s, estAio ? Tr.T("La pompe transporte la chaleur vers le radiateur") : Tr.T("Les caloducs évaporent leur fluide vers les ailettes"),
+                estAio
+                    ? Tr.T("Ton watercooling ({0} mm, {1} W) fait circuler le liquide réchauffé jusqu'au grand radiateur en haut du boîtier pour étaler la chaleur sur une immense surface.", p.refroid.radiateurMm, p.refroid.dissipationW)
+                    : Tr.T("Dans ton ventirad ({0} W), le liquide des caloducs en cuivre s'évapore au contact du CPU, monte vers les ailettes où il se refroidit, puis redescend.", p.refroid != null ? p.refroid.dissipationW : 150));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 10;
+            Relier(e, Noeud.Alimentation, Noeud.CarteMere, Energie, 1.4f);
+            Relier(e, Noeud.Processeur, Noeud.CarteMere, Donnees, 1.2f);
+
+            e = Ajouter(s, Tr.T("Pression statique à travers les ailettes serrées"),
+                Tr.T("Des ailettes très denses freinent l'air : les ventilateurs du radiateur utilisent leur pression statique pour forcer l'air frais entre chaque lamelle et emporter la chaleur."));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 10;
+            e.vramGo = 6;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.4f, airFaible);
+            Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie, 1.4f, chaud);
+            if (airFaible)
+                e.alerte = Tr.T("Aération du boîtier limitée ({0}/100) : l'air chaud stagne et réchauffe à la fois le CPU et le GPU.", p.mesures.aeration);
+
+            e = Ajouter(s, Tr.T("Équilibre thermique de ton boîtier"),
+                Tr.T("Sur ta machine, l'équilibre s'établit autour de {0} °C dans le boîtier, {1} °C sur le processeur et {2} °C sur la carte graphique, pour {3} dB.",
+                    Mathf.RoundToInt(p.mesures.temperatureBoitier),
+                    Mathf.RoundToInt(p.mesures.temperatureProcesseur),
+                    Mathf.RoundToInt(p.mesures.temperatureCarteGraphique),
+                    Mathf.RoundToInt(p.mesures.bruitDb)));
+            e.coeurs = Mathf.Min(4, p.cpu.coeurs);
+            e.ramGo = 10;
+            e.vramGo = 6;
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.3f);
+            return s;
+        }
+
+        static Scenario OverclockingVrm(Pieces p)
+        {
+            var s = new Scenario
+            {
+                nom = Tr.T("Overclocking, VRM et Undervolting intelligent"),
+                resume = Tr.T("Comprendre tension, fréquence, étages VRM et rendement énergétique du silicium.")
+            };
+            bool vrmLegers = p.carte.id != null && (p.carte.id.Contains("a620") || p.carte.id.Contains("h810"));
+            var silicium = Overclock.EvaluerSilicium(p.cpu, p.config);
+
+            var e = Ajouter(s, Tr.T("Le 12 V arrive sur les étages VRM de la carte mère"),
+                Tr.T("L'alimentation envoie du 12 V vers la {0}. Ses régulateurs VRM l'abaissent à environ 1,15 V à très fort courant pour nourrir le processeur sans ondulation.", p.carte.nom));
+            e.coeurs = Mathf.Min(4, p.cpu.coeurs);
+            e.ramGo = 8;
+            Relier(e, Noeud.Alimentation, Noeud.CarteMere, Energie, 1.6f, vrmLegers);
+            Relier(e, Noeud.CarteMere, Noeud.Processeur, Energie, 1.6f, vrmLegers);
+            if (vrmLegers)
+                e.alerte = Tr.T("Cette carte mère d'entrée de gamme a des VRM modestes : évite les gros survoltages et privilégie l'undervolting.");
+
+            e = Ajouter(s, Tr.T("Monter la fréquence : le coût caché de la tension"),
+                Tr.T("En overclocking, pousser les MHz augmente le débit d'instructions, mais la puissance grimpe avec le carré de la tension (P = C × f × V²). Un petit +50 mV ajoute beaucoup de chaleur !"));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 12;
+            Relier(e, Noeud.Alimentation, Noeud.Processeur, Energie, 1.9f);
+            Relier(e, Noeud.Processeur, Noeud.Memoire, Donnees, 1.7f);
+
+            e = Ajouter(s, Tr.T("L'undervolting : la magie du Curve Optimizer"),
+                Tr.T("Les fabricants laissent une marge de tension par sécurité. En abaissant finement la tension (-15 à -30 mV), la température chute, les ventilateurs se taisent et le processeur tient son boost plus longtemps !"));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 12;
+            Relier(e, Noeud.CarteMere, Noeud.Processeur, Energie, 1.2f);
+            Relier(e, Noeud.Memoire, Noeud.Processeur, Donnees, 1.7f);
+
+            e = Ajouter(s, Tr.T("La loterie du silicium et la carte graphique"),
+                Tr.T("Chaque puce est unique : le silicium de ton {0} est estimé « {1} ». Côté GPU, limiter la puissance à 85 % et monter légèrement la VRAM fait souvent gagner en silence et en rendement IA.", p.cpu.nom, Overclock.NomSilicium(silicium)));
+            e.coeurs = Mathf.Min(6, p.cpu.coeurs);
+            e.ramGo = 12;
+            e.vramGo = 10;
+            Relier(e, Noeud.Alimentation, Noeud.CarteGraphique, Energie, 1.5f);
+            Relier(e, Noeud.Processeur, Noeud.CarteGraphique, Donnees, 1.5f);
+
+            e = Ajouter(s, Tr.T("Validation par stress test soutenu"),
+                Tr.T("Un réglage n'est bon qu'une fois validé sous charge continue sans écran bleu ni limitation thermique. Essaie le laboratoire Overclock de l'atelier pour tracer tes propres courbes !"));
+            e.coeurs = p.cpu.coeurs;
+            e.ramGo = 12;
+            e.vramGo = 10;
+            Relier(e, Noeud.CarteGraphique, Noeud.Ecran, Image, 1.6f);
             return s;
         }
 

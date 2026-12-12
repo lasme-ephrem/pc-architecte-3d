@@ -163,6 +163,7 @@ namespace PCArchitecte
 
             CatalogueEtendu.Ajouter(l);
             CatalogueIA.Ajouter(l);
+            CatalogueEtendu.AjouterV5(l);
             References.Appliquer(l);
             return l;
         }

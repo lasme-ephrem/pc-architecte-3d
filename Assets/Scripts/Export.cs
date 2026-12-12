@@ -38,6 +38,18 @@ namespace PCArchitecte
             "ssd-sata-4", "ventilos-2-silence", "ventilos-3-lumineux", "wifi-6e", "reseau-25g", "ecran-24-100",
             "ecran-24-180", "ecran-27-240-oled", "ecran-27-4k-160", "ecran-32-4k-240", "ecran-34-oled", "cm-x870e-creator",
             "cm-z890-creator", "gpu-3090-occasion", "gpu-b60", "gpu-r9700", "gpu-pro-5000", "gpu-pro-6000",
+            // V5 "Edition Ultime" (66 nouvelles references ajoutees strictement en fin de liste pour preserver PCA1/PCA2)
+            "boitier-pano-noir", "boitier-pano-blanc", "boitier-sff-compact", "boitier-sff-blanc", "boitier-bois-blanc", "boitier-flux-blanc",
+            "boitier-station-pro", "boitier-silence-pro", "alim-650-bronze", "alim-850-blanc", "alim-1000-atx31", "alim-1000-blanc",
+            "alim-1200-shift", "alim-1300-titanium", "cm-b850-blanc", "cm-b850m-blanc", "cm-x870e-tomahawk", "cm-x870-blanc",
+            "cm-z890-blanc", "cm-b860m-blanc", "cpu-7500f", "cpu-7700x", "cpu-7900", "cpu-7950x",
+            "cpu-245kf", "cpu-265", "refroid-double-blanc", "refroid-double-noir", "refroid-aio240-blanc", "refroid-aio360-blanc",
+            "refroid-aio360-ecran-blanc", "refroid-bas-noctua", "ram-32-blanc", "ram-32-7200", "ram-48-8000", "ram-64-blanc",
+            "ram-96-6400", "ram-128-2x64", "ssd-1-eco", "ssd-2-wd", "ssd-4-wd", "ssd-4-samsung-pcie5",
+            "ssd-8-wd", "gpu-5060-compact", "gpu-5070-blanc", "gpu-5070ti-blanc", "gpu-5080-blanc", "gpu-5080-flagship",
+            "gpu-5090-flagship", "gpu-9070-compact", "gpu-9070xt-blanc", "gpu-pro-4000", "hdd-6", "hdd-24",
+            "ssd-sata-8", "ventilos-2-blanc", "ventilos-3-blanc", "ventilos-3-noctua", "wifi-7-asus", "reseau-10g-asus",
+            "ecran-24-240", "ecran-27-miniled", "ecran-27-480-oled", "ecran-32-creator", "ecran-32-4k-dual", "ecran-34-uw-240",
         };
         static readonly string[] Systemes = { "", "windows", "linux", "double" };
         const string Chiffres = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -115,6 +127,10 @@ namespace PCArchitecte
             if (c.Obtenir(Emplacement.CarteGraphique) != null) s.AppendLine("  " + Tr.T("Carte graphique en charge") + " : " + Tr.T("{0} °C", Mathf.RoundToInt(mesures.temperatureCarteGraphique)));
             s.AppendLine("  " + Tr.T("Bruit en charge") + " : " + Tr.T("{0} dB, {1}", Mathf.RoundToInt(mesures.bruitDb), Mesures.MotBruit(mesures.bruitDb)));
             s.AppendLine("  " + Tr.T("Tiré à la prise") + " : " + Tr.T("{0} W", mesures.wattsPrise));
+            if (mesures.goulot != null && mesures.goulot.equilibrePct > 0)
+                s.AppendLine("  " + Tr.T("Équilibre CPU/GPU") + " : " + Tr.T("{0} % ({1})", mesures.goulot.equilibrePct, mesures.goulot.facteurPrincipal));
+            if (mesures.energie != null && mesures.energie.coutAchat > 0)
+                s.AppendLine("  " + Tr.T("Coût total 5 ans (TCO)") + " : " + Tr.T("{0} · {1} kg CO₂/an (France)", Tr.Prix(Mathf.RoundToInt(mesures.energie.tco5Ans)), mesures.energie.co2KgAnnuelFr.ToString("0.#")));
             s.AppendLine();
             s.AppendLine(Tr.T("Code de partage : {0}", Code(c)));
             return s.ToString();
@@ -167,7 +183,8 @@ namespace PCArchitecte
             s.Append('-').Append(Base36(gestes));
             if (etendu)
             {
-                int options = c.Bios.courbe | (c.Bios.profilMemoire ? 4 : 0) | (c.Bios.eco ? 8 : 0)
+                int courbeCode = Mathf.Clamp(c.Bios.courbe, 0, 2);
+                int options = courbeCode | (c.Bios.profilMemoire ? 4 : 0) | (c.Bios.eco ? 8 : 0)
                     | (c.Bios.disqueDemarrage << 4) | (Array.IndexOf(Systemes, c.Systeme) << 5) | (c.Pilotes ? 128 : 0);
                 s.Append('-').Append(Base36(options));
             }

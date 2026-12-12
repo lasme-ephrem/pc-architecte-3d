@@ -159,7 +159,7 @@ PlayerSettings:
   loadStoreDebugModeEnabled: 0
   visionOSBundleVersion: 1.0
   tvOSBundleVersion: 1.0
-  bundleVersion: 4.0.0
+  bundleVersion: 5.0.0
   preloadedAssets: []
   metroInputSource: 0
   wsaTransparentSwapchain: 0
@@ -750,11 +750,11 @@ PlayerSettings:
   switchRamDiskSpaceSize: 12
   switchUpgradedPlayerSettingsToNMETA: 0
   switchCaStoreSource: 0
-  switchCaStoreFilePath:
+  switchCaStoreFilePath: 
   switchStorageMode: 0
   switchStorageMounts: []
-  switchPersistentDataPathMountName:
-  switchTemporaryCachePathMountName:
+  switchPersistentDataPathMountName: 
+  switchTemporaryCachePathMountName: 
   ps4NPAgeRating: 12
   ps4NPTitleSecret: 
   ps4NPTrophyPackPath: 

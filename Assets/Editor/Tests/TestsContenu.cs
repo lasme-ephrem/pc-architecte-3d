@@ -45,6 +45,19 @@ namespace PCArchitecte.Tests
             { "deux-cartes", "boitier-grand alim-1600 cm-x870e-creator cpu-9950x refroid-aio420 ram-128 ssd-4 gpu-3090-occasion gpu-pro-5000@2" },
             { "ia-70", "boitier-moyen-eco alim-850 cm-a620 cpu-9950x refroid-aio ram-64-6400 ssd-500 gpu-3090-occasion" },
             { "ia-chuchote", "boitier-silence alim-850-plat cm-b650-atx cpu-9700x refroid-tour-silence ram-32 ssd-2-pcie4 gpu-b60" },
+            // 12 nouveaux defis V5 (total 30)
+            { "vitrine-blanche", "boitier-moyen-blanc alim-850 cm-b850-atx cpu-9800x3d refroid-double ram-32-6400 ssd-2-pcie4 gpu-9070xt" },
+            { "oled-4k-240", "boitier-grand alim-1200 cm-x870e cpu-9800x3d refroid-aio420 ram-32 ssd-2 gpu-5090" },
+            { "sff-puissance", "boitier-mini-vitre alim-850 cm-b850 cpu-9800x3d refroid-aio240 ram-32-6400 ssd-1 gpu-9070xt" },
+            { "studio-createur-silence", "boitier-silence alim-850-plat cm-b650-atx cpu-9900x refroid-tour-silence ram-64-6400 ssd-4 gpu-b60" },
+            { "deepseek-70b-dual", "boitier-grand alim-1600 cm-x870e-creator cpu-9950x refroid-aio420 ram-128 ssd-4 gpu-3090-occasion gpu-pro-5000@2" },
+            { "goulot-zero", "boitier-moyen alim-850 cm-b650-atx cpu-9600x refroid-double ram-32-6400 ssd-2-pcie4 gpu-7900xtx" },
+            { "eco-champion-350w", "boitier-mini-aere alim-750-plat cm-b650 cpu-9700x refroid-tour ram-32-6400 ssd-1 gpu-9060xt" },
+            { "esport-240-malin", "boitier-mini-aere alim-650 cm-a620 cpu-9600x refroid-tour ram-32-6400 ssd-500 gpu-9070 ecran-24-180" },
+            { "undervolt-maitre", "boitier-grand-silence alim-850-plat refroid-aio" },
+            { "archive-createur-20to", "boitier-moyen-eco alim-650 cm-b650 cpu-9600x refroid-tour ram-32-6400 ssd-1 hdd-20 gpu-7700xt" },
+            { "reseau-studio-10g", "boitier-moyen-eco alim-850 cm-b650-atx cpu-9900x refroid-double ram-64-6400 ssd-2-pcie4 gpu-3090-occasion reseau-10g" },
+            { "ultime-legende", "boitier-grand alim-1600 cm-x870e cpu-9950x3d refroid-aio420 ram-64-6400 ssd-4-pcie5 ssd-sata-4 gpu-5090 ecran-32-4k-240" },
         };
 
         static Bilan Juger(Defi d, Configuration c, int prixDepart, bool testReussi) => new Bilan
@@ -55,10 +68,10 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ defis
 
         [Test]
-        public void Defis_DixHuitDefisAvecTroisNiveaux()
+        public void Defis_TrenteDefisAvecTroisNiveaux()
         {
-            Assert.AreEqual(18, Defis.Liste.Count);
-            Assert.AreEqual(18, Defis.Liste.Select(d => d.id).Distinct().Count());
+            Assert.AreEqual(30, Defis.Liste.Count);
+            Assert.AreEqual(30, Defis.Liste.Select(d => d.id).Distinct().Count());
             foreach (var d in Defis.Liste)
             {
                 var c = new Configuration();
@@ -103,7 +116,8 @@ namespace PCArchitecte.Tests
                 if (refroidisseur != null) c.Installer(refroidisseur);
                 c.FaireToutes();
                 if (d.id == "sobriete") c.ChangerBios(b => b.eco = true);
-                var criteres = d.criteres(Juger(d, c, prix, d.id == "panne" || d.id == "sobriete"));
+                if (d.id == "undervolt-maitre") c.ChangerBios(b => { b.eco = true; b.courbe = 0; });
+                var criteres = d.criteres(Juger(d, c, prix, d.id == "panne" || d.id == "sobriete" || d.id == "ultime-legende"));
                 Assert.AreEqual(3, Defis.Etoiles(criteres), d.id + " : " + string.Join(" | ", criteres.Where(x => !x.rempli).Select(x => x.texte)));
             }
         }
@@ -121,13 +135,13 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ mode Comprendre
 
         [Test]
-        public void Scenarios_OnzeScenariosCompletsSurPlusieursConfigurations()
+        public void Scenarios_SeizeScenariosCompletsSurPlusieursConfigurations()
         {
             foreach (var ids in new[] { PcGamer, "boitier-mini alim-550 cm-b650 cpu-7600 refroid-bas ram-16 ssd-500 gpu-5060",
                                          "boitier-grand alim-1200 cm-z890 cpu-285k refroid-aio420 ram-128 ssd-4 gpu-5090 hdd-12" })
             {
                 var scenarios = BibliothequeScenarios.Construire(TestsRegles.Monter(ids));
-                Assert.AreEqual(11, scenarios.Count);
+                Assert.AreEqual(16, scenarios.Count);
                 foreach (var s in scenarios)
                 {
                     Assert.GreaterOrEqual(s.etapes.Count, 4, s.nom);
@@ -155,7 +169,7 @@ namespace PCArchitecte.Tests
         [Test]
         public void Quiz_TroisQuestionsValidesParScenario()
         {
-            for (int s = 0; s < 11; s++)
+            for (int s = 0; s < 16; s++)
             {
                 var questions = BibliothequeQuiz.Pour(s);
                 Assert.AreEqual(3, questions.Count);
@@ -168,7 +182,7 @@ namespace PCArchitecte.Tests
                 }
             }
             // Les bonnes reponses ne doivent pas toutes etre a la meme place.
-            var places = Enumerable.Range(0, 11).SelectMany(s => BibliothequeQuiz.Pour(s)).Select(q => q.bonne).Distinct().Count();
+            var places = Enumerable.Range(0, 16).SelectMany(s => BibliothequeQuiz.Pour(s)).Select(q => q.bonne).Distinct().Count();
             Assert.AreEqual(3, places);
         }
 
@@ -292,7 +306,7 @@ namespace PCArchitecte.Tests
             foreach (var f in Finitions.Toutes) if (francais.IsMatch(Finitions.Nom(f) + Finitions.Role(f))) restes.Add(f.ToString());
             foreach (var s in BibliothequeScenarios.Construire(TestsRegles.Monter(PcGamer)))
                 foreach (var e in s.etapes) if (francais.IsMatch(s.nom + e.titre + e.texte + e.alerte)) restes.Add(s.nom + " / " + e.titre);
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < 16; i++)
                 foreach (var q in BibliothequeQuiz.Pour(i)) if (francais.IsMatch(q.texte + string.Join("", q.reponses) + q.explication)) restes.Add(q.texte);
             Assert.IsEmpty(restes, "textes restés en français : " + string.Join(" | ", restes.Take(8)));
         }

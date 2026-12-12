@@ -28,7 +28,26 @@ namespace PCArchitecte
         public void DefinirBios(ReglagesBios b)
         {
             Bios = b != null ? b.Copie() : new ReglagesBios();
+            Bios.Borner();
             BiosChange?.Invoke();
+        }
+
+        public void ReinitialiserBios()
+        {
+            Bios = new ReglagesBios();
+            BiosChange?.Invoke();
+        }
+
+        public bool ASysteme => !string.IsNullOrEmpty(Systeme);
+
+        public int PrixPieces
+        {
+            get
+            {
+                int total = 0;
+                foreach (var p in Pieces) total += p.prix;
+                return total;
+            }
         }
 
         // Ce qui est installe sur le disque du PC : rien, « windows », « linux » ou « double » (les deux).

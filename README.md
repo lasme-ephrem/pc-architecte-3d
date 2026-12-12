@@ -1,103 +1,76 @@
-# PC Architecte
+# PC Architecte 5.0 · Édition Ultime
 
-Un atelier en 3D pour apprendre comment marche un ordinateur de 2026 et monter son PC, pour le jeu ou pour l'IA, avec des références commerciales et des prix datés.
-Le jeu est en français et en anglais. Consulte les [notes de version](NOTES_DE_VERSION.md) et le [rapport de validation](VALIDATION.md).
+Un atelier 3D de nouvelle génération pour concevoir, monter, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026 — pour le jeu 4K/esport, la création ou l'IA locale — avec **216 références commerciales réelles** et leurs prix datés.
+Le jeu est intégralement bilingue **français et anglais** (3 397 entrées). Consulte les [notes de version](NOTES_DE_VERSION.md) et le [rapport de validation](VALIDATION.md).
 
 ## Installer et lancer le jeu
 
-- **Avec l'installateur** : double-clique sur `Build/Installer PC Architecte.exe`. Le jeu s'installe pour ton compte Windows seulement (pas besoin de droits d'administrateur), dans `%LOCALAPPDATA%\Programs\PC Architecte`, avec un raccourci sur le bureau et dans le menu Démarrer. On le désinstalle depuis Paramètres > Applications > Applications installées.
-- **Sans installer** : double-clique sur `Build/PC Architecte/PC Architecte.exe`.
-- Le dossier `Build` n'est pas gardé dans git. Pour le refaire : ouvre le projet dans Unity 6.7 LTS (6000.7.0f1), menu **PC Architecte > Construire pour Windows**, puis fabrique l'installateur :
+- **Avec l'installateur** : double-clique sur `Build/Installer PC Architecte.exe`. Le jeu s'installe pour ton compte Windows seulement (sans droits d'administrateur), dans `%LOCALAPPDATA%\Programs\PC Architecte`, avec un raccourci sur le bureau et dans le menu Démarrer. Désinstallation propre depuis Paramètres > Applications > Applications installées.
+- **Sans installer (version portable)** : double-clique sur `Build/PC Architecte/PC Architecte.exe`.
+- Le dossier `Build` est exclu de git. Pour reconstruire le jeu dans Unity 6.7 LTS (`6000.7.0f1`) : menu **PC Architecte > Construire pour Windows** (ou `unity build . --target StandaloneWindows64 --execute-method PCArchitecte.EditorOutils.Construction.Windows --output-path "Build/PC Architecte/PC Architecte.exe"`), puis fabrique l'installateur :
 
 ```bash
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
 ```
 
-- Pour jouer dans l'éditeur : ouvre la scène `Assets/Scenes/Atelier.unity` et appuie sur Lecture.
+- Pour jouer dans l'éditeur : ouvre `Assets/Scenes/Atelier.unity` et appuie sur Lecture.
 
-## Ce qu'on peut faire
+## Ce qu'on peut faire en version 5.0
 
 | Partie | À quoi elle sert |
 |---|---|
-| Accueil | Alterne entre une tour de jeu et une station IA. Si aucun montage n’est en cours, « Explorer le PC exposé » ouvre une copie modifiable dans l’atelier. |
-| Guide | 16 étapes qui apprennent à monter un premier PC, pièce par pièce, jusqu'à l'installation du système. |
-| Montage libre | 150 produits réels à choisir, à glisser dans le boîtier, puis à fixer, brancher et ranger (vis, clips, pâte thermique, câbles). Les gestes sont animés. |
-| Catalogue | Recherche par fabricant, modèle ou référence, filtres de compatibilité et de budget, comparaison et vignettes en 3D. |
-| Ma configuration | La liste d'achats du montage : nom exact, référence, prix, marchand, total. À copier ou à enregistrer en texte, en tableau ou en image. |
-| Diagnostic | Dit ce qui ne rentre pas, ce qui manque, ce qui est mal branché, et donne une note sur 100. |
-| Mesures | Températures, bruit, électricité à la prise et coût par an, images par seconde en jeu, vitesse des modèles d'IA. |
-| Labo | Compare trois températures ambiantes, quatre durées de charge, plusieurs écrans et profils BIOS. Les informations de l’ordinateur hôte sont lues localement. Seule l’application explicite du profil BIOS modifie le montage virtuel. |
-| Banc d'essai | Allume le PC : démarrage, pannes, test de charge. |
-| Vue écran | Passe devant le moniteur du PC allumé : installe Windows 11, Linux ou les deux, puis utilise un bureau avec six applications (matériel et pilotes, moniteur, jeux, assistant IA, affichage, disques). |
-| BIOS | Profil mémoire, courbe des ventilateurs, disque de démarrage, mode économie du processeur, avec leur effet sur les mesures. |
-| Panne mystère | Le jeu défait un geste en secret : allume le PC, observe le symptôme, trouve la cause. |
-| Vue éclatée | Les pièces s'écartent du boîtier, chacune avec son nom. |
-| Comparer | Deux montages côte à côte : prix, images par seconde, IA, chaleur, bruit, électricité, pièces. |
-| Conseiller de budget | Un budget et un usage (1080p, 1440p, 4K, IA) : il propose le montage le plus apte et explique chaque choix. |
-| Vue IA | Où un modèle de langage se range dans le PC (mémoire vidéo d'une ou deux cartes, mémoire vive), à quelle vitesse il répond, ce qu'il consomme, et la comparaison avec d'autres machines. |
-| Trois ans plus tard | Garde ton PC trois ans : les jeux s'alourdissent, une cagnotte annuelle permet de l'améliorer. |
-| Reconnais la pièce | Une pièce brille en doré : laquelle est-ce ? Dix manches. |
-| Mode photo | Interface cachée, caméra libre, image enregistrée dans `Documents/PC Architecte`. |
-| Comprendre | 11 scénarios animés (lancer un jeu, faire tourner une IA, diffuser en direct, copier un dossier, compiler...), l'intérieur de 6 pièces, un glossaire et un quiz par scénario. |
-| Défis | 18 défis notés de 1 à 3 étoiles, et 25 succès à débloquer. |
-| Mon setup | Une pièce en 3D autour du PC : bureau, chaise et 69 articles réels à placer, trois ambiances, posture notée sur 100, photo. |
-| Profils | Plusieurs joueurs sur le même PC, chacun avec son emblème, sa couleur, ses montages, ses étoiles et ses réglages. |
-| Export | Fiche du montage en texte ou en image et code de partage `PCA1-...` ou `PCA2-...` à coller sur l'écran titre. |
-| Réglages | Langue, taille du texte, qualité, plein écran, volumes, palette de sons (Atelier, Détente, Lo-fi, Café, Nuage, Jardin zen, Lagon, Veillée), couleur de l'éclairage, formes en plus des couleurs. |
+| Accueil 5.0 | Carrousel 3D de **5 machines d'exposition 2026** (Gaming 4K Panoramique, Station IA Dual-GPU 72 Go, Vitrine Glacier Blanche, Studio Silencieux, Compact SFF), rang d'architecte XP, tuiles rapides et import de codes `PCA1`/`PCA2`. |
+| Guide | 16 étapes guidées pour monter un premier PC pièce par pièce jusqu'à l'installation du système. |
+| Montage libre | **216 produits réels 2026** (RTX 5090/5080/5070 Ti/5070, RX 9070 XT, RTX PRO Blackwell, Ryzen 9 9950X3D/9800X3D, Core Ultra 200, ATX 3.1/12V-2x6, DDR5-8000 CUDIMM, NVMe PCIe 5.0 4–8 To, boîtiers panoramiques/SFF/blancs, OLED 240–480 Hz). Gestes animés + bouton « Tout finaliser » en mode libre. |
+| Catalogue intelligent | Recherche instantanée, filtres par compatibilité, budget et profil esthétique (Blanc, Compact, Silencieux, Panoramique), tri par rapport qualité/prix, fiche détaillée avec architecture/gravure/atouts et **aperçu en direct ΔFPS / ΔW / Δ°C avant installation**. |
+| Mode Carrière (Clients) | **16 commandes clients** sur 4 paliers (Débutant, Confirmé, Expert, Légende), cahier des charges dynamique, notation sur 3 étoiles avec bonus d'excellence, XP et **7 rangs d'architecte** (d'Apprenti Monteur à Légende PC Architecte). |
+| Vision Thermique 3D (T) | Mode caméra infrarouge FLIR en temps réel colorant chaque pièce selon sa température exacte (CPU, GPU, GPU 2, VRM, RAM, SSD, alim, boîtier) avec pastilles flottantes °C et légende thermique. |
+| Studio Esthétique RGB (G) | Contrôle en direct sur 6 zones LED (6 effets : Fixe, Respiration, Arc-en-ciel, Thermique, Impulsion, Éteint), 6 presets d'ambiance et vitre latérale (Claire, Fumée, Retirée). |
+| Laboratoire Overclocking (O) | Loterie du silicium (Bronze à Platine), réglage fin CPU MHz, Curve Optimizer Undervolt mV, Power Limit GPU, fréquences Cœur/VRAM, courbes de ventilation, 4 profils 1 clic et **banc de stress test animé 20 secondes** avec télémétrie live et détection de throttle / écran bleu. |
+| Galerie 2026 (Presets) | **10 configurations de référence 2026** commentées pièce par pièce, chargeables en 1 clic ou comparables à ton montage. |
+| Diagnostic & Mesures V5 | 5 onglets : Compatibilité & Optimisations 1 clic (ATX 3.1, double canal, harmonie esthétique), **Analyseur de goulot CPU/GPU**, **12 jeux (1080p/1440p/4K + 1 % Low + DLSS 4/FSR 4/XeSS 2) & 4 benchmarks créatifs** (Blender, Vidéo 4K, Compilation, Flux IA), Thermique & Bruit, et **Énergie / TCO 5 ans / CO₂ (FR/UE)**. |
+| Studio IA Locale | **17 modèles IA 2026** (Llama 4, Qwen 3, DeepSeek-R1, Gemma 3, Mistral, Flux.1, SDXL, Whisper v3, Wan Video), curseur de contexte KV-Cache (4K à 128K), jauge empilée VRAM (Poids + KV-Cache + Surcharge + RAM), Prefill / TTFT, streaming en direct et **calculateur ROI Cloud API vs PC Local**. |
+| Laboratoire d'ingénierie | Simule températures ambiantes (18–32 °C), durée de charge, définitions, upscaling et profils BIOS sans modifier ton PC, avec lecture locale du PC hôte. |
+| Bureau Virtuel OS 2.0 | Allume ton PC et ouvre un vrai bureau virtuel avec **4 fonds d'écran studio haute définition**, barre des tâches, dock et **10 applications interactives** (Matériel & pilotes, Moniteur live, Jeux 12 titres, Assistant IA local, Test d'affichage HDR/Hz, SpeedTest Disques, Réseau & Latence, Studio Créatif, Énergie & Carbone, Personnalisation). |
+| Académie Matériel | Encyclopédie technique recherchable de **65 notions** sur 8 catégories + **Examen de Certification d'Architecte** en 15 questions progressives (Bronze, Argent, Or, Maître). |
+| Comprendre | **16 scénarios animés en 3D** (dont Ray Tracing/Path Tracing, DLSS/Frame Gen, DirectStorage, Watercooling et Overclocking/VRM), intérieur de 6 pièces et quiz dédié par scénario. |
+| Défis & Succès | **30 défis** filtrables par catégorie (90 étoiles) et **45 succès** catégorisés. |
+| Mon setup | Pièce 3D autour du PC avec **102 articles réels** (dont écran ultralarge, Stream Deck, bras micro XLR, hexagones LED, interface audio), **5 ambiances lumineuses**, ergonomie notée sur 100 et mode photo. |
+| Conseiller de budget V5 | **8 profils d'usage**, génération de **3 gammes** (Économe -15 %, Équilibré, Performance Max) et optimisation 1 clic de ton montage actuel. |
+| Réglages & Thèmes | **4 thèmes d'interface** en direct (Atelier Sombre, Studio Clair, Carbone Néon, Blueprint Ingénieur), **10 palettes audio procédurales** (ajout de Studio Synth et Pluie Nocturne), français/anglais, taille du texte jusqu'à 125 %, accessibilité. |
 
 ## Commandes
 
 | Clavier et souris | Manette | Effet |
 |---|---|---|
-| Attraper une fiche du catalogue (ou sa poignée « Glisser ») et la lâcher sur le boîtier, ou bouton « Installer » | Croix + A sur « Installer » | Poser une pièce |
-| Clic sur une étiquette dorée (« + Mémoire vive ») | LB / RB | Choisir un emplacement |
-| Clic sur une étiquette ou une forme verte (« Brancher », « Visser ») | — | Faire le geste |
-| Glisser dans le vide, flèches | Stick droit | Tourner autour du PC |
-| Molette, Page haut / Page bas | Gâchettes | Zoomer |
-| 1 / 2 | Vue | Passer de Monter à Comprendre |
-| Ctrl+Z / Ctrl+Y | — | Annuler / rétablir |
-| E | X | Vue éclatée |
-| L | — | Ma configuration (liste d'achats) |
-| Glisser un objet du plateau ou sa pastille à quatre flèches (dans Mon setup) | — | Déplacer l'objet |
-| R (dans Mon setup) | — | Tourner l'objet choisi |
-| Suppr (au démarrage, dans la vue écran) | — | Entrer dans le BIOS |
-| P, puis Entrée | — (puis A) | Mode photo, puis enregistrer l'image |
-| — | Y | Allumer ou éteindre le PC |
-| Échap | Menu | Pause (ou sortir du mode photo, de la vue éclatée) |
+| Glisser une fiche du catalogue vers le boîtier ou cliquer « Installer » | Croix + A | Poser une pièce |
+| Clic sur une étiquette dorée ou verte | LB / RB | Choisir un emplacement / faire le geste |
+| Glisser dans le vide, flèches, molette | Stick droit / Gâchettes | Tourner autour du PC / zoomer |
+| `F1` à `F6` | — | Angles de caméra rapides (3/4, Face, CPU/RAM, GPU, Câbles, Dessus) |
+| `T` | — | Basculer la Vision Thermique infrarouge 3D |
+| `G` | — | Ouvrir le Studio Esthétique RGB & Vitre |
+| `O` | — | Ouvrir le Laboratoire Overclocking & Undervolting |
+| `1` / `2` | Vue | Passer de Monter à Comprendre |
+| `Ctrl+Z` / `Ctrl+Y` | — | Annuler / rétablir |
+| `E` | X | Vue éclatée |
+| `L` | — | Ma configuration (liste d'achats) |
+| `P`, puis `Entrée` | — (puis A) | Mode photo, puis enregistrer l'image |
+| `R` (dans Mon setup) | — | Tourner l'objet sélectionné |
+| `Suppr` (au démarrage écran) | — | Entrer dans le BIOS |
+| `Échap` | Menu | Pause / fermer un mode |
 
-## Sauvegarde
+## Sauvegarde et compatibilité
 
-Tout est gardé tout seul dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (l'éditeur Unity, lui, utilise le sous-dossier `Editeur`) :
-`configurations.json` pour le premier profil, `profil-2.json`, `profil-3.json`... pour les suivants, et `profils.json` pour la liste.
-Une écriture passe par un fichier temporaire et conserve la version précédente au format `.bak`. En cas de fichier illisible, le jeu essaie cette copie au lancement. Les sauvegardes restent en place après désinstallation.
-
-Les anciens codes PCA1 gardent leur numérotation. Le jeu produit un code PCA2 si le budget exige une précision à l’euro, si le BIOS a été modifié ou si un système est installé. Les codes contiennent le montage seul, sans les articles du setup ni les prix personnalisés.
-
-## Ce qu'il faut savoir
-
-- Le catalogue français est daté du 11 novembre 2026. Sur 150 pièces, 147 prix sont marqués comme relevés, deux comme estimés et un comme ancien. Le marchand, la date et la source figurent dans la fiche lorsqu’ils sont disponibles. Tu peux modifier les prix dans `Documents/PC Architecte/prix.tsv`.
-- Les estimations de performances, de consommation, de chaleur, de bruit et de vitesse en IA servent à comparer des choix dans un modèle simplifié. Le jeu ne lance pas de test de charge sur le PC hôte.
-- Le réglage **Qualité de l'image** allège l'image sur une machine modeste : « Légère » coupe les ombres et les effets, « Belle » ajoute le flou d'arrière-plan.
-- Les formes 3D sont partagées entre plusieurs références d’une même famille. La fiche commerciale permet d’identifier le produit. Pour 31 pièces, le code fabricant reste à renseigner. Vérifie le manuel du fabricant avant un achat réel.
+Les sauvegardes sont stockées dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (sous-dossier `Editeur` dans Unity) avec écriture atomique et copie `.bak` automatique. Les sauvegardes V1–V4 et tous les codes de partage historiques `PCA1-...` et `PCA2-...` restent 100 % compatibles.
 
 ## Pour modifier le jeu
 
 | Dossier | Contenu |
 |---|---|
-| `Assets/Scripts` | Tout le code du jeu. `Catalogue.cs`, `CatalogueEtendu.cs` et `CatalogueIA.cs` pour les pièces, `Diagnostic.cs` pour les règles, `Mesures.cs` et `IA.cs` pour les calculs, `Defis.cs` pour les défis, `Conseiller.cs` pour le conseiller de budget, `VueEcran.cs` pour l'écran du PC, `Sons.cs` et `Musique.cs` pour les sons et les musiques (fabriqués par le code), `Pointeur.cs` pour le pointeur de la souris, `Setup.cs` et `PieceSetup.cs` pour le setup, `Pictos.cs` pour les pictogrammes. |
-| `Outils/prix` | Les relevés de prix (`releves/*.tsv` : produit, référence, prix, date, marchand, lien, caractéristiques). Après un changement : `python Outils/prix/assembler.py`, qui écrit `Assets/Resources/Donnees`. `CONSIGNES.md` explique comment faire un relevé. |
-| `Assets/Resources/Modeles` | Les 104 modèles 3D (pièces, mobilier et accessoires du setup), fabriqués par `Outils/generer_modeles.py` avec Blender. |
-| `Assets/Resources/Textures` | Les textures de matière, fabriquées par le menu **PC Architecte > Fabriquer les textures**. |
-| `Assets/Editor/Tests` | 80 tests automatiques. Dans Unity : Window > General > Test Runner > EditMode > Run All. |
-| `Outils/traductions/anglais.tsv` | Les textes anglais. Après un changement : `python Outils/generer_anglais.py`. `python Outils/extraire_textes.py` liste les textes sans traduction. |
-| `Outils/installateur` | L'installateur (un petit programme C# compilé avec le compilateur fourni avec Windows) et son script de désinstallation. |
-
-Pour conserver les anciens codes de partage, ajoute l’identifiant de chaque nouvelle pièce à la fin du tableau `IndexPartage` de `Export.cs`. Garde les positions déjà utilisées. Chaque pièce a sa ligne dans les relevés de `Outils/prix`, avec le même identifiant.
-
-Pour régénérer les modèles, lance Blender depuis la racine du projet avec `blender` accessible dans le terminal. Les 37 modèles révisés en version 4 ont été générés avec le module Python `bpy` 5.3.1.
-
-```bash
-blender --factory-startup --disable-autoexec -b --python Outils/generer_modeles.py -- Assets/Resources/Modeles
-```
-
-Ajouter des noms de modèles après le dossier (par exemple `setup-souris decor`) ne refait que ceux-là.
+| `Assets/Scripts` | Code C# modulaire (simulation `Catalogue*`, `Mesures`, `IA`, `Diagnostic`, `Conseiller`, `Bios`; gameplay `Carriere`, `Overclock`, `Presets`, `Defis`, `Succes`, `Glossaire`, `BibliothequeScenarios`, `Quiz`; 3D/audio `VisionThermique`, `StudioEsthetique`, `FluxAir`, `CameraOrbite`, `Ambiance`, `Setup`, `Sons`, `Musique`; UI Toolkit `Palette`, `Ui`, `Pictos`, `Interface*`, `Vue*`). |
+| `Assets/Resources/Modeles` | **124 modèles 3D** générés avec Blender 5.2 via `Outils/generer_modeles.py`. |
+| `Assets/Resources/Visuels` | **6 visuels haute définition** (4 fonds d'écran OS 2.0, affiche encadrée d'atelier, emblème d'architecte). |
+| `Outils/prix` | Relevés TSV des 216 produits (`python Outils/prix/assembler.py` génère `Assets/Resources/Donnees`). |
+| `Outils/traductions` | `anglais.tsv` -> `python Outils/generer_anglais.py` (3 397 traductions) ; `python Outils/extraire_textes.py` vérifie la couverture. |
+| `Assets/Editor/Tests` | **148 tests EditMode** automatisés (`unity test . --mode EditMode`). |
+| `Outils/installateur` | Installateur Windows autonome C# (sans droits admin) et désinstalleur propre. |

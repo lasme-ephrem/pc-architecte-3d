@@ -19,8 +19,8 @@ namespace PCArchitecte
         public static readonly Vector3 Origine = new Vector3(300f, 0f, 0f);
         const float MurFond = 15f, MurDroit = 24f;
 
-        public static readonly Color[] Murs = { Hex("#3B4654"), Hex("#D8D5CE"), Hex("#23282F"), Hex("#6E8573"), Hex("#B36A4C"), Hex("#2B3A67") };
-        public static readonly Color[] Sols = { Hex("#B58A5C"), Hex("#5C4332"), Hex("#8A8D91"), Hex("#3A4250") };
+        public static readonly Color[] Murs = { Hex("#3B4654"), Hex("#D8D5CE"), Hex("#23282F"), Hex("#6E8573"), Hex("#B36A4C"), Hex("#2B3A67"), Hex("#162636"), Hex("#C7BEB0") };
+        public static readonly Color[] Sols = { Hex("#B58A5C"), Hex("#5C4332"), Hex("#8A8D91"), Hex("#3A4250"), Hex("#4A3324"), Hex("#646A73") };
 
         public string Selection { get; private set; }     // identifiant de l'article pris ou choisi
         public string Survol { get; private set; }        // identifiant de l'article sous le pointeur (il peut etre attrape)
@@ -160,6 +160,8 @@ namespace PCArchitecte
         {
             public Color principal = Hex("#1B1F26"), plateau = Hex("#CDAA7D"), pied = Hex("#E9EAEC"), tissu = Hex("#262B33");
             public bool retro;          // retroeclairage allume (clavier RGB, casque lumineux...)
+            public bool allume;         // ecran ultrawide allume
+            public bool posterAtelier;  // cadre affichant Visuels/poster_atelier
         }
 
         Material Matiere(string role, Teintes t)
@@ -176,7 +178,8 @@ namespace PCArchitecte
                 case "LueurA": return Formes.Lumineux(Palette.Accent, 2.2f);
                 case "LueurB": return Formes.Lumineux(new Color(0.65f, 0.5f, 1f), 2.2f);
                 case "LueurC": return Formes.Lumineux(new Color(1f, 0.5f, 0.75f), 2.2f);
-                case "Affiche": return Formes.Mat(Palette.Accent, 0.2f);
+                case "Affiche": return t.posterAtelier ? Formes.Poster("Visuels/poster_atelier", new Vector3(0f, 0.3f, -0.225f), new Vector2(3.4f, 4.0f)) : Formes.Mat(Palette.Accent, 0.2f);
+                case "DalleSetup": return t.allume ? Formes.Image("ecran_a", new Vector3(0f, 3.225f, 0f), new Vector2(8.6f, 3.55f), 1.15f) : Formes.Mat(Hex("#05070A"), 0.92f);
                 case "Sombre": return Formes.Mat(Palette.Graphite, 0.45f, 0.3f, "grain_n", 8f, 0.4f);
                 case "Noir": return Formes.Mat(Hex("#0E1116"), 0.3f);
                 case "Metal": return Formes.Mat(Palette.Aluminium, 0.62f, 0.95f, "metal_brosse_n", 2f, 0.5f);
@@ -242,7 +245,7 @@ namespace PCArchitecte
             {
                 case FamilleSetup.Clavier: case FamilleSetup.Souris: case FamilleSetup.Tapis: case FamilleSetup.Casque: case FamilleSetup.Micro: case FamilleSetup.Manette: return true;
                 case FamilleSetup.Lumiere: return type == "lampe" || type == "projecteur";
-                case FamilleSetup.Accessoire: return type.Contains("support casque") || type.Contains("repose-poignets") || type.Contains("hub");
+                case FamilleSetup.Accessoire: return type.Contains(@"support casque") || type.Contains(@"repose-poignets") || type.Contains(@"hub") || type.Contains(@"stream deck") || type.Contains(@"interface audio");
                 case FamilleSetup.Deco: return type.Contains("lego") || type.Contains("écran");
             }
             return false;
@@ -253,12 +256,12 @@ namespace PCArchitecte
             foreach (Transform enfant in racine) Destroy(enfant.gameObject);
             poses.Clear();
             var etat = Setup.Etat;
-            int ambiance = Mathf.Clamp(etat.ambiance, 0, 2);
+            int ambiance = Mathf.Clamp(etat.ambiance, 0, Setup.Ambiances.Length - 1);
 
             // ---- La piece : sol, mur du fond, mur de droite, plinthes
             var sol = Sols[Mathf.Clamp(etat.sol, 0, Sols.Length - 1)];
             var mur = Murs[Mathf.Clamp(etat.mur, 0, Murs.Length - 1)];
-            bool parquet = etat.sol <= 1;
+            bool parquet = etat.sol <= 1 || etat.sol == 4;
             Bloc("Sol", new Vector3(0f, -0.1f, -4f), new Vector3(50f, 0.2f, 40f), parquet ? Formes.Mat(sol, 0.42f, 0f, "bois_n", 0.12f, 0.6f, "bois_a") : Formes.Mat(sol, 0.2f, 0f, "grain_n", 3f, 0.5f));
             var matiereMur = Formes.Mat(mur, 0.12f, 0f, "mur_n", 0.2f, 0.6f);
             Bloc("Mur du fond", new Vector3(0f, 14f, MurFond + 0.15f), new Vector3(50f, 28f, 0.3f), matiereMur);
@@ -273,9 +276,11 @@ namespace PCArchitecte
             Bloc("Feutre acoustique", new Vector3(11.5f, 14.5f, MurFond - 0.05f), new Vector3(8.5f, 27, 0.1f), feutre);
             for (int i = 0; i < 17; i++)
                 Bloc("Tasseau", new Vector3(7.5f + i * 0.5f, 14.5f, MurFond - 0.18f), new Vector3(0.34f, 27f, 0.2f), chene);
-            var teinte = ambiance == 2 ? Palette.Accent : Palette.LumiereCle;
-            Bloc("Profil lumineux", new Vector3(7.15f, 14.5f, MurFond - 0.15f), new Vector3(0.07f, 27, 0.07f), Formes.Lumineux(teinte, 3f));
-            Lampe("Applique", new Vector3(6.6f, 11f, MurFond - 1.5f), teinte, 38f, 11f);
+            // Teinte de l'applique murale selon les 5 ambiances :
+            // 0 = Jour Studio, 1 = Matin Nordique, 2 = Soir Chaleureux, 3 = Cyber Neon, 4 = Cinema Sombre
+            Color teinte = ambiance == 1 ? Hex("#CFE8FF") : ambiance == 3 ? Palette.Accent : ambiance == 4 ? Hex("#FFAA5C") : Palette.LumiereCle;
+            Bloc("Profil lumineux", new Vector3(7.15f, 14.5f, MurFond - 0.15f), new Vector3(0.07f, 27, 0.07f), Formes.Lumineux(teinte, ambiance == 4 ? 1.8f : 3f));
+            Lampe("Applique", new Vector3(6.6f, 11f, MurFond - 1.5f), teinte, ambiance == 4 ? 22f : ambiance == 3 ? 46f : 38f, 13f);
             if (parquet)
             {
                 var joint = Formes.Mat(Color.Lerp(sol, Palette.BoisSombre, 0.58f));
@@ -283,13 +288,22 @@ namespace PCArchitecte
                     Bloc("Joint du parquet", new Vector3(0, 0.001f, 15 - 1.8f * i), new Vector3(48f, 0.002f, 0.014f), joint);
             }
 
-            // ---- Lumiere : jour (plein soleil), soir (lampes chaudes), neon (sombre et colore)
-            if (soleil != null) soleil.intensity = intensiteSoleil * (ambiance == 0 ? 1.15f : ambiance == 1 ? 0.22f : 0.06f);
-            float ambiant = ambiance == 0 ? 1.25f : ambiance == 1 ? 0.5f : 0.28f;
-            RenderSettings.ambientSkyColor = cielAmbiant * ambiant;
-            RenderSettings.ambientEquatorColor = horizonAmbiant * ambiant;
-            RenderSettings.ambientGroundColor = solAmbiant * ambiant;
-            Lampe("Plafonnier", new Vector3(-2f, 24f, 2f), ambiance == 0 ? Color.white : Palette.LumiereCle, ambiance == 0 ? 260f : ambiance == 1 ? 120f : 14f, 60f);
+            // ---- Lumiere : 5 ambiances de studio
+            float[] multSoleil = { 1.15f, 0.85f, 0.24f, 0.06f, 0.02f };
+            float[] multAmbiant = { 1.24f, 1.06f, 0.52f, 0.28f, 0.17f };
+            float[] intensitePlafond = { 260f, 195f, 120f, 18f, 8f };
+            Color[] couleurPlafond = { Color.white, Hex("#DCEEFF"), Palette.LumiereCle, Hex("#7B6BFF"), Hex("#FFBF80") };
+
+            if (soleil != null) soleil.intensity = intensiteSoleil * multSoleil[ambiance];
+            Color ciel = ambiance == 1 ? Color.Lerp(cielAmbiant, Hex("#C4E2FF"), 0.45f)
+                       : ambiance == 3 ? Color.Lerp(cielAmbiant, Hex("#7B5CFF"), 0.4f)
+                       : cielAmbiant;
+            RenderSettings.ambientSkyColor = ciel * multAmbiant[ambiance];
+            RenderSettings.ambientEquatorColor = horizonAmbiant * multAmbiant[ambiance];
+            RenderSettings.ambientGroundColor = solAmbiant * multAmbiant[ambiance];
+            Lampe("Plafonnier", new Vector3(-2f, 24f, 2f), couleurPlafond[ambiance], intensitePlafond[ambiance], 60f);
+            if (ambiance == 3)
+                Lampe(@"Lueur cyber mur", new Vector3(-12f, 12f, MurFond - 2.5f), Hex("#9E7BFF"), 42f, 22f);
 
             // ---- Bureau
             var bureau = Setup.Choix(FamilleSetup.Bureau);
@@ -359,26 +373,37 @@ namespace PCArchitecte
             float socle = rehausse != null && bras == null ? 1f : 0f;
             var noirMat = Formes.Mat(Hex("#0E1116"), 0.35f);
             bool allume = Diagnostic.Analyser(atelier.Config).Pret;
-            Bloc("Dalle", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran - 0.14f), new Vector3(lEcran, hEcran, 0.03f),
-                allume ? Formes.Image("ecran_a", new Vector3(0.5f, 0.5f, 0), Vector2.one, 1.1f) : Formes.Mat(Hex("#05070A"), 0.9f));
-            Bloc("Coque de l'ecran", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran), new Vector3(lEcran + 0.18f, hEcran + 0.18f, 0.25f), noirMat);
-            if (bras != null)
+            bool ultrawide = ecran.pouces >= 34 || (ecran.definition != null && ecran.definition.Contains("ultralarge")) || (bras != null && bras.reference.Oui("ultrawide"));
+            if (ultrawide && bras == null)
             {
-                bool deux = bras.reference.Entier("ecrans") >= 2;
-                var teintesBras = new Teintes();
-                var modele = Modele(deux ? "setup-bras-double" : "setup-bras", racine, new Vector3(xEcran, hauteurPlateau, centrePlateau.z + profondeurPlateau * 0.5f - 0.6f), 0f, teintesBras);
-                // Le bras est modelise pour une platine a 4,3 de haut : on l'etire jusqu'au centre de l'ecran.
-                float vise = basEcran + hEcran * 0.5f - hauteurPlateau;
-                modele.transform.localScale = new Vector3(1f, Mathf.Max(0.5f, vise / 4.3f), 1f);
+                // Modele 3D incurve 1800R avec pied aluminium en V et halo arriere.
+                lEcran = 8.6f; hEcran = 3.55f;
+                Modele("setup-ecran-ultrawide", racine, new Vector3(xEcran, hauteurPlateau + socle, zEcran + 0.1f), 0f, new Teintes { allume = allume, retro = ambiance >= 2 });
+                if (rehausse != null) Modele("setup-rehausse", racine, new Vector3(xEcran, hauteurPlateau, zEcran - 0.2f), 0f, new Teintes());
             }
             else
             {
-                if (rehausse != null) Modele("setup-rehausse", racine, new Vector3(xEcran, hauteurPlateau, zEcran - 0.2f), 0f, new Teintes());
-                float haut = basEcran + hEcran * 0.45f, bas = hauteurPlateau + socle;
-                Bloc("Pied de l'ecran", new Vector3(xEcran, (haut + bas) * 0.5f, zEcran + 0.25f), new Vector3(0.5f, Mathf.Max(0.2f, haut - bas), 0.25f), noirMat);
-                Bloc("Socle de l'ecran", new Vector3(xEcran, bas + 0.06f, zEcran + 0.05f), new Vector3(2.6f, 0.12f, 1.8f), noirMat);
+                Bloc("Dalle", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran - 0.14f), new Vector3(lEcran, hEcran, 0.03f),
+                    allume ? Formes.Image("ecran_a", new Vector3(0.5f, 0.5f, 0), Vector2.one, 1.1f) : Formes.Mat(Hex("#05070A"), 0.9f));
+                Bloc("Coque de l'ecran", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran), new Vector3(lEcran + 0.18f, hEcran + 0.18f, 0.25f), noirMat);
+                if (bras != null)
+                {
+                    bool deux = bras.reference.Entier("ecrans") >= 2;
+                    var teintesBras = new Teintes();
+                    var modele = Modele(deux ? "setup-bras-double" : "setup-bras", racine, new Vector3(xEcran, hauteurPlateau, centrePlateau.z + profondeurPlateau * 0.5f - 0.6f), 0f, teintesBras);
+                    // Le bras est modelise pour une platine a 4,3 de haut : on l'etire jusqu'au centre de l'ecran.
+                    float vise = basEcran + hEcran * 0.5f - hauteurPlateau;
+                    modele.transform.localScale = new Vector3(1f, Mathf.Max(0.5f, vise / 4.3f), 1f);
+                }
+                else
+                {
+                    if (rehausse != null) Modele("setup-rehausse", racine, new Vector3(xEcran, hauteurPlateau, zEcran - 0.2f), 0f, new Teintes());
+                    float haut = basEcran + hEcran * 0.45f, bas = hauteurPlateau + socle;
+                    Bloc("Pied de l'ecran", new Vector3(xEcran, (haut + bas) * 0.5f, zEcran + 0.25f), new Vector3(0.5f, Mathf.Max(0.2f, haut - bas), 0.25f), noirMat);
+                    Bloc("Socle de l'ecran", new Vector3(xEcran, bas + 0.06f, zEcran + 0.05f), new Vector3(2.6f, 0.12f, 1.8f), noirMat);
+                }
             }
-            if (allume && ambiance > 0) Lampe("Lueur de l'ecran", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran - 2.5f), Color.Lerp(Palette.Accent, Ui.AccentB, 0.5f), 30f, 14f);
+            if (allume && ambiance >= 2) Lampe("Lueur de l'ecran", new Vector3(xEcran, basEcran + hEcran * 0.5f, zEcran - 2.5f), Color.Lerp(Palette.Accent, Ui.AccentB, 0.5f), ambiance == 4 ? 36f : 30f, 14f);
             float dessusEcran = basEcran + hEcran + 0.09f;
 
             // ---- Chaise : face a l'ecran, a la distance choisie
@@ -440,7 +465,12 @@ namespace PCArchitecte
                         else objet = Modele(r.Oui("micro") ? "setup-casque-micro" : "setup-casque", racine, surPlateau, place.angle, teintes);
                         break;
                     case FamilleSetup.Micro:
-                        objet = Modele(r.Texte("liaison").StartsWith("XLR") ? "setup-micro-xlr" : "setup-micro", racine, surPlateau, place.angle, teintes);
+                        if (r.Oui("bras_articule") || type.Contains("bras"))
+                        {
+                            teintes.retro = true;
+                            objet = Modele("setup-bras-micro", racine, surPlateau, place.angle, teintes);
+                        }
+                        else objet = Modele(r.Texte("liaison").StartsWith("XLR") ? "setup-micro-xlr" : "setup-micro", racine, surPlateau, place.angle, teintes);
                         break;
                     case FamilleSetup.Manette:
                         teintes.retro = true;
@@ -461,12 +491,12 @@ namespace PCArchitecte
                         if (type == "lampe")
                         {
                             objet = Modele("setup-lampe", racine, surPlateau, place.angle, new Teintes { principal = Hex("#15181D") });
-                            Lampe("Lumiere de la lampe", surPlateau + new Vector3(-1.2f, 3.6f, -1f), Palette.LumiereCle, ambiance == 0 ? 14f : 42f, 16f);
+                            Lampe("Lumiere de la lampe", surPlateau + new Vector3(-1.2f, 3.6f, -1f), Palette.LumiereCle, ambiance <= 1 ? 14f : 42f, 16f);
                         }
                         else if (type == "barre")
                         {
                             Modele("setup-barre-ecran", racine, new Vector3(xEcran, dessusEcran, zEcran), 0f, new Teintes { principal = Hex("#15181D") });
-                            Lampe("Lumiere de la barre", new Vector3(xEcran, dessusEcran - 0.6f, zEcran - 1.6f), Palette.LumiereCle, ambiance == 0 ? 8f : 26f, 9f);
+                            Lampe("Lumiere de la barre", new Vector3(xEcran, dessusEcran - 0.6f, zEcran - 1.6f), Palette.LumiereCle, ambiance <= 1 ? 8f : 26f, 9f);
                         }
                         else if (type == "ruban" && aPlateau)
                         {
@@ -474,17 +504,22 @@ namespace PCArchitecte
                             var couleur = Formes.CouleurEclairage;
                             Bloc("Ruban lumineux", new Vector3(centrePlateau.x, hauteurPlateau - 0.3f, centrePlateau.z + profondeurPlateau * 0.5f + 0.06f), new Vector3(largeurPlateau - 0.6f, 0.08f, 0.04f), Formes.Lumineux(couleur, 3f));
                             foreach (float dx in new[] { -0.3f, 0.3f })
-                                Lampe("Lueur du ruban", new Vector3(centrePlateau.x + dx * largeurPlateau, hauteurPlateau + 1.2f, centrePlateau.z + profondeurPlateau * 0.5f + 0.25f), couleur, ambiance == 0 ? 10f : 46f, 12f);
+                                Lampe("Lueur du ruban", new Vector3(centrePlateau.x + dx * largeurPlateau, hauteurPlateau + 1.2f, centrePlateau.z + profondeurPlateau * 0.5f + 0.25f), couleur, ambiance <= 1 ? 10f : 46f, 12f);
                         }
                         else if (type == "panneaux")
                         {
                             Modele("setup-panneaux", racine, new Vector3(xEcran, Mathf.Max(dessusEcran + 4f, 17f), MurFond), 0f, teintes);
-                            Lampe("Lueur des panneaux", new Vector3(xEcran, Mathf.Max(dessusEcran + 4f, 17f), MurFond - 2.5f), new Color(0.6f, 0.55f, 1f), ambiance == 0 ? 10f : 50f, 16f);
+                            Lampe("Lueur des panneaux", new Vector3(xEcran, Mathf.Max(dessusEcran + 4f, 17f), MurFond - 2.5f), new Color(0.6f, 0.55f, 1f), ambiance <= 1 ? 10f : 50f, 16f);
+                        }
+                        else if (type == "hexagones-led")
+                        {
+                            Modele("setup-hexagones-led", racine, new Vector3(xEcran, Mathf.Max(dessusEcran + 4.3f, 17.3f), MurFond), 0f, teintes);
+                            Lampe(@"Lueur des hexagones", new Vector3(xEcran, Mathf.Max(dessusEcran + 4.3f, 17.3f), MurFond - 2.6f), Color.Lerp(Palette.Accent, new Color(0.62f, 0.48f, 1f), 0.45f), ambiance <= 1 ? 14f : 56f, 18f);
                         }
                         else if (type == "projecteur")
                         {
                             objet = Modele("setup-projecteur", racine, surPlateau, place.angle, new Teintes { principal = Hex("#15181D") });
-                            Lampe("Lumiere du projecteur", surPlateau + new Vector3(0f, 6.2f, -1.6f), Color.white, ambiance == 0 ? 12f : 40f, 16f);
+                            Lampe("Lumiere du projecteur", surPlateau + new Vector3(0f, 6.2f, -1.6f), Color.white, ambiance <= 1 ? 12f : 40f, 16f);
                         }
                         break;
                     case FamilleSetup.Accessoire:
@@ -495,6 +530,16 @@ namespace PCArchitecte
                         else if (type.Contains("repose-poignets")) objet = Modele("setup-repose-poignets", racine, surPlateau, place.angle, teintes);
                         else if (type.Contains("goulotte") && aPlateau) Modele("setup-goulotte", racine, new Vector3(centrePlateau.x, hauteurPlateau - 0.3f, centrePlateau.z + profondeurPlateau * 0.5f - 0.9f), 0f, teintes);
                         else if (type.Contains("hub")) objet = Modele("setup-hub", racine, surPlateau, place.angle, teintes);
+                        else if (type.Contains(@"stream deck"))
+                        {
+                            teintes.retro = true;
+                            objet = Modele("setup-streamdeck", racine, surPlateau, place.angle, teintes);
+                        }
+                        else if (type.Contains(@"interface audio"))
+                        {
+                            teintes.retro = true;
+                            objet = Modele("setup-interface-audio", racine, surPlateau, place.angle, teintes);
+                        }
                         else if (type.Contains("tapis de sol")) Bloc("Tapis de sol", new Vector3(xEcran, 0.03f, zChaise + 0.6f), new Vector3(12f, 0.06f, 10f), Formes.Mat(Hex("#1A1D22"), 0.1f, 0f, "tresse_n", 3f, 0.5f));
                         else if (type.Contains("tableau")) Modele("setup-tableau-perfore", racine, new Vector3(centrePlateau.x - largeurPlateau * 0.5f - 1.5f, 14.5f, MurFond), 0f, new Teintes { principal = Palette.Accent });
                         break;
@@ -503,7 +548,9 @@ namespace PCArchitecte
                         else if (type.Contains("étagère")) Modele("setup-etagere", racine, new Vector3(centrePlateau.x + largeurPlateau * 0.5f + 3f, 17.5f, MurFond), 0f, new Teintes { principal = Palette.Accent });
                         else if (type.Contains("caisson")) Modele("setup-caisson-tiroirs", racine, new Vector3(centrePlateau.x - largeurPlateau * 0.5f - 2.6f, 0f, MurFond - 3.2f), 0f, teintes);
                         else if (type.Contains("lego")) objet = Modele("setup-plantes-briques", racine, surPlateau, place.angle, new Teintes { principal = Palette.Or });
+                        else if (type.Contains("poster")) Modele("setup-cadre", racine, new Vector3(-14f - 3.2f * rangDeco++, 15f, MurFond), 0f, new Teintes { posterAtelier = true });
                         else if (type.Contains("cadre")) Modele("setup-cadre", racine, new Vector3(-14f - 3.2f * rangDeco++, 15f, MurFond), 0f, teintes);
+                        else if (type.Contains("acoustique")) Modele("setup-panneaux-acoustiques", racine, new Vector3(xEcran - 0.2f, 15.2f, MurFond), 0f, teintes);
                         else if (type.Contains("écran")) objet = Modele("setup-ecran-pixels", racine, surPlateau, place.angle, teintes);
                         break;
                 }
@@ -541,9 +588,11 @@ namespace PCArchitecte
                 if (f != Finition.CableEcran && c.Faite(f) && c.Concerne(f)) ModelesFinitions.Construire(f, c, pc);
             if (Diagnostic.Analyser(c).Pret) ModelesPieces.ConstruireVitre(c.Obtenir(Emplacement.Boitier), pc);
             foreach (var col in pc.GetComponentsInChildren<Collider>()) Destroy(col);
-            // Eclairage interieur, comme dans l'atelier
-            var led = Lampe("Lueur du PC", position + new Vector3(0.9f, 3f, -0.7f), Color.Lerp(Formes.CouleurEclairage, Palette.Texte, 0.6f), 9f, 7f);
+            // Eclairage interieur bi-zone, comme dans l'atelier
+            var led = Lampe("Lueur du PC", position + new Vector3(0.9f, 3f, -0.7f), Color.Lerp(Formes.CouleurEclairage, Palette.BlancMateriau, 0.6f), 9f, 7f);
             led.transform.SetParent(pc, true);
+            var ledBas = Lampe(@"Lueur bas PC", position + new Vector3(-0.3f, 0.9f, -1.1f), Color.Lerp(Palette.LumiereCle, Color.white, 0.5f), 6.5f, 5.5f);
+            ledBas.transform.SetParent(pc, true);
         }
 
         // ------------------------------------------------------------ deplacer un article a la souris
@@ -653,7 +702,7 @@ namespace PCArchitecte
                 anneau.receiveShadows = false;
             }
             anneau.gameObject.SetActive(true);
-            anneau.sharedMaterial = Formes.Lumineux(pris != null ? Palette.Valide : id == Survol ? Palette.Texte : Palette.Accent, 1.6f);
+            anneau.sharedMaterial = Formes.Lumineux(pris != null ? Palette.Valide : id == Survol ? Palette.BlancMateriau : Palette.Accent, 1.6f);
             var b = zone.bounds;
             float rayon = Mathf.Max(b.extents.x, b.extents.z) * 1.12f + 0.12f;
             float y = Origine.y + hauteurPlateau + 0.05f;

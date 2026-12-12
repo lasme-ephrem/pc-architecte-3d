@@ -74,7 +74,7 @@ namespace PCArchitecte
             fiche.style.paddingTop = fiche.style.paddingBottom = 24;
             fiche.style.backgroundColor = Palette.Alpha(Palette.Ombre, 0.96f);
 
-            fiche.Add(Ui.Texte("PC Architecte", 20, Palette.Accent, true));
+            fiche.Add(Ui.Texte("PC Architecte 5.0 · Édition Ultime", 18, Palette.Accent, true));
             fiche.Add(Ui.Paragraphe(nom, 40, Palette.Texte, true));
             var total = Ui.Ligne();
             total.style.marginTop = 4;
@@ -120,7 +120,8 @@ namespace PCArchitecte
             if (c.Objectif == Objectif.IA && mesures.ia.Count > 1 && mesures.ia[1].seCharge)
                 pied.Add(Ui.Paragraphe(Tr.T("{0} ({1} Go)", mesures.ia[1].modele, 20) + " : " + Tr.T("{0} jetons/s", mesures.ia[1].jetonsParSeconde.ToString("0.#")), 15, Palette.Texte));
             pied.Add(Ui.Paragraphe(Tr.T("Bruit en charge") + " : " + Tr.T("{0} dB, {1}", Mathf.RoundToInt(mesures.bruitDb), Mesures.MotBruit(mesures.bruitDb))
-                + "  ·  " + Tr.T("Tiré à la prise") + " : " + Tr.T("{0} W", mesures.wattsPrise), 15, Palette.Texte));
+                + "  ·  " + Tr.T("Tiré à la prise") + " : " + Tr.T("{0} W", mesures.wattsPrise)
+                + "  ·  " + Tr.T("TCO 5 ans : {0}", Tr.Prix(Mathf.RoundToInt(mesures.energie.tco5Ans))), 15, Palette.Texte));
             pied.Add(Ui.Paragraphe(Tr.T("Code de partage : {0}", Export.Code(c)), 14, Palette.TexteDoux));
             pied.Add(Ui.Paragraphe(Tr.T("Prix et performances : ordres de grandeur, pas des relevés."), 13, Palette.TexteDoux));
             fiche.Add(pied);

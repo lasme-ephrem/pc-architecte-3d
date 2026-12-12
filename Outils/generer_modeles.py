@@ -402,6 +402,129 @@ def boitier(m, hauteur, plein=False):
             m.cylindre((-LARGEUR / 2 - 0.07, y, z), 0.06, 0.06, "x", "Metal", 14)
 
 
+def boitier_panoramique(m, hauteur):
+    """Boitier vitrine panoramique double verre (style O11 / Y70) : facade et cote en verre, ventilateurs lateraux et inferieurs."""
+    h, e = hauteur, 0.08
+    milieu = SOL + h / 2
+    # Paroi arriere du plateau carte mere (decoupee a droite pour les 3 ventilateurs lateraux)
+    m.boite((-0.55, milieu, 1.0), (LARGEUR - 1.1, h, e), "Interieur")
+    m.boite((1.45, milieu, 1.04), (1.45, h, 0.05), "Coque", 0.015)
+    # Plancher, plafond et paroi arriere
+    m.boite((0, SOL, 0), (LARGEUR, e, PROFONDEUR), "Coque", 0.03)
+    m.boite((0, SOL + h, 0), (LARGEUR, e, PROFONDEUR), "Coque", 0.03)
+    m.boite((-LARGEUR / 2, milieu, 0), (e, h, PROFONDEUR), "Coque", 0.03)
+    # Cadre ultra-fin autour du verre panoramique (sans pilier vertical a l'angle avant-gauche!)
+    m.boite((0, SOL + 0.06, -0.96), (LARGEUR, 0.12, 0.08), "Coque", 0.015)
+    m.boite((0, SOL + h - 0.06, -0.96), (LARGEUR, 0.12, 0.08), "Coque", 0.015)
+    m.boite((LARGEUR / 2 - 0.04, milieu, 0.94), (0.08, h, 0.12), "Coque", 0.015)
+    # Facade en verre trempe panoramique (rejoint la vitre laterale a l'angle avant)
+    m.boite((LARGEUR / 2, milieu, -0.02), (0.03, h - 0.16, PROFONDEUR - 0.12), "Verre", 0.006)
+    # Lisere aluminium brosse + double ruban LED interieur haut et bas
+    m.boite((0, SOL + 0.13, -0.91), (LARGEUR - 0.2, 0.03, 0.03), "LueurAccent", 0)
+    m.boite((0, SOL + h - 0.13, -0.91), (LARGEUR - 0.2, 0.03, 0.03), "LueurAccent", 0)
+    m.boite((LARGEUR / 2 - 0.05, milieu, 0.87), (0.03, h - 0.26, 0.03), "LueurAccent", 0)
+    # Grilles de ventilation superieures
+    for i in range(7):
+        m.boite((-1.5 + i * 0.5, SOL + h + 0.045, 0), (0.34, 0.012, 1.4), "Noir", 0)
+    # Panneau arriere I/O, caches PCIe, grille extraction
+    m.boite((-LARGEUR / 2 - 0.045, HAUT_CARTE - 0.75, 0.6), (0.012, 1.3, 0.42), "Noir", 0)
+    for i in range(7):
+        m.boite((-LARGEUR / 2 - 0.045, 2.5 - i * 0.2, 0.25), (0.012, 0.15, 1.2), "Metal", 0)
+    x = -LARGEUR / 2 - 0.058
+    for i in range(4):
+        for j in range(2):
+            y, z = HAUT_CARTE - 0.30 - 0.21 * i, 0.51 + j * 0.18
+            m.boite((x, y, z), (0.02, 0.105, 0.145), "Metal", 0.004)
+            m.boite((x - 0.012, y, z), (0.012, 0.074, 0.125), "Noir", 0)
+    for i in range(-7, 8):
+        m.boite((x, HAUT_CARTE - 0.75 + i * 0.075, -0.21),
+                (0.018, 0.046, 2 * math.sqrt(0.57**2 - (i * 0.075)**2)), "Noir", 0)
+    # Passe-cables caoutchoutes
+    for y in (1.5, 2.5, 3.5):
+        m.boite((0.68, y, 0.955), (0.18, 0.68, 0.02), "Noir", 0.008)
+    # 3 ventilateurs d'admission lateraux (signature boitier panoramique), tournes face camera
+    nb_lat = 3 if h > 4.5 else 2
+    for i in range(nb_lat):
+        m.ventilateur_carre((1.52, SOL + 0.88 + i * 1.26, 0.82), 0.54, "z", 0.22, lueur="LueurAccent")
+    # 2 ventilateurs d'admission en bas (a droite de l'alimentation)
+    for vx in (0.38, 1.56):
+        m.ventilateur_carre((vx, SOL + 0.16, -0.08), 0.52, "y", 0.2, lueur="LueurAccent")
+    # 1 ventilateur d'extraction arriere lumineux
+    m.ventilateur_carre((-LARGEUR / 2 + 0.18, HAUT_CARTE - 0.75, -0.15), 0.55, "x", 0.25, lueur="LueurAccent")
+    # Pieds aluminium usines
+    for px in (-1.85, 1.85):
+        for pz in (-0.75, 0.75):
+            m.cylindre((px, 0.035, pz), 0.22, 0.07, "y", "Metal", 20)
+            m.cylindre((px, 0.005, pz), 0.2, 0.015, "y", "Noir", 20)
+    # Bouton marche et ports USB-C sur le dessus avant
+    dessus = SOL + h + 0.045
+    m.cylindre((LARGEUR / 2 - 0.35, dessus, -0.82), 0.07, 0.02, "y", "Metal", 20)
+    m.anneau((LARGEUR / 2 - 0.35, dessus, -0.82), 0.098, 0.07, 0.012, "y", "LueurAccent", 20)
+    for k in range(2):
+        m.boite((LARGEUR / 2 - 0.68 - k * 0.22, dessus, -0.82), (0.14, 0.012, 0.05), "Metal", 0)
+
+
+def boitier_compact(m, hauteur=4.3):
+    """Boitier SFF / compact design bois et aluminium brosse (style Fractal Terra / North Compact)."""
+    h, e = hauteur, 0.08
+    milieu = SOL + h / 2
+    m.boite((0, milieu, 1.0), (LARGEUR, h, e), "Interieur")
+    m.boite((0, SOL, 0), (LARGEUR, e, PROFONDEUR), "Coque", 0.04)
+    m.boite((0, SOL + h, 0), (LARGEUR, e, PROFONDEUR), "Coque", 0.04)
+    m.boite((-LARGEUR / 2, milieu, 0), (e, h, PROFONDEUR), "Coque", 0.04)
+    m.boite((LARGEUR / 2, milieu, 0), (e, h, PROFONDEUR), "Coque", 0.04)
+    # Cadre biseaute en aluminium brosse
+    m.boite((0, SOL + 0.07, -0.96), (LARGEUR, 0.14, 0.08), "Metal", 0.02)
+    m.boite((0, SOL + h - 0.07, -0.96), (LARGEUR, 0.14, 0.08), "Metal", 0.02)
+    # Facade signature a tasseaux verticaux en noyer + fond grillage noir
+    m.boite((LARGEUR / 2 + 0.045, milieu, 0), (0.015, h * 0.9, 1.72), "Noir", 0)
+    for i in range(9):
+        tz = -0.8 + i * 0.2
+        m.boite((LARGEUR / 2 + 0.095, milieu, tz), (0.085, h * 0.88, 0.09), "Bois", 0.012)
+    # Lisere dore/accent subtil en facade et ruban LED discret au plafond interieur
+    m.boite((LARGEUR / 2 + 0.04, SOL + h - 0.12, 0), (0.09, 0.035, 1.84), "Or", 0.005)
+    m.boite((0, SOL + h - 0.12, -0.88), (LARGEUR - 0.4, 0.03, 0.03), "LueurAccent", 0)
+    # Grille d'aeration perforee haute
+    for i in range(9):
+        m.boite((-1.7 + i * 0.42, SOL + h + 0.045, 0), (0.26, 0.014, 1.5), "Metal", 0.003)
+    # Arriere I/O et fentes PCIe
+    m.boite((-LARGEUR / 2 - 0.045, HAUT_CARTE - 0.75, 0.6), (0.012, 1.3, 0.42), "Noir", 0)
+    for i in range(5):
+        m.boite((-LARGEUR / 2 - 0.045, 2.5 - i * 0.2, 0.25), (0.012, 0.15, 1.2), "Metal", 0)
+    x = -LARGEUR / 2 - 0.058
+    for i in range(-6, 7):
+        m.boite((x, HAUT_CARTE - 0.75 + i * 0.08, -0.21),
+                (0.018, 0.046, 2 * math.sqrt(max(0.01, 0.54**2 - (i * 0.08)**2))), "Noir", 0)
+    # Passe-cables
+    for y in (1.4, 2.4, 3.3):
+        m.boite((0.68, y, 0.955), (0.18, 0.62, 0.02), "Noir", 0.008)
+    # 2 grands ventilateurs 140mm en facade + 1 extraction arriere
+    for i in range(2):
+        m.ventilateur_carre((LARGEUR / 2 - 0.18, SOL + 1.15 + i * 1.55, 0), 0.62, "x", 0.25, lueur="LueurAccent")
+    m.ventilateur_carre((-LARGEUR / 2 + 0.18, HAUT_CARTE - 0.75, -0.15), 0.52, "x", 0.24)
+    # Pieds hi-fi ronds aluminium avec bague doree
+    for px in (-1.85, 1.85):
+        for pz in (-0.75, 0.75):
+            m.cylindre((px, 0.045, pz), 0.24, 0.08, "y", "Metal", 24)
+            m.anneau((px, 0.045, pz), 0.248, 0.23, 0.02, "y", "Or", 24)
+    dessus = SOL + h + 0.045
+    m.cylindre((LARGEUR / 2 - 0.3, dessus, -0.8), 0.075, 0.025, "y", "Or", 20)
+    m.anneau((LARGEUR / 2 - 0.3, dessus, -0.8), 0.1, 0.075, 0.012, "y", "LueurAccent", 20)
+
+
+def vitre_panoramique(m, hauteur):
+    """Vitre laterale sans bordure verticale avant pour boitier panoramique double verre."""
+    h, z = hauteur, -1.03
+    milieu = SOL + h / 2
+    m.boite((0, milieu, z), (LARGEUR - 0.02, h - 0.04, 0.028), "Verre", 0.005)
+    # Bordures fines haut/bas et cote arriere uniquement (angle avant 100% transparent)
+    for y in (SOL + 0.07, SOL + h - 0.07):
+        m.boite((0, y, z + 0.016), (LARGEUR - 0.04, 0.09, 0.004), "Noir", 0)
+    m.boite((-LARGEUR / 2 + 0.07, milieu, z + 0.016), (0.09, h - 0.22, 0.004), "Noir", 0)
+    for y in (SOL + 0.08, SOL + h - 0.08):
+        m.cylindre((-LARGEUR / 2 + 0.08, y, z - 0.03), 0.045, 0.04, "z", "Metal", 16)
+
+
 def alimentation(m):
     c = (-1.45, SOL + 0.04 + 0.4, 0.2)
     m.boite(c, (1.5, 0.8, 1.4), "Sombre", 0.035)
@@ -538,7 +661,20 @@ def ventirad(m, sorte):
     x, y = SOCKET
     m.boite((x, y, FACE_CARTE - 0.14), (0.5, 0.5, 0.1), "Or", 0.012)
     zc = FACE_CARTE - 0.85
-    if sorte == "double":
+    if sorte == "double-pro":
+        # Ventirad double tour flagship (style NH-D15 G2 / Assassin IV) : 26 ailettes denses, 6 caloducs cuivre, double ventilateur push-pull
+        for dx in (-0.48, 0.48):
+            m.ailettes((x + dx, y, zc), (0.44, 1.34, 1.4), "z", 26, "Metal")
+            m.boite((x + dx, y, zc - 0.715), (0.46, 1.36, 0.035), "Sombre", 0.01)
+            m.boite((x + dx, y, zc - 0.736), (0.34, 1.18, 0.012), "Metal", 0.004)
+            m.boite((x + dx, y, zc - 0.744), (0.06, 0.96, 0.008), "LueurAccent", 0)
+            for dy in (-0.52, -0.31, -0.10, 0.10, 0.31, 0.52):
+                m.cylindre((x + dx, y + dy, FACE_CARTE - 0.48), 0.032, 0.82, "z", "Or", 10)
+                m.cylindre((x + dx, y + dy, zc - 0.75), 0.036, 0.025, "z", "Metal", 10)
+        # Ventilateur central + ventilateur frontal (legerement decale en avant pour ne pas toucher la RAM)
+        m.ventilateur_carre((x, y, zc), 0.6, "x", 0.25, lueur="LueurAccent")
+        m.ventilateur_carre((x + 0.83, y + 0.06, zc - 0.05), 0.58, "x", 0.24, lueur="LueurAccent")
+    elif sorte == "double":
         _tour(m, x - 0.44, y, 0.4)
         _tour(m, x + 0.44, y, 0.4)
         m.ventilateur_carre((x, y, zc), 0.58, "x", 0.26)
@@ -584,14 +720,16 @@ def watercooling(m, radiateur_mm, hauteur_boitier, ecran=False):
     m.cylindre((x, y, zp - 0.16), 0.3, 0.03, "z", "Noir", 44)
     face = zp - 0.178
     if ecran:
-        # Petit ecran rond : la temperature du liquide en chiffres lumineux, cerclee d'un anneau
-        m.cylindre((x, y, face), 0.27, 0.008, "z", "Noir", 44)
-        m.anneau((x, y, face - 0.004), 0.265, 0.245, 0.006, "z", "LueurAccent", 44)
-        chiffre(m, "3", x - 0.085, y + 0.01, face - 0.007, 0.085, 0.18, 0.022, "LueurAccent")
-        chiffre(m, "6", x + 0.045, y + 0.01, face - 0.007, 0.085, 0.18, 0.022, "LueurAccent")
-        m.anneau((x + 0.15, y + 0.075, face - 0.007), 0.026, 0.014, 0.004, "z", "LueurAccent", 14)
-        for k in range(5):
-            m.boite((x - 0.1 + k * 0.05, y - 0.15, face - 0.007), (0.03, 0.02 + 0.012 * k, 0.004), "LueurAccent", 0)
+        # Ecran OLED/LCD circulaire haute precision : collerette alu brossee, anneau lumineux et telemetrie temperature
+        m.anneau((x, y, face + 0.008), 0.34, 0.295, 0.045, "z", "Metal", 48)
+        m.cylindre((x, y, face), 0.295, 0.012, "z", "Noir", 48)
+        m.anneau((x, y, face - 0.006), 0.282, 0.256, 0.008, "z", "LueurAccent", 48)
+        m.anneau((x, y, face - 0.007), 0.238, 0.228, 0.004, "z", "Lueur", 48)
+        chiffre(m, "3", x - 0.09, y + 0.02, face - 0.009, 0.088, 0.18, 0.022, "LueurAccent")
+        chiffre(m, "4", x + 0.045, y + 0.02, face - 0.009, 0.088, 0.18, 0.022, "LueurAccent")
+        m.anneau((x + 0.155, y + 0.085, face - 0.009), 0.026, 0.014, 0.004, "z", "LueurAccent", 14)
+        for k in range(6):
+            m.boite((x - 0.125 + k * 0.05, y - 0.145, face - 0.009), (0.032, 0.022 + 0.011 * k, 0.004), "LueurAccent", 0)
     else:
         m.anneau((x, y, face - 0.004), 0.26, 0.19, 0.016, "z", "LueurAccent", 44)
         m.cylindre((x, y, face), 0.19, 0.01, "z", "Noir", 32)
@@ -615,7 +753,7 @@ def watercooling(m, radiateur_mm, hauteur_boitier, ecran=False):
         m.boite((rx, ry, bord * (largeur / 2 + 0.02)), (longueur + 0.04, 0.26, 0.035), "Sombre", 0.012)
     for i in range(nombre):
         vx = rx + (i - (nombre - 1) / 2) * pas
-        m.ventilateur_carre((vx, ry - 0.27, 0), rayon, "y", 0.25)
+        m.ventilateur_carre((vx, ry - 0.27, 0), rayon, "y", 0.25, lueur="LueurAccent" if ecran else None)
     # Deux tuyaux souples gaines : le liquide chaud monte au radiateur, le liquide refroidi redescend.
     # Ils sortent du flanc de la pompe par un raccord, font une boucle et rejoignent le reservoir par en dessous.
     bout = rx - longueur / 2 - 0.09
@@ -696,6 +834,54 @@ def carte_graphique(m, longueur_mm):
     for i in range(nombre):
         vx = gauche + longueur * (i + 0.5) / nombre
         m.ventilateur((vx, 1.76, cz), rayon, "y", 0.06, pales=9, cadre="Noir")
+
+
+def carte_graphique_flagship(m):
+    """Carte graphique flagship 3.5 slots triple-ventilateur (RTX 5090 / Strix / Suprim) avec backplate CNC, chambre a vapeur et barre RGB."""
+    longueur = 3.42
+    gauche = -2.15
+    cx, cz = gauche + longueur / 2, FACE_CARTE - 0.02 - 0.68
+    avant = cz - 0.68
+    # Corps epais 3.5 slots (haut a 2.28, bas a 1.60)
+    m.boite((cx, 1.94, cz), (longueur, 0.66, 1.36), "Sombre", 0.05)
+    # Blindage avant usine en aluminium + chambre a vapeur cuivre
+    m.boite((cx, 2.28, cz), (longueur + 0.02, 0.045, 1.38), "Metal", 0.014)
+    m.boite((cx, 2.18, cz + 0.62), (longueur * 0.96, 0.035, 0.11), "Circuit", 0)
+    # Equerre triple-slot solide + 4 sorties video
+    m.boite((gauche - 0.02, 1.94, cz), (0.045, 0.92, 1.44), "Metal", 0.008)
+    for i in range(4):
+        m.boite((gauche - 0.048, 2.08, cz - 0.44 + i * 0.29), (0.012, 0.11, 0.21), "Noir", 0)
+    # Grand faisceau d'ailettes haute densite visible sur la tranche + 4 caloducs cuivre
+    m.ailettes((cx, 2.02, avant - 0.005), (longueur * 0.86, 0.28, 0.04), "x", 44, "Metal")
+    for k in range(4):
+        m.cylindre((cx, 1.88 + k * 0.075, avant + 0.035), 0.024, longueur * 0.88, "x", "Or", 10)
+    # Barre lumineuse RGB pleine longueur en bordure superieure + bandeau marque lumineux
+    m.boite((cx, 2.22, avant - 0.012), (longueur * 0.94, 0.045, 0.02), "LueurAccent", 0.004)
+    m.boite((cx - longueur * 0.14, 1.72, avant - 0.012), (longueur * 0.48, 0.075, 0.02), "Lueur", 0.004)
+    # Cadre de carénage biseaute en aluminium brosse
+    for y in (2.265, 1.625):
+        m.boite((cx, y, avant - 0.005), (longueur * 0.98, 0.022, 0.018), "Metal", 0.004)
+    # Connecteur 12V-2x6 renforce avec broches dorees
+    m.boite((cx + longueur * 0.28, 2.22, avant - 0.02), (0.24, 0.11, 0.06), "Noir", 0.008)
+    m.boite((cx + longueur * 0.28, 2.22, avant - 0.052), (0.18, 0.05, 0.008), "Or", 0)
+    m.boite((cx - longueur * 0.2, 2.18, cz + 0.685), (longueur * 0.52, 0.024, 0.024), "Or", 0)
+    # Backplate CNC renforcee avec grande decoupe flow-through et ailettes visibles
+    m.boite((cx - longueur * 0.18, 2.31, cz), (longueur * 0.60, 0.022, 1.30), "Sombre", 0.008)
+    m.ailettes((cx + longueur * 0.30, 2.295, cz), (longueur * 0.32, 0.025, 0.96), "x", 18, "Metal")
+    # Renforts diagonaux et vis Torx usinees
+    for i in range(6):
+        m.boite((cx - longueur * (0.42 - i * 0.04), 2.323, cz - 0.06), (0.02, 0.008, 0.85), "Metal", 0)
+    for a in (-0.44, -0.18, 0.08, 0.44):
+        for b in (-0.56, 0.56):
+            m.cylindre((cx + longueur * a, 2.322, cz + b), 0.036, 0.008, "y", "Metal", 12)
+            m.cylindre((cx + longueur * a, 2.328, cz + b), 0.019, 0.005, "y", "Or", 6)
+    # Bout de carte ouvert avec grille en aluminium
+    for i in range(10):
+        m.boite((cx + longueur * 0.495, 1.94, avant + 0.12 + i * 0.12), (0.075, 0.36, 0.038), "Metal", 0.005)
+    # 3 grands ventilateurs axiaux sous la carte avec anneau lumineux subtil
+    for i in range(3):
+        vx = gauche + longueur * (i + 0.5) / 3
+        m.ventilateur((vx, 1.61, cz), 0.52, "y", 0.07, pales=11, cadre="Noir", lueur="LueurAccent")
 
 
 def disque_dur(m):
@@ -799,6 +985,10 @@ def decor(m):
         m.boite((0, 0.031, -2.3 + i * 0.5), (7.3, 0.004, 0.012), "TapisTrait", 0)
     m.boite((0, 0.034, -2.25), (7.4, 0.02, 0.05), "LueurAccent", 0)
 
+    # Rubans LED d'accentuation de l'etabli (bord avant encastre + liseré mur arriere), pilotes par StudioEsthetique
+    m.boite((0, -0.435, -3.575), (17.5, 0.04, 0.05), "RubanBureau", 0)
+    m.boite((0, 0.05, 4.58), (16.8, 0.045, 0.05), "RubanBureau", 0)
+
     # Mur peint, plinthe, lisse de bois a mi-hauteur
     m.boite((0, 5, 4.9), (30, 14, 0.3), "Mur", 0)
     m.boite((0, 0.3, 4.7), (18, 0.6, 0.12), "Bord", 0.02)
@@ -815,14 +1005,10 @@ def decor(m):
     m.cylindre((3.25, 1.7, 4.58), 0.08, 0.08, "z", "Noir", 14)
     m.tuyau([(6.2, 0.1, 2.85), (5.9, 0.05, 3.9), (5.2, 0.5, 4.5), (3.7, 1.15, 4.56), (3.25, 1.6, 4.54)], 0.025, "Noir")
 
-    # Affiche encadree : le plan d'un PC
-    m.boite((0.1, 6.0, 4.73), (2.5, 1.8, 0.05), "Bord", 0.02)
-    m.boite((0.1, 6.0, 4.7), (2.26, 1.56, 0.02), "Etiquette", 0)
-    for dx, dy, tx, ty in ((-0.45, 0.42, 1.0, 0.02), (-0.45, -0.42, 1.0, 0.02), (-0.95, 0, 0.02, 0.86), (0.05, 0, 0.02, 0.86),
-                           (-0.6, 0.15, 0.5, 0.02), (-0.6, -0.1, 0.5, 0.02), (0.6, 0.3, 0.6, 0.02), (0.6, 0.12, 0.45, 0.02),
-                           (0.6, -0.06, 0.6, 0.02), (0.6, -0.24, 0.3, 0.02)):
-        m.boite((0.1 + dx, 6.0 + dy, 4.687), (tx, ty, 0.004), "Noir", 0)
-    m.anneau((-0.1, 6.0, 4.687), 0.16, 0.14, 0.004, "z", "Accent", 20)
+    # Affiche encadree format galerie 1:1 (accueille Visuels/poster_atelier sans deformation)
+    m.boite((0.1, 6.05, 4.74), (2.34, 2.34, 0.06), "Bord", 0.025)
+    m.boite((0.1, 6.05, 4.708), (2.12, 2.12, 0.018), "Noir", 0)
+    m.boite((0.1, 6.05, 4.694), (1.96, 1.96, 0.012), "Poster", 0)
 
     # Panneau perfore clair dans son cadre de bois
     m.boite((-4.6, 4.6, 4.75), (4.9, 3.3, 0.06), "Bord", 0.02)
@@ -1361,6 +1547,142 @@ def ecran_pixels(m):
     m.boite((0, 0.06, 0.3), (1.2, 0.12, 0.8), "Noir", 0.03)
 
 
+def ecran_ultrawide(m):
+    """Moniteur incurve 34-49 pouces OLED pour Mon Setup (pose sur son pied V, courbure 1800R, halo arriere)."""
+    segments = 9
+    largeur_tot = 8.6
+    hauteur = 3.55
+    rayon = 17.0
+    bas = 1.45
+    yc = bas + hauteur / 2
+    pas_angle = (largeur_tot / rayon) / segments
+    l_seg = largeur_tot / segments + 0.03
+    for i in range(segments):
+        a = (i - (segments - 1) / 2) * pas_angle
+        sx = math.sin(a) * rayon
+        sz = (math.cos(a) - 1.0) * rayon
+        rot = Matrix.Rotation(-a, 4, "Z")
+        # Coque arriere ultra-fine
+        mat_coque = Matrix.Translation(vb((sx, yc, sz))) @ rot @ Matrix.Diagonal((l_seg + 0.04, 0.18, hauteur + 0.14, 1))
+        m.boite(None, None, "Noir", biseau=0, matrice=mat_coque)
+        # Dalle OLED incurvee
+        dz = -0.11
+        dx_d, dz_d = sx + math.sin(a) * dz, sz + math.cos(a) * dz
+        mat_dalle = Matrix.Translation(vb((dx_d, yc, dz_d))) @ rot @ Matrix.Diagonal((l_seg, 0.03, hauteur, 1))
+        m.boite(None, None, "DalleSetup", biseau=0, matrice=mat_dalle)
+        # Bandeau lumineux d'ambiance arriere
+        if 2 <= i <= 6:
+            dx_l, dz_l = sx + math.sin(a) * 0.11, sz + math.cos(a) * 0.11
+            mat_led = Matrix.Translation(vb((dx_l, yc, dz_l))) @ rot @ Matrix.Diagonal((l_seg * 0.9, 0.03, 0.12, 1))
+            m.boite(None, None, "Retro", biseau=0, matrice=mat_led)
+    # Colonne et pied en V aluminium brosse
+    m.boite((0, yc * 0.52, 0.45), (0.48, yc, 0.24), "Metal", 0.03)
+    m.boite((0, 0.08, 0.4), (0.9, 0.16, 0.85), "Metal", 0.03)
+    for cote in (-1, 1):
+        m.tube((0, 0.08, 0.4), (cote * 2.2, 0.08, -0.75), 0.11, "Metal", 12)
+
+
+def streamdeck(m):
+    """Controleur de stream incline a 15 touches LCD lumineuses + 4 encodeurs rotatifs."""
+    # Socle leste
+    m.boite((0, 0.08, 0.08), (1.42, 0.16, 1.05), "Sombre", 0.04)
+    # Corps principal incline a 40 degres vers l'utilisateur
+    inclinaison = Matrix.Rotation(math.radians(40), 4, "X")
+    base_mat = Matrix.Translation(vb((0, 0.56, 0.0))) @ inclinaison
+    m.boite(None, None, "Principal", biseau=0, matrice=base_mat @ Matrix.Diagonal((1.46, 0.26, 1.02, 1)))
+    m.boite(None, None, "Noir", biseau=0, matrice=base_mat @ Matrix.Translation((0, 0.135, 0)) @ Matrix.Diagonal((1.36, 0.02, 0.90, 1)))
+    # Grille 5x3 de touches LCD lumineuses
+    couleurs = ("LueurA", "LueurB", "LueurC", "Retro")
+    for r in range(3):
+        for c in range(5):
+            kx = -0.48 + c * 0.24
+            kz = 0.24 - r * 0.24
+            km = base_mat @ Matrix.Translation((kx, 0.165, kz)) @ Matrix.Diagonal((0.18, 0.045, 0.18, 1))
+            m.boite(None, None, couleurs[(r * 5 + c) % len(couleurs)], biseau=0, matrice=km)
+    # 4 molettes aluminium en bas (facon Stream Deck+)
+    for k in range(4):
+        kx = -0.42 + k * 0.28
+        km = base_mat @ Matrix.Translation((kx, 0.18, -0.37)) @ AXES["z"]
+        m.cylindre(None, 0.075, 0.11, None, "Metal", 16, matrice=km)
+
+
+def bras_micro(m):
+    """Bras de micro articule de broadcast (pince bureau, double pantographe, suspension araignee, micro dynamique XLR)."""
+    # Pince sur le bord du plateau
+    m.boite((0, 0.12, 0), (0.68, 0.24, 0.68), "Sombre", 0.03)
+    m.cylindre((0, 0.45, 0), 0.14, 0.48, "y", "Metal", 16)
+    # Segment inferieur double tube + articulation coude
+    p0, p1, p2, p3 = (0, 0.65, 0), (-0.25, 2.85, 0.55), (0.35, 4.15, -1.05), (0.45, 3.65, -1.75)
+    for dz in (-0.06, 0.06):
+        m.tube((p0[0], p0[1], p0[2] + dz), (p1[0], p1[1], p1[2] + dz), 0.042, "Principal", 10)
+    m.sphere(p1, 0.14, "Metal")
+    for dy in (-0.05, 0.05):
+        m.tube((p1[0], p1[1] + dy, p1[2]), (p2[0], p2[1] + dy, p2[2]), 0.038, "Principal", 10)
+    m.sphere(p2, 0.12, "Metal")
+    m.tube(p2, p3, 0.05, "Metal", 10)
+    # Etrier en U + corps micro broadcast dynamique (style SM7B / Wave)
+    m.anneau((p3[0], p3[1] - 0.18, p3[2] - 0.25), 0.34, 0.29, 0.06, "z", "Sombre", 24)
+    m.tube((p3[0], p3[1] - 0.18, p3[2] + 0.35), (p3[0], p3[1] - 0.22, p3[2] - 0.85), 0.22, "Noir", 20)
+    _ellipsoide(m, (p3[0], p3[1] - 0.23, p3[2] - 0.95), (0.25, 0.25, 0.32), "Sombre", 16)
+    m.anneau((p3[0], p3[1] - 0.20, p3[2] - 0.42), 0.235, 0.215, 0.04, "z", "Retro", 24)
+
+
+def hexagones_led(m):
+    """Composition murale studio de 11 hexagones LED biseautes 3D avec bordure sombre et diffuseur lumineux."""
+    r = 1.28
+    places = [(-3, 0), (-2, 1), (-2, -1), (-1, 0), (0, 1), (0, -1), (1, 0), (2, 1), (2, -1), (3, 0), (0, 0)]
+    for k, (cx, cy) in enumerate(places):
+        x = cx * r * 0.86
+        y = cy * r * 0.98 + (0.0 if cx % 2 == 0 else r * 0.12)
+        centre_cadre = (x, y, -0.07)
+        mat_cadre = Matrix.Translation(vb(centre_cadre)) @ AXES["z"] @ Matrix.Rotation(math.pi / 6, 4, "Z")
+        bmesh.ops.create_cone(m.bm, cap_ends=True, cap_tris=False, segments=6, radius1=r * 0.50, radius2=r * 0.47, depth=0.14, matrix=mat_cadre)
+        m._marquer("Noir", lambda f: False)
+        centre_led = (x, y, -0.145)
+        mat_led = Matrix.Translation(vb(centre_led)) @ AXES["z"] @ Matrix.Rotation(math.pi / 6, 4, "Z")
+        bmesh.ops.create_cone(m.bm, cap_ends=True, cap_tris=False, segments=6, radius1=r * 0.43, radius2=r * 0.41, depth=0.04, matrix=mat_led)
+        m._marquer(("LueurA", "LueurB", "LueurC")[k % 3], lambda f: False)
+
+
+def interface_audio(m):
+    """Interface audio USB/XLR et DAC studio de bureau (aluminium brosse, potentiometre volume LED, 2 entrees XLR, VU-metre)."""
+    # Boitier aluminium brosse
+    m.boite((0, 0.30, 0), (2.15, 0.58, 1.32), "Principal", 0.05)
+    m.boite((0, 0.30, -0.665), (2.06, 0.50, 0.025), "Noir", 0.01)
+    # 2 prises combo XLR/TRS a gauche
+    for ix in (-0.72, -0.26):
+        m.cylindre((ix, 0.30, -0.68), 0.15, 0.04, "z", "Metal", 20)
+        m.cylindre((ix, 0.30, -0.702), 0.10, 0.02, "z", "Sombre", 16)
+        m.cylindre((ix, 0.48, -0.69), 0.075, 0.09, "z", "Sombre", 16)
+        m.anneau((ix, 0.48, -0.685), 0.098, 0.078, 0.015, "z", "LueurVert", 20)
+    # Gros potentiometre de monitoring central + anneau lumineux
+    m.cylindre((0.42, 0.32, -0.72), 0.17, 0.14, "z", "Metal", 28)
+    m.anneau((0.42, 0.32, -0.682), 0.21, 0.18, 0.018, "z", "LueurA", 28)
+    # VU-metre LED 5 segments + sortie casque a droite
+    for k in range(5):
+        m.boite((0.06, 0.14 + k * 0.08, -0.682), (0.09, 0.045, 0.015), "LueurVert" if k < 4 else "LueurA", 0)
+    m.cylindre((0.82, 0.24, -0.685), 0.06, 0.04, "z", "Metal", 14)
+    # Pieds anti-derapants
+    for px in (-0.85, 0.85):
+        for pz in (-0.45, 0.45):
+            m.cylindre((px, 0.015, pz), 0.09, 0.03, "y", "Noir", 12)
+
+
+def panneaux_acoustiques(m):
+    """Ensemble mural de 6 panneaux acoustiques en feutre gris anthracite et lamelles bois."""
+    for ix in range(3):
+        for iy in range(2):
+            cx = (ix - 1) * 3.1
+            cy = (iy - 0.5) * 3.1
+            m.boite((cx, cy, -0.10), (2.75, 2.75, 0.18), "Sombre", 0.05)
+            # Relief acoustique en lamelles bois ou vagues
+            for k in range(5):
+                if (ix + iy) % 2 == 0:
+                    m.boite((cx - 1.0 + k * 0.5, cy, -0.22), (0.24, 2.45, 0.10), "Bois", 0.02)
+                else:
+                    m.boite((cx, cy - 1.0 + k * 0.5, -0.22), (2.45, 0.24, 0.10), "Principal", 0.02)
+
+
 MODELES_SETUP = {
     "setup-bureau-105": (bureau, (10.5, 5.0)), "setup-bureau-140": (bureau, (14.0, 6.0)), "setup-bureau-160": (bureau, (16.0, 8.0)),
     "setup-bureau-debout": (bureau, (16.0, 8.0, 7.4, True)), "setup-bureau-angle": (bureau_angle, ()),
@@ -1381,24 +1703,36 @@ MODELES_SETUP = {
     "setup-rehausse": (rehausse, ()), "setup-hub": (hub, ()), "setup-tableau-perfore": (tableau_perfore, ()),
     "setup-plante": (plante, ()), "setup-plantes-briques": (plante, (False,)), "setup-etagere": (etagere, ()),
     "setup-caisson-tiroirs": (caisson_tiroirs, ()), "setup-cadre": (cadre, ()), "setup-ecran-pixels": (ecran_pixels, ()),
+    # Nouveaux props 3D V5
+    "setup-ecran-ultrawide": (ecran_ultrawide, ()), "setup-streamdeck": (streamdeck, ()),
+    "setup-bras-micro": (bras_micro, ()), "setup-hexagones-led": (hexagones_led, ()),
+    "setup-interface-audio": (interface_audio, ()), "setup-panneaux-acoustiques": (panneaux_acoustiques, ()),
 }
 
 
 # Cle du modele -> (fonction, arguments). Les cles sont celles de Piece.CleModele() dans Unity.
 MODELES = {"alim": (alimentation, ()), "cm-atx": (carte_mere, (True,)), "cm-matx": (carte_mere, (False,)),
            "cpu-amd": (processeur, (False,)), "cpu-intel": (processeur, (True,)),
-           "refroid-tour": (ventirad, ("tour",)), "refroid-double": (ventirad, ("double",)), "refroid-bas": (ventirad, ("bas",)),
+           "refroid-tour": (ventirad, ("tour",)), "refroid-double": (ventirad, ("double",)),
+           "refroid-double-pro": (ventirad, ("double-pro",)), "refroid-bas": (ventirad, ("bas",)),
            "ram-2": (memoire, (2,)), "ram-4": (memoire, (4,)), "ssd": (ssd, ()),
            "hdd": (disque_dur, ()), "ssd-sata": (ssd_sata, ()),
-           "wifi": (carte_extension, (True,)), "reseau": (carte_extension, (False,))}
+           "wifi": (carte_extension, (True,)), "reseau": (carte_extension, (False,)),
+           # Nouveaux modeles PC V5
+           "boitier-panoramique": (boitier_panoramique, (4.7,)),
+           "boitier-panoramique-52": (boitier_panoramique, (5.2,)),
+           "vitre-panoramique": (vitre_panoramique, (4.7,)),
+           "vitre-panoramique-52": (vitre_panoramique, (5.2,)),
+           "boitier-compact": (boitier_compact, (4.3,)),
+           "vitre-compact": (vitre, (4.3,)),
+           "gpu-flagship": (carte_graphique_flagship, ())}
 for h in HAUTEURS_BOITIER:
     cle = str(round(h * 10))
     MODELES["boitier-" + cle] = (boitier, (h, False))
     MODELES["boitier-" + cle + "-plein"] = (boitier, (h, True))
     for radiateur in (240, 360, 420):
         MODELES[f"refroid-aio{radiateur}-{cle}"] = (watercooling, (radiateur, h))
-    # Variante a ecran sur la pompe (un seul produit du catalogue : un 360 mm)
-    MODELES[f"refroid-aio360e-{cle}"] = (watercooling, (360, h, True))
+        MODELES[f"refroid-aio{radiateur}e-{cle}"] = (watercooling, (radiateur, h, True))
     for nombre in (2, 3):
         MODELES[f"ventilos-{nombre}-{cle}"] = (ventilateurs_haut, (nombre, h))
     MODELES["vitre-" + cle] = (vitre, (h,))

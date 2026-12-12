@@ -5,14 +5,16 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Charpente de l'interface de l'atelier : bandeau du haut, panneau de gauche, panneau de droite,
-    // panneau du bas, zone flottante au centre et fenetre modale. Le contenu de chaque mode est rempli par
-    // VueMontage et VueComprendre, qui ecrivent dans les conteneurs publics ci-dessous.
+    // Charpente V5 de l'interface de l'atelier :
+    // - Bandeau du haut (marque, Monter/Comprendre/Academie, Jeu/IA, telemetrie live, ma config, alimentation, menu)
+    // - Barre flottante camera & modes 3D en haut de la vue 3D (angles F1-F6, Vision IR T, Studio RGB G, Eclatee E)
+    // - Etiquettes thermiques 3D projetees quand VisionThermique est active
+    // - Panneaux gauche (etapes), droite (catalogue), bas (diagnostic 5 onglets), zone flottante et fenetre modale V5.
     [RequireComponent(typeof(UIDocument))]
     public class InterfaceAtelier : MonoBehaviour
     {
         static InterfaceAtelier instance;
-        static bool basReplie;      // panneau du bas reduit a son titre, pour laisser la place a la vue 3D
+        static bool basReplie;
 
         public Atelier atelier;
         public Comprendre comprendre;
@@ -24,15 +26,15 @@ namespace PCArchitecte
 
         UIDocument document;
         Camera cam;
-        VisualElement bandeauHaut, zoneMilieu, blocObjectif, coucheEtiquettes, panneauGuide, coucheModale, corpsBas;
-        Label texteBudget, bulle;
-        Button boutonMonter, boutonComprendre, boutonGamer, boutonIA, boutonAllumer, boutonEcran, boutonConfig, boutonReplier;
+        VisualElement bandeauHaut, zoneMilieu, blocObjectif, blocTelemetrie, coucheEtiquettes, coucheReperes, coucheEclatee, coucheThermique, panneauGuide, coucheModale, corpsBas, barreCamera, legendeThermique;
+        Label texteBudget, bulle, labelWatts, labelScoreTel, labelPerfTel;
+        Button boutonMonter, boutonComprendre, boutonAcademie, boutonGamer, boutonIA, boutonAllumer, boutonEcran, boutonConfig, boutonReplier;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
         readonly List<Label> etiquettesDebit = new List<Label>();
         readonly Dictionary<Emplacement, Button> etiquettesLibres = new Dictionary<Emplacement, Button>();
         readonly Dictionary<Finition, Button> etiquettesGestes = new Dictionary<Finition, Button>();
-        VisualElement coucheReperes, coucheEclatee;
         readonly Dictionary<Emplacement, Label> etiquettesEclatee = new Dictionary<Emplacement, Label>();
+        readonly List<VisualElement> etiquettesThermiques = new List<VisualElement>();
         Label indicePhoto;
         float finBulle;
         float prixAffiche = -1f;
@@ -63,15 +65,23 @@ namespace PCArchitecte
             atelier.Annees.Change += Rafraichir;
             atelier.Reconnaissance.Change += Rafraichir;
             atelier.InterfaceChange += Rafraichir;
+            atelier.CommandeChange += Rafraichir;
             atelier.Config.BiosChange += Rafraichir;
             atelier.Config.SystemeChange += Rafraichir;
+            if (atelier.Orbite != null) atelier.Orbite.PresetChange += _ => RafraichirBarreCamera();
+            atelier.SessionOC.Change += SurSessionOC;
             gameObject.AddComponent<InterfaceMenus>();
             Rafraichir();
         }
 
         void OnDestroy() => FiltresCatalogue.Change -= Rafraichir;
 
-        // Vrai quand le joueur tape dans un champ de texte : les raccourcis du clavier se taisent.
+        void SurSessionOC()
+        {
+            if (VueOverclock.IgnorerNotification || atelier.OutilOuvert != Outil.Overclock) return;
+            if (!VueOverclock.MettreAJourStress(atelier)) Rafraichir();
+        }
+
         public static bool SaisieEnCours
         {
             get
@@ -84,7 +94,6 @@ namespace PCArchitecte
             }
         }
 
-        // Vrai si la souris est au-dessus d'un panneau de l'interface (coordonnees ecran, origine en bas).
         public static bool PointeurSurInterface(Vector2 positionEcran)
         {
             if (instance == null || instance.document == null) return false;
@@ -95,7 +104,6 @@ namespace PCArchitecte
             return dessous != null && dessous != racine;
         }
 
-        // Reconstruit toute l'interface (changement de langue ou de taille de texte).
         public static void ToutReconstruire()
         {
             if (instance == null) return;
@@ -114,49 +122,48 @@ namespace PCArchitecte
             return c;
         }
 
-        // Rail qui reunit deux ou trois boutons en un seul controle (modes, objectif).
         static VisualElement Rail()
         {
             var r = Ui.Ligne();
-            r.style.backgroundColor = Ui.FondDiscret;
+            r.style.backgroundColor = Ui.FondRail;
             Ui.Remplissage(r, 3, 3);
-            Ui.Arrondir(r, 14);
+            Ui.Arrondir(r, 12);
+            Ui.Border(r, 1, Ui.Trait);
             return r;
         }
 
         void Construire()
         {
             var racine = document.rootVisualElement;
-            // On garde les ecrans ajoutes par d'autres composants (menus) : seuls nos elements sont refaits.
-            foreach (var e in new VisualElement[] { coucheEtiquettes, coucheReperes, coucheEclatee, indicePhoto, bandeauHaut, zoneMilieu, bulle, panneauGuide, coucheModale })
+            foreach (var e in new VisualElement[] { coucheEtiquettes, coucheReperes, coucheEclatee, coucheThermique, indicePhoto, bandeauHaut, zoneMilieu, bulle, panneauGuide, coucheModale })
                 if (e != null) e.RemoveFromHierarchy();
             etiquettesEclatee.Clear();
             etiquettesLibres.Clear();
             etiquettesGestes.Clear();
             etiquettes.Clear();
             etiquettesDebit.Clear();
+            etiquettesThermiques.Clear();
 
-            racine.pickingMode = PickingMode.Position;   // voir Pointeur : la racine donne sa forme au pointeur au-dessus de la vue 3D
+            racine.pickingMode = PickingMode.Position;
             Ui.AppliquerPolice(racine);
             racine.style.flexGrow = 1;
-            racine.style.paddingLeft = racine.style.paddingRight = racine.style.paddingTop = racine.style.paddingBottom = 16;
+            racine.style.paddingLeft = racine.style.paddingRight = racine.style.paddingTop = racine.style.paddingBottom = 14;
 
-            // Etiquettes posees sur la vue 3D (mode Comprendre), sous les panneaux.
+            // Couche 0 : etiquettes mode Comprendre
             coucheEtiquettes = Couche();
             racine.Insert(0, coucheEtiquettes);
             foreach (Noeud n in Enum.GetValues(typeof(Noeud)))
             {
-                var e = Ui.Texte(Comprendre.Nom(n), 14, Palette.Texte, true);
+                var e = Ui.Texte(Comprendre.Nom(n), 13, Palette.Texte, true);
                 e.pickingMode = PickingMode.Ignore;
                 e.style.position = Position.Absolute;
                 e.style.backgroundColor = Ui.Fond;
                 Ui.Remplissage(e, 8, 3);
                 Ui.Arrondir(e, 7);
+                Ui.Border(e, 1, Ui.Trait);
                 coucheEtiquettes.Add(e);
                 etiquettes[n] = e;
             }
-
-            // Petites etiquettes de debit, une par flux affiche.
             for (int i = 0; i < 6; i++)
             {
                 var d = Ui.Texte("", 12, Palette.Texte, true);
@@ -169,7 +176,7 @@ namespace PCArchitecte
                 etiquettesDebit.Add(d);
             }
 
-            // Etiquettes des emplacements libres (mode Monter) : un clic choisit l'emplacement.
+            // Couche 1 : etiquettes emplacements libres & gestes
             coucheReperes = Couche();
             racine.Insert(1, coucheReperes);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
@@ -179,17 +186,15 @@ namespace PCArchitecte
                 Ui.Nettoyer(b);
                 b.focusable = false;
                 b.style.position = Position.Absolute;
-                b.style.fontSize = 13;
+                b.style.fontSize = 12;
                 b.style.unityFontStyleAndWeight = FontStyle.Bold;
                 Ui.Remplissage(b, 9, 3);
-                Ui.Border(b, 1, Palette.Or);
+                Ui.Border(b, 1, Palette.OrAccent);
                 Ui.Arrondir(b, 12);
                 b.style.display = DisplayStyle.None;
                 coucheReperes.Add(b);
                 etiquettesLibres[e] = b;
             }
-
-            // Etiquettes vertes des gestes a faire : un clic fait le geste.
             foreach (var f in Finitions.Toutes)
             {
                 var finition = f;
@@ -197,9 +202,9 @@ namespace PCArchitecte
                 Ui.Nettoyer(b);
                 b.focusable = false;
                 b.style.position = Position.Absolute;
-                b.style.fontSize = 13;
+                b.style.fontSize = 12;
                 b.style.unityFontStyleAndWeight = FontStyle.Bold;
-                Ui.Remplissage(b, 10, 3);
+                Ui.Remplissage(b, 9, 3);
                 Ui.Border(b, 1, Palette.Valide);
                 b.style.backgroundColor = Palette.Alpha(Color.Lerp(Palette.Valide, Ui.Encre, 0.82f), 0.96f);
                 b.style.color = Palette.Valide;
@@ -209,16 +214,16 @@ namespace PCArchitecte
                 etiquettesGestes[f] = b;
             }
 
-            // Etiquettes de la vue eclatee : le nom de chaque piece, pres d'elle.
+            // Couche 2 : vue eclatee
             coucheEclatee = Couche();
             racine.Insert(2, coucheEclatee);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
-                var l = Ui.Texte(Catalogue.Nom(e), 13, Palette.Texte, true);
+                var l = Ui.Texte(Catalogue.Nom(e), 12, Palette.Texte, true);
                 l.pickingMode = PickingMode.Ignore;
                 l.style.position = Position.Absolute;
                 l.style.backgroundColor = Ui.Fond;
-                l.style.maxWidth = 300;
+                l.style.maxWidth = 280;
                 l.style.whiteSpace = WhiteSpace.Normal;
                 Ui.Remplissage(l, 9, 4);
                 l.style.borderLeftWidth = 3;
@@ -228,8 +233,38 @@ namespace PCArchitecte
                 etiquettesEclatee[e] = l;
             }
 
-            // Aide du mode photo, en bas de l'ecran.
-            indicePhoto = Ui.Texte("", 15, Palette.Texte, true);
+            // Couche 3 : etiquettes 3D Vision Thermique IR
+            coucheThermique = Couche();
+            racine.Insert(3, coucheThermique);
+            for (int i = 0; i < 12; i++)
+            {
+                var pill = Ui.Ligne();
+                pill.pickingMode = PickingMode.Ignore;
+                pill.style.position = Position.Absolute;
+                pill.style.backgroundColor = Palette.Alpha(new Color(0.04f, 0.07f, 0.11f), 0.92f);
+                Ui.Remplissage(pill, 8, 4);
+                Ui.Arrondir(pill, 10);
+                Ui.Border(pill, 1, Ui.TraitFort);
+                var dot = new VisualElement { name = "dot", pickingMode = PickingMode.Ignore };
+                dot.style.width = dot.style.height = 9;
+                dot.style.marginRight = 6;
+                Ui.Arrondir(dot, 5);
+                pill.Add(dot);
+                var nom = Ui.Texte("", 11, new Color(0.84f, 0.91f, 0.96f), true);
+                nom.name = "nom";
+                nom.pickingMode = PickingMode.Ignore;
+                nom.style.marginRight = 6;
+                pill.Add(nom);
+                var deg = Ui.Texte("", 12, Color.white, true);
+                deg.name = "deg";
+                deg.pickingMode = PickingMode.Ignore;
+                pill.Add(deg);
+                pill.style.display = DisplayStyle.None;
+                coucheThermique.Add(pill);
+                etiquettesThermiques.Add(pill);
+            }
+
+            indicePhoto = Ui.Texte("", 15, Palette.BlancMateriau, true);
             indicePhoto.pickingMode = PickingMode.Ignore;
             indicePhoto.style.position = Position.Absolute;
             indicePhoto.style.bottom = 26;
@@ -239,170 +274,239 @@ namespace PCArchitecte
             indicePhoto.style.display = DisplayStyle.None;
             racine.Add(indicePhoto);
 
-            // ---- Bandeau du haut : marque, modes, objectif, configuration, mise sous tension, menu
+            // ---- Bandeau du haut V5 : compact, aere et zero debordement a 1536px comme 1920px
             bandeauHaut = Ui.Panneau();
-            Ui.Remplissage(bandeauHaut, 14, 9);
+            Ui.Remplissage(bandeauHaut, 12, 7);
             bandeauHaut.style.flexDirection = FlexDirection.Row;
             bandeauHaut.style.alignItems = Align.Center;
-            bandeauHaut.style.marginBottom = 12;
+            bandeauHaut.style.marginBottom = 10;
             bandeauHaut.style.flexShrink = 0;
-            racine.Insert(3, bandeauHaut);
+            racine.Insert(4, bandeauHaut);
 
             var marque = Ui.Ligne();
+            marque.style.flexShrink = 0;
+            marque.style.marginRight = 14;
             var logo = new Image { image = Resources.Load<Texture2D>("Icone"), scaleMode = ScaleMode.ScaleToFit };
-            logo.style.width = logo.style.height = 36;
-            logo.style.marginRight = 10;
+            logo.style.width = logo.style.height = 30;
+            logo.style.marginRight = 8;
             marque.Add(logo);
-            marque.Add(Ui.Texte("PC Architecte", 22, Palette.Texte, true));
-            marque.style.width = 300;
+            marque.Add(Ui.Texte("PC Architecte", 18, Palette.Texte, true));
             bandeauHaut.Add(marque);
 
+            // Modes : Monter / Comprendre / Academie
             var modes = Rail();
-            boutonMonter = Ui.BoutonPicto("outil", Tr.T("Monter"), () => comprendre.Activer(false));
-            boutonComprendre = Ui.BoutonPicto("livre", Tr.T("Comprendre"), () => comprendre.Activer(true));
+            modes.style.flexShrink = 0;
+            boutonMonter = Ui.BoutonPicto("outil", Tr.T("Monter"), () => { if (atelier.OutilOuvert == Outil.Academie) atelier.Ouvrir(Outil.Aucun); comprendre.Activer(false); }, false, 15);
+            Ui.Remplissage(boutonMonter, 10, 6);
+            boutonComprendre = Ui.BoutonPicto("livre", Tr.T("Comprendre"), () => { if (atelier.OutilOuvert == Outil.Academie) atelier.Ouvrir(Outil.Aucun); comprendre.Activer(true); }, false, 15);
+            Ui.Remplissage(boutonComprendre, 10, 6);
+            boutonAcademie = Ui.BoutonPicto("academie", Tr.T("Académie"), () => atelier.Ouvrir(Outil.Academie), false, 15);
+            Ui.Remplissage(boutonAcademie, 10, 6);
             modes.Add(boutonMonter);
             modes.Add(boutonComprendre);
+            modes.Add(boutonAcademie);
             bandeauHaut.Add(modes);
 
+            // Objectif : Jeu / IA
             blocObjectif = Rail();
-            blocObjectif.style.marginLeft = 12;
-            boutonGamer = Ui.BoutonPicto("manette", Tr.T("PC gamer"), () => atelier.Config.DefinirObjectif(Objectif.Gamer));
-            boutonIA = Ui.BoutonPicto("ia", Tr.T("PC pour l'IA"), () => atelier.Config.DefinirObjectif(Objectif.IA));
+            blocObjectif.style.marginLeft = 8;
+            blocObjectif.style.flexShrink = 0;
+            boutonGamer = Ui.BoutonPicto("manette", Tr.T("Jeu"), () => atelier.Config.DefinirObjectif(Objectif.Gamer), false, 15);
+            Ui.Remplissage(boutonGamer, 10, 6);
+            boutonIA = Ui.BoutonPicto("ia", Tr.T("IA"), () => atelier.Config.DefinirObjectif(Objectif.IA), false, 15);
+            Ui.Remplissage(boutonIA, 10, 6);
             blocObjectif.Add(boutonGamer);
             blocObjectif.Add(boutonIA);
             bandeauHaut.Add(blocObjectif);
 
+            // Bandeau telemetrie live (Watts · Score · FPS 1440p / VRAM)
+            blocTelemetrie = Ui.Ligne();
+            blocTelemetrie.style.marginLeft = 10;
+            blocTelemetrie.style.backgroundColor = Ui.FondRail;
+            Ui.Remplissage(blocTelemetrie, 10, 5);
+            Ui.Arrondir(blocTelemetrie, 10);
+            Ui.Border(blocTelemetrie, 1, Ui.Trait);
+            blocTelemetrie.style.flexShrink = 1;
+            var pictoW = Pictos.Creer("eclair", 14, Palette.OrAccent);
+            pictoW.style.marginRight = 4;
+            blocTelemetrie.Add(pictoW);
+            labelWatts = Ui.Texte("0 W", 13, Palette.Texte, true);
+            labelWatts.style.marginRight = 10;
+            blocTelemetrie.Add(labelWatts);
+            blocTelemetrie.Add(Ui.SeparateurVertical(14, 4));
+            labelScoreTel = Ui.Texte("0/100", 13, Palette.Accent, true);
+            labelScoreTel.style.marginLeft = 4;
+            labelScoreTel.style.marginRight = 10;
+            blocTelemetrie.Add(labelScoreTel);
+            blocTelemetrie.Add(Ui.SeparateurVertical(14, 4));
+            labelPerfTel = Ui.Texte("—", 13, Palette.Valide, true);
+            labelPerfTel.style.marginLeft = 4;
+            blocTelemetrie.Add(labelPerfTel);
+            bandeauHaut.Add(blocTelemetrie);
+
             bandeauHaut.Add(Ui.Ressort());
 
-            // Le prix du montage ouvre « Ma configuration » : la liste complete, avec references et total.
+            // Bouton Ma configuration (budget + total)
             boutonConfig = new Button(() => atelier.Ouvrir(Outil.Recap));
             Ui.Nettoyer(boutonConfig);
             boutonConfig.style.flexDirection = FlexDirection.Row;
             boutonConfig.style.alignItems = Align.Center;
-            Ui.Remplissage(boutonConfig, 12, 5);
-            Ui.Arrondir(boutonConfig, 12);
+            boutonConfig.style.flexShrink = 0;
+            Ui.Remplissage(boutonConfig, 10, 4);
+            Ui.Arrondir(boutonConfig, 10);
             Ui.Douceur(boutonConfig);
             boutonConfig.style.backgroundColor = Ui.FondDiscret;
+            Ui.Border(boutonConfig, 1, Ui.Trait);
             boutonConfig.RegisterCallback<MouseEnterEvent>(_ => boutonConfig.style.backgroundColor = Ui.FondSurvol);
             boutonConfig.RegisterCallback<MouseLeaveEvent>(_ => boutonConfig.style.backgroundColor = Ui.FondDiscret);
             Ui.SuivreFocus(boutonConfig);
-            var pictoListe = Pictos.Creer("liste", 22, Palette.Or);
-            pictoListe.style.marginRight = 10;
+            var pictoListe = Pictos.Creer("liste", 18, Palette.OrAccent);
+            pictoListe.style.marginRight = 8;
             boutonConfig.Add(pictoListe);
-            var colonnePrix = new VisualElement();
-            colonnePrix.pickingMode = PickingMode.Ignore;
-            var titrePrix = Ui.TitreSection(Tr.T("Ma configuration"));
+            var colonnePrix = new VisualElement { pickingMode = PickingMode.Ignore };
+            var titrePrix = Ui.TitreSection(Tr.T("Config"));
             titrePrix.pickingMode = PickingMode.Ignore;
             colonnePrix.Add(titrePrix);
-            texteBudget = Ui.Texte("0 €", 22, Palette.Or, true);
+            texteBudget = Ui.Texte("0 €", 18, Palette.OrAccent, true);
             texteBudget.pickingMode = PickingMode.Ignore;
             colonnePrix.Add(texteBudget);
             boutonConfig.Add(colonnePrix);
             bandeauHaut.Add(boutonConfig);
 
-            boutonAllumer = Ui.BoutonPicto("allumer", Tr.T("Allumer le PC"), () => { if (atelier.Banc.Etat == EtatBanc.Eteint) atelier.Banc.Allumer(); else atelier.Banc.Eteindre(); });
-            boutonAllumer.style.marginLeft = 10;
+            boutonAllumer = Ui.BoutonPicto("allumer", Tr.T("Allumer"), () => { if (atelier.Banc.Etat == EtatBanc.Eteint) atelier.Banc.Allumer(); else atelier.Banc.Eteindre(); }, false, 16);
+            Ui.Remplissage(boutonAllumer, 11, 7);
+            boutonAllumer.style.marginLeft = 8;
+            boutonAllumer.style.flexShrink = 0;
             bandeauHaut.Add(boutonAllumer);
-            boutonEcran = Ui.BoutonPicto("ecran", Tr.T("Voir l'écran"), () => atelier.OuvrirEcran(), true);
-            boutonEcran.style.marginLeft = 8;
+
+            boutonEcran = Ui.BoutonPicto("ecran", Tr.T("Écran"), () => atelier.OuvrirEcran(), true, 16);
+            Ui.Remplissage(boutonEcran, 11, 7);
+            boutonEcran.style.marginLeft = 6;
+            boutonEcran.style.flexShrink = 0;
             bandeauHaut.Add(boutonEcran);
-            var menu = Ui.BoutonPicto("menu", null, () => atelier.AllerA(EtatJeu.Pause), false, 20);
+
+            var menu = Ui.BoutonPicto("menu", null, () => atelier.AllerA(EtatJeu.Pause), false, 18);
+            Ui.Remplissage(menu, 8, 8);
             menu.tooltip = Tr.T("Menu");
-            menu.style.marginLeft = 8;
+            menu.style.marginLeft = 6;
+            menu.style.flexShrink = 0;
             bandeauHaut.Add(menu);
 
-            // ---- Zone centrale
+            // ---- Zone centrale (Gauche + Centre 3D + Droite)
             zoneMilieu = new VisualElement();
             zoneMilieu.pickingMode = PickingMode.Ignore;
             zoneMilieu.style.flexDirection = FlexDirection.Row;
             zoneMilieu.style.flexGrow = 1;
             zoneMilieu.style.flexShrink = 1;
-            racine.Insert(4, zoneMilieu);
+            racine.Insert(5, zoneMilieu);
 
-            // Gauche
+            // Gauche : etapes du montage (ou scenarios Comprendre)
             var gauche = Ui.Panneau();
-            Ui.Remplissage(gauche, 14, 14);
-            gauche.style.width = 330;
+            Ui.Remplissage(gauche, 12, 12);
+            gauche.style.width = 320;
             gauche.style.flexShrink = 0;
             gauche.style.alignSelf = Align.FlexStart;
             gauche.style.maxHeight = Length.Percent(100);
-            titreGauche = Ui.Texte("", 20, Palette.Texte, true);
-            titreGauche.style.marginLeft = 4;
+            titreGauche = Ui.Texte("", 19, Palette.Texte, true);
+            titreGauche.style.marginLeft = 3;
+            titreGauche.style.flexShrink = 0;
             gauche.Add(titreGauche);
             enteteGauche = new VisualElement();
-            enteteGauche.style.marginLeft = enteteGauche.style.marginRight = 4;
+            enteteGauche.style.marginLeft = enteteGauche.style.marginRight = 3;
+            enteteGauche.style.flexShrink = 0;
             gauche.Add(enteteGauche);
             var defilementGauche = Ui.Defilement();
-            defilementGauche.style.marginTop = 10;
+            defilementGauche.style.marginTop = 8;
             gauche.Add(defilementGauche);
             listeGauche = defilementGauche.contentContainer;
             piedGauche = new VisualElement();
-            piedGauche.style.marginLeft = piedGauche.style.marginRight = 4;
+            piedGauche.style.marginLeft = piedGauche.style.marginRight = 3;
             piedGauche.style.flexShrink = 0;
-            enteteGauche.style.flexShrink = 0;
-            titreGauche.style.flexShrink = 0;
             gauche.Add(piedGauche);
             zoneMilieu.Add(gauche);
 
-            // Centre : vue 3D libre, zone flottante, barre d'outils, aide, panneau du bas
+            // Centre : haut (camera + legende IR) | espace 3D libre | bas (flottant + outils + diagnostic)
             var centre = new VisualElement();
             centre.pickingMode = PickingMode.Ignore;
             centre.style.flexGrow = 1;
             centre.style.flexBasis = 0;
             centre.style.flexShrink = 1;
-            centre.style.justifyContent = Justify.FlexEnd;
-            centre.style.paddingLeft = centre.style.paddingRight = 12;
+            centre.style.justifyContent = Justify.SpaceBetween;
+            centre.style.paddingLeft = centre.style.paddingRight = 10;
             zoneMilieu.Add(centre);
 
-            panneauFlottant = Ui.Panneau();
-            panneauFlottant.style.marginBottom = 10;
-            panneauFlottant.style.display = DisplayStyle.None;
-            centre.Add(panneauFlottant);
+            var hautCentre = new VisualElement { pickingMode = PickingMode.Ignore };
+            hautCentre.style.alignItems = Align.Center;
+            hautCentre.style.flexShrink = 0;
+            centre.Add(hautCentre);
 
-            // Barre d'outils : une rangee de pictogrammes legendes, sur un fond plein.
+            barreCamera = Ui.BarreFlottante();
+            barreCamera.style.marginTop = 2;
+            barreCamera.style.maxWidth = Length.Percent(100);
+            hautCentre.Add(barreCamera);
+
+            legendeThermique = ConstruireLegendeThermique();
+            legendeThermique.style.marginTop = 6;
+            legendeThermique.style.display = DisplayStyle.None;
+            hautCentre.Add(legendeThermique);
+
+            var basCentre = new VisualElement { pickingMode = PickingMode.Ignore };
+            basCentre.style.flexShrink = 0;
+            centre.Add(basCentre);
+
+            panneauFlottant = Ui.Panneau();
+            panneauFlottant.style.marginBottom = 8;
+            panneauFlottant.style.display = DisplayStyle.None;
+            basCentre.Add(panneauFlottant);
+
             barreOutils = Ui.Ligne();
             barreOutils.style.justifyContent = Justify.Center;
             barreOutils.style.alignSelf = Align.Center;
             barreOutils.style.backgroundColor = Ui.Fond;
-            Ui.Remplissage(barreOutils, 6, 5);
-            barreOutils.style.marginBottom = 6;
+            Ui.Remplissage(barreOutils, 5, 4);
+            barreOutils.style.marginBottom = 7;
             Ui.Border(barreOutils, 1, Ui.Trait);
             Ui.Arrondir(barreOutils, Ui.Rayon);
             barreOutils.style.maxWidth = Length.Percent(100);
-            centre.Add(barreOutils);
+            basCentre.Add(barreOutils);
 
-            aide = Ui.Texte("", 13, Palette.Alpha(Palette.Texte, 0.7f));
+            aide = Ui.Texte("", 12, Palette.Alpha(Palette.BlancMateriau, 0.88f));
             aide.pickingMode = PickingMode.Ignore;
             aide.style.unityTextAlign = TextAnchor.MiddleCenter;
-            aide.style.marginBottom = 8;
+            aide.style.alignSelf = Align.Center;
+            aide.style.backgroundColor = Palette.Alpha(Ui.Encre, 0.56f);
+            Ui.Remplissage(aide, 10, 2);
+            Ui.Arrondir(aide, 8);
+            aide.style.marginTop = 2;
+            aide.style.marginBottom = 10;
             aide.style.textShadow = new TextShadow { offset = new Vector2(0, 1), blurRadius = 4, color = Color.black };
-            centre.Add(aide);
+            basCentre.Add(aide);
 
             var bas = Ui.Panneau();
-            Ui.Remplissage(bas, 16, 12);
-            centre.Add(bas);
+            Ui.Remplissage(bas, 14, 10);
+            basCentre.Add(bas);
             var enTete = Ui.Ligne();
             bas.Add(enTete);
-            titreBas = Ui.Texte("", 20, Palette.Texte, true);
+            titreBas = Ui.Texte("", 18, Palette.Texte, true);
             enTete.Add(titreBas);
             enTete.Add(Ui.Ressort());
-            infoBas = Ui.Texte("", 14, Palette.TexteDoux, true);
-            infoBas.style.marginRight = 10;
+            infoBas = Ui.Texte("", 13, Palette.TexteDoux, true);
+            infoBas.style.marginRight = 8;
             enTete.Add(infoBas);
-            boutonReplier = Ui.BoutonPicto(basReplie ? "chevron-haut" : "chevron-bas", null, () => { basReplie = !basReplie; Construire(); Rafraichir(); }, false, 14);
-            Ui.Remplissage(boutonReplier, 7, 7);
+            boutonReplier = Ui.BoutonPicto(basReplie ? "chevron-haut" : "chevron-bas", null, () => { basReplie = !basReplie; Construire(); Rafraichir(); }, false, 13);
+            Ui.Remplissage(boutonReplier, 6, 6);
             boutonReplier.tooltip = basReplie ? Tr.T("Déplier") : Tr.T("Replier");
             enTete.Add(boutonReplier);
 
             ligneScore = Ui.Ligne();
-            ligneScore.style.marginTop = 6;
+            ligneScore.style.marginTop = 5;
             bas.Add(ligneScore);
-            titreScore = Ui.Texte("", 14, Palette.TexteDoux);
-            titreScore.style.width = 150;
+            titreScore = Ui.Texte("", 13, Palette.TexteDoux);
+            titreScore.style.width = 136;
             ligneScore.Add(titreScore);
-            barreScore = Ui.Jauge(ligneScore);
-            texteScore = Ui.Texte("0", 20, Palette.Texte, true);
-            texteScore.style.width = 90;
+            barreScore = Ui.Jauge(ligneScore, 8);
+            texteScore = Ui.Texte("0", 18, Palette.Texte, true);
+            texteScore.style.width = 82;
             texteScore.style.unityTextAlign = TextAnchor.MiddleRight;
             ligneScore.Add(texteScore);
 
@@ -410,32 +514,31 @@ namespace PCArchitecte
             corpsBas.style.display = basReplie ? DisplayStyle.None : DisplayStyle.Flex;
             bas.Add(corpsBas);
             ongletsBas = new VisualElement();
-            ongletsBas.style.marginTop = 8;
+            ongletsBas.style.marginTop = 6;
             corpsBas.Add(ongletsBas);
             var details = Ui.Defilement();
-            details.style.maxHeight = 174;
+            details.style.maxHeight = 186;
             details.style.marginTop = 6;
             listeBas = details.contentContainer;
             corpsBas.Add(details);
 
-            // Droite
+            // Droite : catalogue de la famille selectionnee
             var droite = Ui.Panneau();
-            Ui.Remplissage(droite, 14, 14);
-            droite.style.width = 430;
+            Ui.Remplissage(droite, 12, 12);
+            droite.style.width = 418;
             droite.style.flexShrink = 0;
             var enTeteDroite = Ui.Ligne();
             pictoDroite = new VisualElement();
-            pictoDroite.style.marginRight = 10;
+            pictoDroite.style.marginRight = 9;
             enTeteDroite.style.flexShrink = 0;
             enTeteDroite.Add(pictoDroite);
-            titreDroite = Ui.Texte("", 22, Palette.Texte, true);
+            titreDroite = Ui.SansTroncature(Ui.Paragraphe("", 20, Palette.Texte, true));
             titreDroite.style.flexGrow = 1;
             titreDroite.style.flexBasis = 0;
-            titreDroite.style.whiteSpace = WhiteSpace.Normal;
             enTeteDroite.Add(titreDroite);
             droite.Add(enTeteDroite);
-            texteDroite = Ui.Paragraphe("", 14, Palette.Alpha(Palette.Texte, 0.82f));
-            texteDroite.style.marginTop = 8;
+            texteDroite = Ui.SansTroncature(Ui.Paragraphe("", 13, Palette.Alpha(Palette.Texte, 0.82f)));
+            texteDroite.style.marginTop = 5;
             texteDroite.style.marginBottom = 4;
             texteDroite.style.flexShrink = 0;
             droite.Add(texteDroite);
@@ -449,49 +552,128 @@ namespace PCArchitecte
             listeDroite = defilement.contentContainer;
             zoneMilieu.Add(droite);
 
-            // Bulle : phrase courte en reaction a un geste (refus, finition), en haut de la vue 3D.
-            bulle = Ui.Paragraphe("", 16, Palette.Texte, true);
+            // Bulle toast en haut de la vue 3D
+            bulle = Ui.SansTroncature(Ui.Paragraphe("", 15, Palette.Texte, true));
             bulle.pickingMode = PickingMode.Ignore;
             bulle.style.position = Position.Absolute;
-            bulle.style.top = 96;
-            bulle.style.left = 374;
-            bulle.style.right = 474;
+            bulle.style.top = 128;
+            bulle.style.left = 356;
+            bulle.style.right = 454;
             bulle.style.unityTextAlign = TextAnchor.MiddleCenter;
             bulle.style.backgroundColor = Ui.Fond;
-            Ui.Remplissage(bulle, 18, 10);
+            Ui.Remplissage(bulle, 16, 9);
+            Ui.Border(bulle, 1, Ui.Trait);
             bulle.style.borderLeftWidth = 5;
-            Ui.Arrondir(bulle, 12);
+            Ui.Arrondir(bulle, 11);
             bulle.style.display = DisplayStyle.None;
-            racine.Insert(5, bulle);
+            racine.Insert(6, bulle);
 
-            // Guide du premier montage : consigne en cours, en haut de la vue 3D.
+            // Panneau guide / Mise a niveau
             panneauGuide = Ui.Panneau();
             panneauGuide.style.position = Position.Absolute;
-            panneauGuide.style.top = 92;
-            panneauGuide.style.left = 374;
-            panneauGuide.style.right = 474;
+            panneauGuide.style.top = 84;
+            panneauGuide.style.left = 356;
+            panneauGuide.style.right = 454;
             panneauGuide.style.borderLeftWidth = 5;
-            panneauGuide.style.borderLeftColor = Palette.Or;
+            panneauGuide.style.borderLeftColor = Palette.OrAccent;
             panneauGuide.style.display = DisplayStyle.None;
-            racine.Insert(6, panneauGuide);
+            racine.Insert(7, panneauGuide);
 
-            // Fenetre modale (« Ma configuration », Vue IA...) : un voile sombre, un grand panneau au centre.
+            // Fenetre modale centrale V5
             coucheModale = Couche();
             coucheModale.pickingMode = PickingMode.Position;
-            coucheModale.style.backgroundColor = Palette.Alpha(Ui.Encre, 0.72f);
+            coucheModale.style.backgroundColor = Palette.Alpha(Ui.Encre, Palette.EstClair ? 0.65f : 0.76f);
             coucheModale.style.alignItems = Align.Center;
             coucheModale.style.justifyContent = Justify.Center;
             coucheModale.style.display = DisplayStyle.None;
-            // Un clic sur le voile ferme la fenetre.
             coucheModale.RegisterCallback<PointerDownEvent>(evt => { if (evt.target == coucheModale) atelier.Ouvrir(Outil.Aucun); });
             modale = Ui.Panneau();
-            Ui.Remplissage(modale, 24, 20);
-            modale.style.width = 1180;
-            modale.style.maxWidth = Length.Percent(92);
-            modale.style.height = Length.Percent(84);
+            Ui.Remplissage(modale, 22, 18);
+            modale.style.width = 1240;
+            modale.style.maxWidth = Length.Percent(93);
+            modale.style.height = Length.Percent(86);
             coucheModale.Add(modale);
-            racine.Insert(7, coucheModale);
+            racine.Insert(8, coucheModale);
             prixAffiche = -1f;
+        }
+
+        static VisualElement ConstruireLegendeThermique()
+        {
+            var bar = Ui.BarreFlottante();
+            Ui.Remplissage(bar, 10, 4);
+            var pic = Pictos.Creer("thermique", 14, Palette.ThermiqueChaud);
+            pic.style.marginRight = 6;
+            bar.Add(pic);
+            var titre = Ui.Texte(Tr.T("Vision IR"), 11, Palette.Texte, true);
+            titre.style.marginRight = 8;
+            bar.Add(titre);
+            var tMin = Ui.Texte("25°C", 11, Palette.ThermiqueFroid, true);
+            tMin.style.marginRight = 5;
+            bar.Add(tMin);
+            var rampe = new VisualElement();
+            rampe.style.width = 130;
+            rampe.style.height = 8;
+            Ui.Arrondir(rampe, 4);
+            Ui.FondDegradeMulti(rampe, new[]
+            {
+                Palette.ThermiqueFroid, Palette.ThermiqueTiede, Palette.Valide, Palette.ThermiqueChaud, Palette.ThermiqueCritique
+            });
+            bar.Add(rampe);
+            var tMax = Ui.Texte("95°C+", 11, Palette.ThermiqueCritique, true);
+            tMax.style.marginLeft = 5;
+            bar.Add(tMax);
+            return bar;
+        }
+
+        void RafraichirBarreCamera()
+        {
+            if (barreCamera == null) return;
+            barreCamera.Clear();
+            bool visible = !comprendre.Actif && atelier.Etat == EtatJeu.Atelier && !atelier.Photo.Actif && atelier.FichePhoto == null
+                && !atelier.Tutoriel.Actif && !atelier.Annees.Actif;
+            barreCamera.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible) return;
+
+            var actuel = atelier.Orbite != null ? atelier.Orbite.AngleActuel : AngleCamera.TroisQuarts;
+            void AngleBtn(string nom, AngleCamera angle, string raccourci)
+            {
+                bool actif = actuel == angle;
+                var b = Ui.PetitBouton(nom, () => atelier.Orbite?.AllerPreset(angle), actif);
+                Ui.Remplissage(b, 8, 4);
+                Ui.Arrondir(b, 16);
+                b.style.marginRight = 3;
+                b.tooltip = raccourci;
+                barreCamera.Add(b);
+            }
+            AngleBtn(Tr.T("3/4"), AngleCamera.TroisQuarts, "F1");
+            AngleBtn(Tr.T("Face"), AngleCamera.FaceVitre, "F2");
+            AngleBtn("CPU", AngleCamera.ZoomCpuRam, "F3");
+            AngleBtn("GPU", AngleCamera.ZoomGpu, "F4");
+            AngleBtn(Tr.T("Câbles"), AngleCamera.ArriereCables, "F5");
+
+            barreCamera.Add(Ui.SeparateurVertical(16, 4));
+
+            void ModeBtn(string picto, string nom, bool actif, Color couleurActif, string tip, Action action)
+            {
+                var b = Ui.BoutonPicto(picto, nom, action, false, 14);
+                Ui.Remplissage(b, 9, 4);
+                Ui.Arrondir(b, 16);
+                b.style.marginRight = 3;
+                b.tooltip = tip;
+                if (actif)
+                {
+                    b.style.backgroundColor = Palette.Alpha(couleurActif, 0.24f);
+                    Ui.Border(b, 1, couleurActif);
+                    var lbl = b.Q<Label>("libelle");
+                    if (lbl != null) lbl.style.color = couleurActif;
+                }
+                barreCamera.Add(b);
+            }
+            bool ir = atelier.Thermique != null && atelier.Thermique.Actif;
+            ModeBtn("thermique", Tr.T("IR"), ir, Palette.ThermiqueChaud, Tr.T("Vision Thermique infrarouge (T)"), () => atelier.Thermique?.Basculer());
+            bool rgb = atelier.OutilOuvert == Outil.StudioRgb;
+            ModeBtn("rgb", "RGB", rgb, Palette.AccentIA, Tr.T("Studio Esthétique RGB & Vitre (G)"), () => atelier.Ouvrir(Outil.StudioRgb));
+            ModeBtn("eclatee", Tr.T("Éclatée"), atelier.Eclatee.Actif, Palette.Accent, Tr.T("Vue éclatée (E)"), () => { if (!atelier.Reconnaissance.Actif) atelier.Eclatee.Basculer(); });
         }
 
         // ------------------------------------------------------------ mise a jour
@@ -499,9 +681,9 @@ namespace PCArchitecte
         public void Rafraichir()
         {
             var rapport = Diagnostic.Analyser(atelier.Config);
+            var mesures = Mesures.Calculer(atelier.Config);
             bool modeComprendre = comprendre.Actif;
 
-            // Sur l'ecran titre, l'interface de l'atelier s'efface devant la scene.
             bool menu = atelier.Etat != EtatJeu.Atelier && atelier.Etat != EtatJeu.Pause && atelier.Etat != EtatJeu.Fin;
             menu |= atelier.FichePhoto != null || atelier.Photo.Actif;
             var affichage = menu ? DisplayStyle.None : DisplayStyle.Flex;
@@ -517,32 +699,57 @@ namespace PCArchitecte
             indicePhoto.style.display = atelier.Photo.Actif && !atelier.Photo.Prise ? DisplayStyle.Flex : DisplayStyle.None;
             indicePhoto.text = Tr.T("Mode photo  ·  Glisser : tourner  ·  Molette : zoomer  ·  Entrée : enregistrer l'image  ·  Échap : quitter")
                 + (atelier.Photo.Message != null ? "\n" + atelier.Photo.Message : "");
-            // La bulle passe sous le guide quand il est affiche.
-            bulle.style.top = guide ? 232 : 96;
+            bulle.style.top = guide ? 228 : 126;
 
-            Ui.Activer(boutonMonter, !modeComprendre);
+            Ui.Activer(boutonMonter, !modeComprendre && atelier.OutilOuvert != Outil.Academie);
             Ui.Activer(boutonComprendre, modeComprendre);
+            Ui.Activer(boutonAcademie, atelier.OutilOuvert == Outil.Academie);
+
             bool allume = atelier.Banc.Etat != EtatBanc.Eteint;
             var libelleAllumer = boutonAllumer.Q<Label>("libelle");
-            if (libelleAllumer != null) libelleAllumer.text = allume ? Tr.T("Éteindre le PC") : Tr.T("Allumer le PC");
+            if (libelleAllumer != null) libelleAllumer.text = allume ? Tr.T("Éteindre") : Tr.T("Allumer");
             boutonAllumer.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
-            // Le bouton s'eclaire quand le PC est pret a demarrer : c'est l'etape suivante.
             Ui.Activer(boutonAllumer, !allume && rapport.Pret);
-            // Une fois le PC demarre, on peut passer devant l'ecran.
             boutonEcran.style.display = !modeComprendre && atelier.EcranDisponible ? DisplayStyle.Flex : DisplayStyle.None;
+
             Ui.Activer(boutonGamer, atelier.Config.Objectif == Objectif.Gamer);
             Ui.Activer(boutonIA, atelier.Config.Objectif == Objectif.IA);
             blocObjectif.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
             boutonConfig.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
             ligneScore.style.display = modeComprendre ? DisplayStyle.None : DisplayStyle.Flex;
+
+            // Telemetrie live dans le bandeau du haut
+            bool montrerTel = !modeComprendre && rapport.prixTotal > 0;
+            blocTelemetrie.style.display = montrerTel ? DisplayStyle.Flex : DisplayStyle.None;
+            if (montrerTel)
+            {
+                labelWatts.text = mesures.wattsPrise + " W";
+                labelScoreTel.text = rapport.score + "/100";
+                labelScoreTel.style.color = Palette.CouleurScore(rapport.score);
+                if (atelier.Config.Objectif == Objectif.Gamer)
+                {
+                    int fps = mesures.FpsMoyen1440p;
+                    labelPerfTel.text = fps > 0 ? Tr.T("{0} FPS 1440p", fps) : "—";
+                    labelPerfTel.style.color = fps >= 100 ? Palette.Valide : fps >= 60 ? Palette.Accent : Palette.Attention;
+                }
+                else
+                {
+                    int vram = IA.MemoireVideo(atelier.Config);
+                    labelPerfTel.text = vram > 0 ? Tr.T("{0} Go VRAM", vram) : "—";
+                    labelPerfTel.style.color = Palette.AccentIA;
+                }
+            }
+
             prixVise = rapport.prixTotal;
             if (prixAffiche < 0f) { prixAffiche = prixVise; texteBudget.text = Tr.Prix(prixVise); }
             bool depasse = atelier.Config.Budget > 0 && rapport.prixTotal > atelier.Config.Budget;
-            texteBudget.style.color = depasse ? Palette.Erreur : Palette.Or;
+            texteBudget.style.color = depasse ? Palette.Erreur : Palette.OrAccent;
+
+            RafraichirBarreCamera();
+            legendeThermique.style.display = !menu && !modeComprendre && atelier.Thermique != null && atelier.Thermique.Actif ? DisplayStyle.Flex : DisplayStyle.None;
 
             panneauFlottant.style.display = DisplayStyle.None;
             panneauFlottant.Clear();
-            // Le BIOS change le fond et la police du panneau : on les rend a chaque fois.
             panneauFlottant.style.backgroundColor = Ui.Fond;
             Ui.Border(panneauFlottant, 1, Ui.Trait);
             panneauFlottant.style.unityFontDefinition = StyleKeyword.Null;
@@ -556,13 +763,12 @@ namespace PCArchitecte
             pictoDroite.Clear();
             if (modeComprendre)
             {
-                pictoDroite.Add(Ui.Pastille("livre", 40, Palette.Alpha(Palette.Accent, 0.14f), Palette.Accent));
+                pictoDroite.Add(Ui.Pastille("livre", 38, Palette.Alpha(Palette.Accent, 0.14f), Palette.Accent));
                 VueComprendre.Remplir(this);
             }
             else VueMontage.Remplir(this, rapport);
             if (!modeComprendre && atelier.Banc.Etat != EtatBanc.Eteint)
             {
-                // Le moniteur du banc d'essai passe devant tout autre contenu flottant.
                 panneauFlottant.style.display = DisplayStyle.Flex;
                 VueBanc.Remplir(panneauFlottant, atelier.Banc);
             }
@@ -575,7 +781,6 @@ namespace PCArchitecte
             PlacerEtiquettes();
         }
 
-        // Pendant le test, la barre avance a chaque image : on ne reconstruit que si l'etat change.
         void SurBanc()
         {
             if (VueBanc.DoitReconstruire(atelier.Banc)) Rafraichir();
@@ -588,7 +793,6 @@ namespace PCArchitecte
             bulle.style.borderLeftColor = Couleur(niveau);
             bulle.style.display = DisplayStyle.Flex;
             bulle.style.opacity = 1f;
-            // Temps de lecture proportionne a la longueur de la phrase.
             finBulle = Time.unscaledTime + Mathf.Clamp(texte.Length * 0.06f, 3f, 9f);
         }
 
@@ -605,7 +809,6 @@ namespace PCArchitecte
                 bulle.style.opacity = Mathf.Clamp01(reste / 0.5f);
                 if (reste <= 0) bulle.style.display = DisplayStyle.None;
             }
-            // Le prix defile jusqu'a sa nouvelle valeur au lieu de sauter.
             if (texteBudget != null && !Mathf.Approximately(prixAffiche, prixVise))
             {
                 prixAffiche = Mathf.Abs(prixAffiche - prixVise) < 1.5f ? prixVise : Mathf.Lerp(prixAffiche, prixVise, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
@@ -613,7 +816,6 @@ namespace PCArchitecte
             }
         }
 
-        // Raccourcis du clavier et de la manette, dans l'atelier.
         void Raccourcis()
         {
             if (atelier.Etat != EtatJeu.Atelier || SaisieEnCours || atelier.Photo.Actif) return;
@@ -623,6 +825,14 @@ namespace PCArchitecte
                 bool ctrl = clavier.ctrlKey.isPressed;
                 if (clavier.digit1Key.wasPressedThisFrame || clavier.numpad1Key.wasPressedThisFrame) comprendre.Activer(false);
                 if (clavier.digit2Key.wasPressedThisFrame || clavier.numpad2Key.wasPressedThisFrame) comprendre.Activer(true);
+                // Raccourcis camera F1-F6
+                if (clavier.f1Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.TroisQuarts);
+                if (clavier.f2Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.FaceVitre);
+                if (clavier.f3Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.ZoomCpuRam);
+                if (clavier.f4Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.ZoomGpu);
+                if (clavier.f5Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.ArriereCables);
+                if (clavier.f6Key.wasPressedThisFrame) atelier.Orbite?.AllerPreset(AngleCamera.Dessus);
+
                 if (!comprendre.Actif)
                 {
                     if (ctrl && clavier.zKey.wasPressedThisFrame) { if (clavier.shiftKey.isPressed) atelier.Historique.Retablir(); else atelier.Historique.Annuler(); }
@@ -630,6 +840,11 @@ namespace PCArchitecte
                     if (!ctrl && clavier.eKey.wasPressedThisFrame && !atelier.Reconnaissance.Actif) atelier.Eclatee.Basculer();
                     if (!ctrl && clavier.pKey.wasPressedThisFrame) atelier.Photo.Entrer();
                     if (!ctrl && clavier.lKey.wasPressedThisFrame) atelier.Ouvrir(Outil.Recap);
+                    if (!ctrl && clavier.tKey.wasPressedThisFrame) atelier.Thermique?.Basculer();
+                    if (!ctrl && clavier.gKey.wasPressedThisFrame) atelier.Ouvrir(Outil.StudioRgb);
+                    if (!ctrl && clavier.oKey.wasPressedThisFrame) atelier.Ouvrir(Outil.Overclock);
+                    if (!ctrl && clavier.kKey.wasPressedThisFrame) atelier.Ouvrir(Outil.Carriere);
+                    if (!ctrl && clavier.aKey.wasPressedThisFrame) atelier.Ouvrir(Outil.Academie);
                 }
             }
             var manette = UnityEngine.InputSystem.Gamepad.current;
@@ -642,7 +857,6 @@ namespace PCArchitecte
             if (manette.leftShoulder.wasPressedThisFrame) atelier.Selectionner(ordre[(i + ordre.Length - 1) % ordre.Length]);
             if (manette.buttonNorth.wasPressedThisFrame) { if (atelier.Banc.Etat == EtatBanc.Eteint) atelier.Banc.Allumer(); else atelier.Banc.Eteindre(); }
             if (manette.buttonWest.wasPressedThisFrame && !atelier.Reconnaissance.Actif) atelier.Eclatee.Basculer();
-            // Premiere pression sur la croix : le curseur se pose sur le catalogue, puis la croix navigue d'un bouton a l'autre.
             var foyer = document.rootVisualElement.focusController?.focusedElement;
             if (foyer == null && (manette.dpad.ReadValue().sqrMagnitude > 0.5f || manette.leftStick.ReadValue().sqrMagnitude > 0.5f))
             {
@@ -651,17 +865,49 @@ namespace PCArchitecte
             }
         }
 
-        // Une etiquette par emplacement libre : pleine et bleue pour celui qui est choisi, discrete pour les autres.
+        void PlacerThermiques()
+        {
+            if (coucheThermique == null) return;
+            bool visible = atelier.Thermique != null && atelier.Thermique.Actif && atelier.Etat == EtatJeu.Atelier
+                && !atelier.Photo.Actif && !comprendre.Actif && coucheModale.style.display == DisplayStyle.None;
+            coucheThermique.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            if (!visible || cam == null || coucheThermique.panel == null) return;
+
+            var pts = atelier.Thermique.Points;
+            var posees = new List<Rect>();
+            for (int i = 0; i < etiquettesThermiques.Count; i++)
+            {
+                var pill = etiquettesThermiques[i];
+                if (i >= pts.Count) { pill.style.display = DisplayStyle.None; continue; }
+                var pt = pts[i];
+                if (cam.WorldToViewportPoint(pt.positionMonde).z <= 0f) { pill.style.display = DisplayStyle.None; continue; }
+                pill.style.display = DisplayStyle.Flex;
+                var dot = pill.Q("dot");
+                var nom = pill.Q<Label>("nom");
+                var deg = pill.Q<Label>("deg");
+                if (dot != null) dot.style.backgroundColor = pt.couleur;
+                if (nom != null) nom.text = pt.nom;
+                if (deg != null) { deg.text = Mathf.RoundToInt(pt.temperatureC) + " °C"; deg.style.color = pt.couleur; }
+                Ui.Border(pill, 1, Palette.Alpha(pt.couleur, 0.7f));
+                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheThermique.panel, pt.positionMonde, cam);
+                float w = float.IsNaN(pill.resolvedStyle.width) || pill.resolvedStyle.width < 10 ? 140 : pill.resolvedStyle.width;
+                var place = new Rect(p.x - w * 0.5f, p.y - 13, w, 26);
+                for (int essai = 0; essai < 6 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 28;
+                posees.Add(place);
+                pill.style.left = place.x;
+                pill.style.top = place.y;
+            }
+        }
+
         void PlacerReperes()
         {
             PlacerEclatee();
+            PlacerThermiques();
             if (coucheReperes == null) return;
-            // Un panneau ouvert au centre (conseiller, BIOS...) passe devant : les etiquettes s'effacent.
             bool visibles = atelier.ReperesVisibles && panneauFlottant.style.display == DisplayStyle.None && coucheModale.style.display == DisplayStyle.None;
             coucheReperes.style.display = visibles ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visibles || cam == null || coucheReperes.panel == null) return;
             var posees = new List<Rect>();
-            // Le panneau du guide (ou de la mise a niveau) passe devant : on n'y pose pas d'etiquette.
             if (panneauGuide.style.display == DisplayStyle.Flex) posees.Add(panneauGuide.worldBound);
             foreach (var paire in etiquettesLibres)
             {
@@ -673,13 +919,12 @@ namespace PCArchitecte
                 bool choisi = paire.Key == atelier.Selection;
                 string texte = choisi ? Tr.T("{0} : pose une pièce ici", Catalogue.Nom(paire.Key)) : "+ " + Catalogue.Nom(paire.Key);
                 if (b.text != texte) b.text = texte;
-                Color bord = choisi ? Palette.Accent : Palette.Or;
-                b.style.color = choisi ? Ui.Encre : Palette.Or;
+                Color bord = choisi ? Palette.Accent : Palette.OrAccent;
+                b.style.color = choisi ? Ui.TexteSurAccent : Palette.OrAccent;
                 b.style.backgroundColor = choisi ? Palette.Accent : Ui.Fond;
                 Ui.Border(b, 1, bord);
                 Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesPieces.PositionRepere(paire.Key, atelier.Config), cam);
                 float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
-                // Deux etiquettes ne se recouvrent pas : la seconde descend d'une ligne.
                 var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
                 for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
                 if (panneauGuide.style.display == DisplayStyle.Flex && panneauGuide.worldBound.Overlaps(place)) { b.style.display = DisplayStyle.None; continue; }
@@ -687,7 +932,6 @@ namespace PCArchitecte
                 b.style.left = place.x;
                 b.style.top = place.y;
             }
-            // Gestes a faire : le verbe seul (« Brancher », « Visser »), le detail est dans la liste de gauche.
             foreach (var paire in etiquettesGestes)
             {
                 var b = paire.Value;
@@ -710,7 +954,6 @@ namespace PCArchitecte
             }
         }
 
-        // Vue eclatee : chaque piece ecartee porte son nom.
         void PlacerEclatee()
         {
             if (coucheEclatee == null) return;
@@ -730,7 +973,6 @@ namespace PCArchitecte
                 Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheEclatee.panel, centre, cam);
                 float largeur = float.IsNaN(l.resolvedStyle.width) ? 0 : l.resolvedStyle.width;
                 float hauteur = float.IsNaN(l.resolvedStyle.height) ? 56 : l.resolvedStyle.height;
-                // Deux etiquettes ne se recouvrent pas : la suivante descend.
                 var place = new Rect(p.x - largeur * 0.5f, p.y - hauteur * 0.5f, largeur, hauteur);
                 for (int essai = 0; essai < 6 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += hauteur * 0.55f;
                 posees.Add(place);
@@ -739,7 +981,6 @@ namespace PCArchitecte
             }
         }
 
-        // Les etiquettes du mode Comprendre suivent leurs points 3D a chaque image.
         void PlacerEtiquettes()
         {
             PlacerReperes();
@@ -756,11 +997,10 @@ namespace PCArchitecte
                 e.style.left = p.x - largeur * 0.5f;
                 e.style.top = p.y - 12;
                 bool actif = comprendre.EstActif(paire.Key);
-                e.style.color = actif ? Ui.Encre : Palette.TexteDoux;
-                e.style.backgroundColor = actif ? Palette.Texte : Ui.Fond;
+                e.style.color = actif ? Ui.TexteSurAccent : Palette.TexteDoux;
+                e.style.backgroundColor = actif ? Palette.Accent : Ui.Fond;
             }
 
-            // Debit de chaque flux de l'etape, pose au coude de son trajet.
             var etape = comprendre.EtapeCourante;
             for (int i = 0; i < etiquettesDebit.Count; i++)
             {

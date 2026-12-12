@@ -14,13 +14,14 @@ namespace PCArchitecte
         public enum Type
         {
             Selection, Pose, Retrait, Erreur, Reussite, Etoile, Demarrage, Bip, Clic,
-            Onglet, Ouvrir, Fermer, Saisir, Lacher, Visser, Clip, Brancher, Pate, Levier, Ajout, Photo
+            Onglet, Ouvrir, Fermer, Saisir, Lacher, Visser, Clip, Brancher, Pate, Levier, Ajout, Photo,
+            Thermique, OverclockBoost, OverclockAlerte, OverclockCrash, CarriereFanfare, RgbClic
         }
 
         // Les palettes, dans l'ordre du reglage. Le code est garde dans les reglages ; les noms sont traduits a l'affichage.
-        // Atelier est la seule palette entrainante ; les autres sont des ambiances calmes.
-        public static readonly string[] Codes = { "atelier", "detente", "lofi", "cafe", "nuage", "jardin", "lagon", "veillee" };
-        public static readonly string[] Palettes = { "Atelier", "Détente", "Lo-fi", "Café", "Nuage", "Jardin zen", "Lagon", "Veillée" };
+        // Atelier est la seule palette entrainante ; les autres sont des ambiances calmes ou studio.
+        public static readonly string[] Codes = { "atelier", "detente", "lofi", "cafe", "nuage", "jardin", "lagon", "veillee", "synth", "pluie" };
+        public static readonly string[] Palettes = { "Atelier", "Détente", "Lo-fi", "Café", "Nuage", "Jardin zen", "Lagon", "Veillée", "Studio Synth", "Pluie Nocturne" };
         public static readonly string[] Descriptions =
         {
             "Marimba, basse qui rebondit et claquements de doigts : gai et entraînant.",
@@ -31,6 +32,8 @@ namespace PCArchitecte
             "Kalimba, flûte douce et carillon à vent : paisible et lumineux.",
             "Steel-drum, ukulélé et percussions légères : une brise tropicale.",
             "Harpe et cordes en valse lente : doux comme une fin de soirée.",
+            "Synthétiseur analogique chaleureux, arpèges doux et basse profonde : moderne et inspirant.",
+            "Pluie fine sur la vitre, Rhodes feutré et accords de jazz doux : cocon nocturne.",
         };
 
         // La palette choisie. Jusqu'a la version 3.1, le reglage etait un numero (Atelier, Arcade, Detente, Neon) :
@@ -291,6 +294,26 @@ namespace PCArchitecte
                  * 0.75f * (1f - Mathf.Exp(-t / 0.003f));
         }
 
+        // Synth analogique chaleureux : filtre qui se referme doucement sur deux oscillateurs a peine desaccordes.
+        static float SynthAnalogue(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            float filtre = Mathf.Exp(-t / (e * 0.45f));
+            return (Mathf.Sin(w) * 0.65f + Mathf.Sin(w * 1.004f) * 0.35f + Mathf.Sin(w * 2f) * 0.32f * filtre + Mathf.Sin(w * 3f) * 0.14f * filtre)
+                 * Mathf.Exp(-t / e) * (1f - Mathf.Exp(-t / 0.005f)) * 0.8f;
+        }
+
+        // Rhodes feutre pour Pluie Nocturne : timbre chaud et clochette tres legere.
+        static float RhodesPluie(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            return (Mathf.Sin(w + 0.65f * Mathf.Exp(-t / 0.22f) * Mathf.Sin(w)) * Mathf.Exp(-t / (e * 1.25f))
+                  + Mathf.Sin(w * 2f) * 0.12f * Mathf.Exp(-t / (e * 0.55f))
+                  + Mathf.Sin(w * 5f) * 0.04f * Mathf.Exp(-t / 0.03f)) * (1f - Mathf.Exp(-t / 0.005f));
+        }
+
         // Note grave et ronde : presque une sinusoide, a peine epaissie.
         static float Ronde(float hauteur, float t, float extinction)
         {
@@ -350,6 +373,8 @@ namespace PCArchitecte
                 case "jardin": v = Kalimba; break;
                 case "lagon": v = SteelPan; break;
                 case "veillee": v = Harpe; break;
+                case "synth": v = SynthAnalogue; break;
+                case "pluie": v = RhodesPluie; break;
                 default: v = Marimba; break;
             }
             var c = new AudioClip[System.Enum.GetValues(typeof(Type)).Length];
@@ -382,6 +407,14 @@ namespace PCArchitecte
                 case "veillee":   // la lame d'une boite a musique
                     c[(int)Type.Clic] = Creer("Clic", 0.15f, t =>
                         (Mathf.Sin(Tau * Do7 * t) * Note(t, 0.0008f, 0.05f) + Mathf.Sin(Tau * Do7 * 2f * t) * Note(t, 0.0005f, 0.02f) * 0.15f) * 0.115f);
+                    break;
+                case "synth":     // petit « blip » analogique precis
+                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t =>
+                        (SynthAnalogue(1174.66f, t, 0.024f) * 0.18f + Souffle(0.45f) * Note(t, 0.0004f, 0.003f) * 0.07f));
+                    break;
+                case "pluie":     // goutte douce sur du bois humide
+                    c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
+                        (Mathf.Sin(Tau * (620f * t + 3200f * t * t)) * Note(t, 0.001f, 0.02f) * 0.18f + RhodesPluie(Do6, t, 0.03f) * 0.07f));
                     break;
                 default:          // une bulle qui eclate, et la lame de marimba qui lui repond
                     c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
@@ -466,6 +499,38 @@ namespace PCArchitecte
                 float local = t % 0.3f;
                 return local < 0.18f ? Mathf.Sin(Tau * 880f * t) * Mathf.Sin(Mathf.PI * local / 0.18f) * 0.13f : 0f;
             });
+
+            // Vision Thermique IR : declic optique de lentille + balayage infrarouge feutre.
+            c[(int)Type.Thermique] = Creer("Thermique", 0.38f, t =>
+                Choc(t, 2600f, 0.006f) * 0.14f
+                + Mathf.Sin(Tau * (960f - 480f * Mathf.Clamp01(t / 0.34f)) * t) * Note(t, 0.008f, 0.11f) * 0.14f
+                + Mathf.Sin(Tau * (480f + 160f * Mathf.Clamp01(t / 0.34f)) * t) * Note(t - 0.04f, 0.012f, 0.12f) * 0.08f);
+
+            // Overclock Boost : montee harmonique energique et fluide.
+            c[(int)Type.OverclockBoost] = Creer("OverclockBoost", 0.55f, t =>
+                (Mathf.Sin(Tau * (260f + 540f * t) * t) * Note(t, 0.015f, 0.2f) * 0.14f
+                 + SynthAnalogue(Sol5, t - 0.06f, 0.18f) * 0.10f
+                 + SynthAnalogue(Do6, t - 0.14f, 0.22f) * 0.11f));
+
+            // Overclock Alerte : double impulsion thermique grave mais non stridente.
+            c[(int)Type.OverclockAlerte] = Creer("OverclockAlerte", 0.44f, t =>
+                (Ronde(587.33f, t, 0.07f) + Ronde(493.88f, t - 0.16f, 0.12f)) * 0.19f);
+
+            // Overclock Crash : chute de tension progressive + coupure digitale sourde.
+            c[(int)Type.OverclockCrash] = Creer("OverclockCrash", 0.62f, t =>
+                Mathf.Sin(Tau * Mathf.Max(45f, 340f - 460f * t) * t) * Note(t, 0.004f, 0.22f) * 0.24f
+                + Souffle(0.4f) * Note(t, 0.001f, 0.055f) * 0.16f
+                + Ronde(110f, t - 0.18f, 0.16f) * 0.18f);
+
+            // Carriere Fanfare : accord triomphant a 5 notes pour une commande client reussie.
+            c[(int)Type.CarriereFanfare] = Creer("CarriereFanfare", 1.48f, t =>
+                (v(Do5, t, 0.28f) + v(Mi5, t - 0.08f, 0.28f) + v(Sol5, t - 0.16f, 0.34f)
+                 + v(Si5, t - 0.24f, 0.36f) + v(Do6, t - 0.34f, 0.58f) + v(Sol6, t - 0.42f, 0.52f) * 0.65f) * 0.105f);
+
+            // RgbClic : interrupteur tactile lumineux + micro-etincelle cristalline.
+            c[(int)Type.RgbClic] = Creer("RgbClic", 0.13f, t =>
+                Choc(t, 3400f, 0.004f) * 0.12f + Verre(Mi6, t - 0.005f, 0.045f) * 0.12f);
+
             return c;
         }
 

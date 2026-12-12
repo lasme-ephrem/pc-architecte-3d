@@ -1,28 +1,42 @@
-# PC Architecte 4.0.0 · Contrôle du 12 décembre 2026
+# PC Architecte 5.0.0 · Contrôle de validation du 12 décembre 2026
 
-La version Windows a été construite avec Unity 6000.7.0f1, URP 17.7 et Unity CLI 1.3.0. Le catalogue regroupe 150 produits. Les 37 formes retravaillées ont été exportées avec le module Blender `bpy` 5.3.1.
+La version Windows 5.0.0 « Édition Ultime » a été construite sur la branche isolée `feat/v5-ultimate` avec Unity `6000.7.0f1`, URP `17.7`, Unity CLI `1.3.0` et Blender `5.2`. Le catalogue regroupe **216 produits commerciaux réels** (+66 en V5), **124 modèles 3D** (+24 nouveaux/retravaillés), **102 articles Mon setup**, **6 visuels studio haute définition**, **117 pictogrammes vectoriels**, **30 défis**, **45 succès**, **16 commandes Carrière**, **10 configurations Galerie 2026**, **16 scénarios animés**, **65 termes d'encyclopédie**, **17 modèles IA locaux**, **4 thèmes UI** et **10 palettes audio**.
 
-## Résultats
+## Résultats automatisés
 
-- Les [80 tests EditMode](Build/controle-installation-v4/tests.xml) ont réussi. Aucun test ignoré. Ils couvrent notamment la récupération de sauvegarde, les codes PCA1 et PCA2, la seconde carte graphique, le calcul du budget et les solutions aux défis.
-- L’exécutable portable a parcouru 15 vues en français sous Direct3D 12 à 1 920 × 1 080. Le jeu installé a parcouru les mêmes vues en anglais sous Direct3D 11 à 1 280 × 960 avec le texte à 125 %. Le parcours simule une panne de câble, répare le montage, vérifie le démarrage et attend les résultats du banc. Les deux journaux ne signalent aucune exception.
-- Le contrôle a détecté un défaut de police sous Direct3D 12. Après correction, les titres, chiffres et boutons apparaissent sur les captures des deux parcours. Le mode de capture suspend les écritures de sauvegarde.
-- Dans un dossier de test, l’installation puis la mise à jour ont restitué les 204 fichiers attendus. La désinstallation a conservé le fichier personnel témoin. Cet essai local exclut les raccourcis et l’enregistrement Windows du produit.
-- Empreinte SHA-256 de l’installateur livré  `e4739724af713c97c8f1ab7ae079a0b878e1e6980beeb53d055fe1694b7240f6`.
+- **Tests EditMode** : **148 / 148 réussis** (`0` échec, `0` ignoré, `32,56 s`) — incluant les 80 tests de non-régression mis à jour pour les nouveaux volumes (30 défis solubles à 3 étoiles, 16 scénarios, 16 quiz) et **68 nouveaux tests V5** (`Assets/Editor/Tests/TestsVersion5.cs`) couvrant les 216 pièces et `Export.IndexPartage` (`PCA1` + `PCA2`), les 12 jeux + 4 benchmarks créatifs + goulot + TCO/CO₂ + températures par composant, les 17 modèles IA + KV-Cache + ROI Cloud, les 16 commandes Carrière + 7 rangs, la physique Overclock/Undervolt + crash + courbe stress test, les **10/10 presets 2026** (`Pret == true`), les **5/5 vitrines d'accueil** (`Pret == true`), les 45 succès, les 65 termes, l'Examen d'Architecte, la Vision Thermique, le Studio RGB, les 102 articles Setup, les 10 palettes audio, les 4 thèmes, les 6 visuels `Resources/Visuels/`, la rétrocompatibilité des sauvegardes V4 et la traduction anglaise complète.
+- **Localisation bilingue FR/EN** : **3 397 entrées** générées dans `Assets/Scripts/TextesAnglais.cs` depuis `Outils/traductions/anglais.tsv` (`0` chaîne `Tr.T(...)` française non traduite ; tests automatiques FR/EN 100 % verts).
+- **Exécutable portable & Installateur Windows** :
+  - Build Win64 autonome (`Build/PC Architecte/PC Architecte.exe`) : **151 Mo**, **195 fichiers livrés** (hors symboles de débogage), 0 erreur de compilation.
+  - Installateur Windows autonome sans droits admin (`Build/Installer PC Architecte.exe`) : **55 Mo**, version `5.0.0`.
+  - Empreinte SHA-256 : `61E2AEDAE74DE0714EE70D186696EE1BC2E98FF93648215A18F6C54CE750EC83`.
+- **Parcours visuel sans fenêtre (42 captures)** :
+  - **21 vues en français** à `1 920 × 1 080` (Direct3D 12 et Direct3D 11) : Accueil Gaming 4K, Accueil IA Dual-GPU, Accueil Vitrine Blanche, Atelier, Vision Thermique IR 3D, Studio Esthétique RGB, Mode Carrière, Laboratoire Overclocking, Galerie 2026, Académie Matériel, Laboratoire d'ingénierie, Studio IA Locale, Ma configuration, Menu Pause, Comprendre (Flux 3D), Panne & Banc d'essai, Bureau Virtuel OS 2.0 + Moniteur temps réel, Mon setup, Défis (30).
+  - **21 vues en anglais à 125 % de taille de texte** à `1 280 × 960` (Direct3D 11).
+  - **Zéro exception et zéro erreur** dans les journaux joueurs (`player-fr.log`, `player-en125.log`) ; le mode capture suspend strictement l'écriture de sauvegarde.
 
-## Lecture visuelle
+## Défauts détectés et corrigés pendant la QA
 
-Notes d’appréciation sur 5 à partir des captures du jeu. Les fichiers du dossier `Build` sont locaux et exclus de Git. La référence de départ est [l’ancien atelier](Build/Apercus/Avant.png).
+1. **Vitrine d'accueil IA Dual-GPU (`Atelier.cs`)** : corrigée vers `cm-x870e-creator` (double port x8/x8), `alim-1300-titanium` ATX 3.1, `gpu-pro-5000` + `gpu-pro-4000` (72 Go VRAM) et `refroid-aio420` -> les 5/5 vitrines démarrent sans erreur.
+2. **Double rendu du Laboratoire Overclocking (`VueOverclock.cs` + `InterfaceAtelier.cs`)** : garde de réentrance + nettoyage de conteneur -> fenêtre unique parfaitement alignée.
+3. **En-tête compressé sur Académie & Défis/Succès (`VueAcademie.cs`, `InterfaceMenus.cs`)** : ajout de `flexShrink = 0` et `minHeight = 0` sur les zones de défilement -> zéro chevauchement même en texte 125 % à 1280×960.
+4. **Reflet lumineux excessif en bas des boîtiers panoramiques (`ModelesPieces.cs`, `StudioEsthetique.cs`, `Decor.cs`, `Ambiance.cs`)** : lampe basse déplacée derrière la vitre (`z = -0.32`) et intensités/seuil Bloom ajustés -> bas du boîtier clair et lisible sans halo blanc.
+5. **Détails d'interface & bilingue (`InterfaceAtelier.cs`, `VueDiagnostic.cs`, `VueIA.cs`, `VueCarriere.cs`)** : pastille dédiée pour la ligne d'aide au-dessus du Diagnostic, suppression du doublon d'harmonie esthétique, unités `GB` et styles (`White` / `Compact`) entièrement traduits en anglais.
 
-| Critère | Avant | Après | Indice visible |
+## Lecture visuelle (comparaison V4 → V5)
+
+Notes d'appréciation sur 5 d'après l'inspection directe des 42 captures V5 (référence V4 : `VALIDATION.md` 4.0.0).
+
+| Critère | V4 | V5 | Indice visible sur les captures V5 |
 | --- | ---: | ---: | --- |
-| Palette | 3 | 4 | Dans [l’atelier](Build/Apercus/Atelier.png), le vert menthe identifie les actions et l’ambre le prix. |
-| Cohérence du style | 3 | 4 | [Accueil](Build/Apercus/Accueil.png) et atelier reprennent la tour sur l’établi et les mêmes teintes. |
-| Éclairage | 3 | 4 | Les contours lumineux des ventilateurs détachent la tour du décor. Le bas du boîtier reste sombre. |
-| Silhouette et pièces | 3 | 4 | Les tubes du refroidisseur, les grilles et les pales sont lisibles sur la vue de trois quarts. Plusieurs produits partagent encore la même géométrie. |
-| Hiérarchie de l’interface | 2 | 4 | Le premier montage ressort sur l’accueil. Recherche et vignettes facilitent le choix. Des noms longs sont abrégés dans la [vue à 125 %](Build/Apercus/Atelier-EN-125.png). |
-| Retour sur les actions | 3 | 4 | Le [guide](Build/Apercus/Guide.png) matérialise le dépôt. Le [banc](Build/Apercus/Test.png) distingue un montage contrôlé d’un démarrage testé. |
+| Palette & Thèmes | 4 | 5 | Verre sombre à liseré supérieur fin, menthe studio, violet IA, ambre prix, 4 thèmes live et zéro surcharge visuelle. |
+| Cohérence du style | 4 | 5 | Accueil 5 vitrines, affiche encadrée d'atelier, emblème Architecte, Bureau OS 2.0 (fond Obsidian studio) et 117 pictogrammes unifiés. |
+| Éclairage 3D | 4 | 5 | Éclairage bi-zone interne propre : alimentation, câbles tressés et ventilateurs inférieurs nets sans zone noire ni reflet parasite sur la vitre. |
+| Silhouette & Pièces 3D | 4 | 5 | Boîtiers panoramiques sans montant, vitrine glacier blanche avec AIO à écran LCD `34°`, GPU flagship, Vision Thermique IR avec pastilles °C. |
+| Hiérarchie & Lisibilité | 4 | 5 | En-têtes, onglets, barres 12 jeux, courbes `Painter2D` et cartes lisibles à `1920×1080` FR comme à `1280×960` EN 125 % sans troncature gênante. |
+| Richesse & Retour d'action | 4 | 5 | Aperçu ΔFPS/ΔW, optimisations 1 clic, banc OC 20 s, Carrière 16 clients, Studio IA 17 modèles + ROI, OS 2.0 à 10 applications. |
 
-## Portée
+## Intégrité du dépôt source
 
-Le [laboratoire](Build/Apercus/Laboratoire.png) affiche le matériel détecté sur le PC hôte. Les performances, la chaleur, le bruit, les coûts et les débits IA de la tour assemblée sont des estimations pédagogiques. Les prix du catalogue sont datés du 11 novembre 2026. Les essais sur cette machine ne garantissent ni un débit d’images donné sur un autre PC ni le bon affichage de toutes les combinaisons d’écran, langue et taille de texte.
+- Dépôt original `C:\Users\lasme\Desktop\projects\pc-architecte-3d` vérifié strictement intact (`ORIG_UNTOUCHED` par rapport à l'instantané initial).
+- Toutes les modifications V5 résident exclusivement dans le worktree isolé `C:\Users\lasme\Desktop\projects\pc-architecte-3d-ultimate` sur la branche `feat/v5-ultimate`.

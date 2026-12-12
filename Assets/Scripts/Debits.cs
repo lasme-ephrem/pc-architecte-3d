@@ -27,14 +27,16 @@ namespace PCArchitecte
             if (a == Noeud.Alimentation || b == Noeud.Alimentation)
             {
                 var autre = a == Noeud.Alimentation ? b : a;
-                int watts = autre == Noeud.CarteGraphique ? (gpu?.watts ?? 0) : autre == Noeud.Processeur ? (cpu?.watts ?? 0) : 80;
+                int watts = autre == Noeud.CarteGraphique ? ReglagesBios.WattsGpu(gpu, c.Bios)
+                    : autre == Noeud.Processeur ? ReglagesBios.WattsProcesseur(cpu, c.Bios) : 80;
                 string cable = autre == Noeud.CarteGraphique ? Tr.T("Câble 12V-2x6") : autre == Noeud.Processeur ? Tr.T("Câble 8 broches") : Tr.T("Câble 24 broches");
                 return new Liaison { nom = cable, debit = Tr.T("jusqu'à {0} W", watts) };
             }
             if (Sont(a, b, Noeud.Memoire, Noeud.Processeur) && ram != null)
             {
-                // Deux canaux de 8 octets par transfert : frequence x 16 octets.
-                int go = Mathf.RoundToInt(ram.frequence * 16f / 1000f * (ram.barrettes >= 2 ? 1f : 0.5f));
+                // Deux canaux de 8 octets par transfert : frequence reelle (EXPO/XMP) x 16 octets.
+                int freqReelle = ReglagesBios.FrequenceReelle(ram, c.Bios);
+                int go = Mathf.RoundToInt(freqReelle * 16f / 1000f * (ram.barrettes >= 2 ? 1f : 0.5f));
                 return new Liaison { nom = ram.typeMemoire + (ram.barrettes >= 2 ? Tr.T(" double canal") : ""), debit = Tr.T("{0} Go/s", go) };
             }
             if ((a == Noeud.Stockage || b == Noeud.Stockage) && ssd != null)

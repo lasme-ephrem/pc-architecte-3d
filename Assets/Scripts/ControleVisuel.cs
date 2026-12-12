@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Contrôle sans fenêtre. Les sauvegardes et les achats du joueur ne sont jamais modifiés.
+    // Contrôle sans fenêtre V5. Les sauvegardes et les achats du joueur ne sont jamais modifiés.
     public static class ControleVisuel
     {
         static readonly string[] args = Environment.GetCommandLineArgs();
@@ -35,8 +35,9 @@ namespace PCArchitecte
             rt.Create();
             camera.targetTexture = rt;
             doc.panelSettings.targetTexture = rt;
-            Debug.Log($"Contrôle {GraphicsSettings.currentRenderPipeline} {rt.width}×{rt.height}");
-            IEnumerator Photo(string suffixe, float attente = 1.4f)
+            Debug.Log($"Contrôle V5 {GraphicsSettings.currentRenderPipeline} {rt.width}×{rt.height}");
+
+            IEnumerator Photo(string suffixe, float attente = 1.0f)
             {
                 yield return new WaitForSecondsRealtime(attente);
                 for (int i = 0; i < 4; ++i)
@@ -50,45 +51,103 @@ namespace PCArchitecte
                 image.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
                 image.Apply();
                 RenderTexture.active = ancien;
-                var fichier = suffixe.Length == 0 ? chemin : Path.Combine(Path.GetDirectoryName(chemin), Path.GetFileNameWithoutExtension(chemin) + "-" + suffixe + ".png");
+                var fichier = suffixe.Length == 0
+                    ? chemin
+                    : Path.Combine(Path.GetDirectoryName(chemin), Path.GetFileNameWithoutExtension(chemin) + "-" + suffixe + ".png");
                 File.WriteAllBytes(fichier, image.EncodeToPNG());
                 UnityEngine.Object.Destroy(image);
-                Debug.Log($"Capture {a.Etat} image {Time.frameCount} : {fichier}");
+                Debug.Log($"Capture {a.Etat} [{suffixe}] image {Time.frameCount} : {fichier}");
             }
+
             if (Visite)
             {
-                yield return Photo("titre", 2f);
-                a.ChangerVitrine();
+                // 1. Accueil V5 (Vitrine Gaming 4K Panoramique)
+                a.ChoisirVitrine(0);
                 InterfaceMenus.Redessiner();
-                yield return Photo("ia");
+                yield return Photo("titre", 1.8f);
+
+                // 2. Accueil Vitrine Station IA Dual-GPU
+                a.ChoisirVitrine(1);
+                InterfaceMenus.Redessiner();
+                yield return Photo("ia", 1.1f);
+
+                // 3. Accueil Vitrine Glacier Blanche
+                a.ChoisirVitrine(2);
+                InterfaceMenus.Redessiner();
+                yield return Photo("vitrine-blanche", 1.1f);
             }
+
+            // 4. Atelier V5 : Gaming 4K Panoramique complet
             a.AllerA(EtatJeu.Atelier);
             a.Config.Vider();
-            foreach (var id in "boitier-moyen alim-850 cm-x870e cpu-9800x3d ram-32 ssd-2 gpu-5080".Split(' '))
+            foreach (var id in "boitier-pano-noir alim-1000-atx31 cm-x870e cpu-9800x3d ram-32-7200 ssd-2-wd gpu-5080-flagship".Split(' '))
                 a.Config.Installer(Catalogue.Trouver(id));
             a.Config.FaireToutes();
             a.Config.Installer(Catalogue.Trouver("refroid-aio"));
             a.Config.FaireToutes();
+            a.Config.DefinirSysteme("windows", true);
             a.Selectionner(Emplacement.CarteGraphique);
-            yield return Photo("", 2f);
+            if (a.Orbite != null) a.Orbite.AllerPreset(AngleCamera.TroisQuarts, instantane: true);
+            yield return Photo("", 1.6f);
+
             if (Visite)
             {
+                // 5. Vision Thermique Infrarouge 3D
+                if (a.Thermique != null) a.Thermique.Activer(true);
+                yield return Photo("thermique", 1.1f);
+                if (a.Thermique != null) a.Thermique.Activer(false);
+
+                // 6. Studio Esthetique RGB & Vitre
+                if (a.StudioRgb != null) a.StudioRgb.AppliquerPreset("Néon Neural");
+                a.Ouvrir(Outil.StudioRgb);
+                yield return Photo("rgb", 1.0f);
+                if (a.StudioRgb != null) a.StudioRgb.AppliquerPreset("Cyber Menthe");
+
+                // 7. Mode Carriere (Atelier Clients)
+                a.Ouvrir(Outil.Carriere);
+                yield return Photo("carriere", 1.0f);
+
+                // 8. Laboratoire Overclocking & Undervolting
+                a.Ouvrir(Outil.Overclock);
+                yield return Photo("overclock", 1.0f);
+
+                // 9. Galerie 2026 (10 Presets)
+                a.Ouvrir(Outil.Presets);
+                yield return Photo("presets", 1.0f);
+
+                // 10. Academie Materiel & Examen
+                a.Ouvrir(Outil.Academie);
+                yield return Photo("academie", 1.0f);
+
+                // 11. Laboratoire d'ingenierie (12 jeux, creatif, TCO)
                 a.Ouvrir(Outil.Laboratoire);
-                yield return Photo("labo");
+                yield return Photo("labo", 1.0f);
+
+                // 12. Studio IA Locale (17 modeles, KV-Cache, ROI)
+                a.Ouvrir(Outil.VueIA);
+                yield return Photo("vue-ia", 1.0f);
+
+                // 13. Ma configuration (liste d'achats)
                 a.Ouvrir(Outil.Recap);
-                yield return Photo("liste");
+                yield return Photo("liste", 0.9f);
                 a.Ouvrir(Outil.Aucun);
+
+                // 14. Menu Pause & Reglages (4 themes, 10 ambiances sonores)
                 a.AllerA(EtatJeu.Pause);
-                yield return Photo("pause");
+                yield return Photo("pause", 0.9f);
                 a.AllerA(EtatJeu.Atelier);
+
+                // 15. Mode Comprendre (Flux 3D)
                 a.Comprendre.Activer(true);
-                a.Comprendre.ChoisirScenario(3);
+                a.Comprendre.ChoisirScenario(11);
                 a.Comprendre.ChoisirEtape(1);
-                yield return Photo("flux");
+                yield return Photo("flux", 1.0f);
                 a.Comprendre.Activer(false);
+
+                // 16. Panne cable, reparation, demarrage & test banc
                 a.Config.Defaire(Finition.CableProcesseur);
                 a.Banc.Allumer();
-                yield return Photo("panne", 2f);
+                yield return Photo("panne", 1.5f);
                 a.Banc.Eteindre();
                 a.Faire(Finition.CableProcesseur);
                 a.Banc.Allumer();
@@ -99,27 +158,31 @@ namespace PCArchitecte
                 yield return new WaitForSecondsRealtime(4f);
                 Time.timeScale = 1;
                 if (a.Banc.Etat != EtatBanc.Resultats) Debug.LogError("Test du banc incomplet.");
-                yield return Photo("test");
+                yield return Photo("test", 0.9f);
+
+                // 17. Bureau Virtuel OS 2.0 (fond d'ecran Nano Banana + Moniteur live)
                 a.OuvrirEcran();
-                yield return Photo("systeme");
+                var vueEcran = UnityEngine.Object.FindAnyObjectByType<VueEcran>();
+                if (vueEcran != null) vueEcran.OuvrirBureauDirect(null);
+                yield return Photo("systeme", 1.1f);
+                if (vueEcran != null) vueEcran.OuvrirBureauDirect("moniteur");
+                yield return Photo("systeme-moniteur", 1.0f);
+
                 a.AllerA(EtatJeu.Atelier);
                 a.Banc.Eteindre();
+
+                // 18. Mon Setup 3D (102 articles, 5 ambiances)
                 a.AllerA(EtatJeu.Titre);
                 a.AllerA(EtatJeu.Setup);
-                yield return Photo("piece");
                 Setup.Equiper();
-                yield return Photo("setup");
+                yield return Photo("setup", 1.1f);
+
+                // 19. Defis V5 (30 defis filtres par categorie)
                 a.AllerA(EtatJeu.Titre);
                 a.AllerA(EtatJeu.Defis);
-                yield return Photo("defis");
-                a.CommencerDefi(Defis.Trouver("panne"));
-                a.Config.FaireToutes();
-                a.ValiderDefi();
-                yield return Photo("fin");
-                a.AllerA(EtatJeu.Titre);
-                a.CommencerTutoriel();
-                yield return Photo("guide");
+                yield return Photo("defis", 1.0f);
             }
+
             doc.panelSettings.targetTexture = null;
             camera.targetTexture = null;
             rt.Release();

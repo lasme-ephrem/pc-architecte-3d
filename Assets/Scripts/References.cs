@@ -129,8 +129,8 @@ namespace PCArchitecte
             {
                 // Le modele 3D est fixe avant tout changement de cote : il depend de la forme, pas de la reference.
                 if (p.emplacement == Emplacement.CarteGraphique && string.IsNullOrEmpty(p.modele)) p.modele = "gpu-" + LongueurModele(p.longueurMm);
-                if (p.emplacement == Emplacement.Ecran && string.IsNullOrEmpty(p.modele)) p.modele = "ecran-" + p.pouces;
-                if (!pieces.TryGetValue(p.id, out var r)) continue;
+                if (p.emplacement == Emplacement.Ecran && string.IsNullOrEmpty(p.modele)) p.modele = "ecran-" + (p.pouces >= 34 ? 34 : p.pouces >= 32 ? 32 : p.pouces >= 27 ? 27 : 24);
+                if (!pieces.TryGetValue(p.id, out var r)) { EnrichirMetadonnees(p, null); continue; }
 
                 p.fabricant = r.marque;
                 p.produit = r.produit;
@@ -160,6 +160,7 @@ namespace PCArchitecte
                         break;
                     case Emplacement.Alimentation:
                         if (r.Renseigne("modulaire")) p.modulaire = r.Texte("modulaire");
+                        if (r.Renseigne("atx31")) p.atx31 = r.Oui("atx31");
                         break;
                     case Emplacement.CarteMere:
                         if (r.Renseigne("wifi")) p.wifi = !r.Texte("wifi").StartsWith("non");
@@ -198,7 +199,8 @@ namespace PCArchitecte
                         if (r.Entier("longueur_mm") > 0)
                         {
                             p.longueurMm = r.Entier("longueur_mm");
-                            p.modele = "gpu-" + LongueurModele(p.longueurMm);
+                            if (string.IsNullOrEmpty(p.modele) || p.modele.StartsWith("gpu-2") || p.modele.StartsWith("gpu-3"))
+                                p.modele = "gpu-" + LongueurModele(p.longueurMm);
                         }
                         p.epaisseurSlots = r.Nombre("slots");
                         p.alimentationConseillee = r.Entier("alim_conseillee_w");
@@ -216,8 +218,139 @@ namespace PCArchitecte
                         p.nom = string.Format("Écran {0} pouces {1} {2} Hz", p.pouces, p.definition, p.hertz) + (p.dalle.Contains("OLED") ? " OLED" : "");
                         break;
                 }
+                EnrichirMetadonnees(p, r);
             }
             LirePrixJoueur(liste);
+        }
+
+        // Complete les metadonnees pedagogiques & esthetiques V5 sans ecraser ce qui est deja renseigne.
+        static void EnrichirMetadonnees(Piece p, Reference r)
+        {
+            var profils = new List<string>();
+            if (!string.IsNullOrEmpty(p.profilEsthetique))
+                foreach (var t in p.profilEsthetique.Split(','))
+                    if (!string.IsNullOrWhiteSpace(t)) profils.Add(t.Trim().ToLowerInvariant());
+            void Tag(string t) { if (!profils.Contains(t)) profils.Add(t); }
+
+            string col = (p.couleur ?? "").ToLowerInvariant();
+            if (col.Contains("blanc") || p.id.EndsWith("-blanc") || p.id == "boitier-grand-vitre") Tag("blanc");
+            else if (col.Contains("noir")) Tag("noir");
+            if (p.id.Contains("pano") || p.id == "boitier-grand-vitre" || p.id == "boitier-mini-vitre") Tag("panoramique");
+            if (p.id.Contains("sff") || p.id.Contains("mini") || p.id.Contains("compact")) Tag("compact");
+            if (p.id.Contains("silence") || p.facadePleine || (p.bruitDb > 0 && p.bruitDb <= 27)) Tag("silencieux");
+            if (p.id.Contains("bois") || (p.produit != null && p.produit.Contains("North"))) Tag("bois");
+            if (p.id.Contains("lumineux") || p.id.Contains("rgb") || (p.produit != null && p.produit.ToUpperInvariant().Contains("RGB"))) Tag("rgb");
+            if (p.id.Contains("pro") || p.id.Contains("creator") || p.id.Contains("station")) Tag("pro");
+            p.profilEsthetique = string.Join(",", profils);
+
+            if (string.IsNullOrEmpty(p.architecture))
+            {
+                switch (p.emplacement)
+                {
+                    case Emplacement.Processeur:
+                        if (p.socket == "LGA1851") { p.architecture = "Arrow Lake (Core Ultra 200)"; p.finesseNm = 3; }
+                        else if (p.id.Contains("-9")) { p.architecture = p.cacheMo >= 96 ? "Zen 5 + 3D V-Cache 2e gén." : "AMD Zen 5"; p.finesseNm = 4; }
+                        else { p.architecture = p.cacheMo >= 96 ? "Zen 4 + 3D V-Cache" : "AMD Zen 4"; p.finesseNm = 5; }
+                        break;
+                    case Emplacement.CarteGraphique:
+                        if (p.id.StartsWith("gpu-50") || p.id.StartsWith("gpu-pro-")) { p.architecture = "NVIDIA Blackwell"; p.finesseNm = 4; }
+                        else if (p.id.StartsWith("gpu-40")) { p.architecture = "NVIDIA Ada Lovelace"; p.finesseNm = 4; }
+                        else if (p.id.StartsWith("gpu-30")) { p.architecture = "NVIDIA Ampere"; p.finesseNm = 8; }
+                        else if (p.id.StartsWith("gpu-90") || p.id == "gpu-r9700") { p.architecture = "AMD RDNA 4"; p.finesseNm = 4; }
+                        else if (p.id.StartsWith("gpu-7")) { p.architecture = "AMD RDNA 3"; p.finesseNm = 5; }
+                        else if (p.id.StartsWith("gpu-b")) { p.architecture = "Intel Xe2 Battlemage"; p.finesseNm = 4; }
+                        break;
+                    case Emplacement.CarteMere:
+                        p.architecture = (r != null && r.Renseigne("chipset") ? "Chipset " + r.Texte("chipset") : p.socket) + " · PCIe " + p.generationPcie + ".0";
+                        break;
+                    case Emplacement.Alimentation:
+                        p.architecture = (p.atx31 ? "ATX 3.1 / PCIe 5.1" : "ATX 2.x / 3.0") + " · 80 Plus " + p.certification;
+                        break;
+                    case Emplacement.Memoire:
+                        p.architecture = p.frequence >= 7600 ? "DDR5 CUDIMM (horloge intégrée)" : p.typeMemoire + " double canal";
+                        break;
+                    case Emplacement.Stockage:
+                        p.architecture = "NVMe M.2 2280 · PCIe " + p.generationPcie + ".0 x4";
+                        break;
+                    case Emplacement.StockageSecondaire:
+                        p.architecture = p.EstDisqueDur ? "SATA III · plateaux CMR 7200 tr/min" : "SATA III 2,5 pouces";
+                        break;
+                    case Emplacement.Ecran:
+                        p.architecture = !string.IsNullOrEmpty(p.dalle) ? "Dalle " + p.dalle : p.definition;
+                        break;
+                    case Emplacement.Boitier:
+                        p.architecture = p.EstPanoramique ? "Châssis vitré panoramique" : p.EstCompact ? "Format compact mATX / SFF" : p.facadePleine ? "Châssis isolé acoustique" : "Châssis aéré (Mesh)";
+                        break;
+                    case Emplacement.Refroidissement:
+                        p.architecture = p.typeRefroidissement == TypeRefroidissement.Watercooling ? "Boucle liquide fermée (AIO)" : p.typeRefroidissement == TypeRefroidissement.DoubleTour ? "Double tour à caloducs" : p.typeRefroidissement == TypeRefroidissement.BasProfil ? "Top-flow bas profil" : "Tour simple à caloducs";
+                        break;
+                    case Emplacement.Reseau:
+                        p.architecture = p.wifi ? "Carte PCIe sans fil" : "Carte PCIe Ethernet filaire";
+                        break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(p.pointFort))
+            {
+                switch (p.emplacement)
+                {
+                    case Emplacement.Boitier:
+                        p.pointFort = p.fluxAir >= 85 ? "Flux d'air très élevé pour composants puissants" : p.EstSilencieux ? "Isolation phonique efficace en charge" : p.EstCompact ? "Encombrement réduit sur le bureau" : "Bon équilibre entre place et refroidissement";
+                        break;
+                    case Emplacement.Alimentation:
+                        p.pointFort = p.atx31 ? "Câble natif 12V-2x6 ATX 3.1 prêt pour les GPU récents" : "Rendement stable certifié 80 Plus";
+                        break;
+                    case Emplacement.CarteMere:
+                        p.pointFort = p.deuxCartesGraphiques ? "Deux ports x8/x8 dédiés au multi-GPU IA" : p.generationPcie >= 5 ? "PCIe 5.0 prêt pour les cartes et SSD nouvelle génération" : "Plateforme fiable au tarif contenu";
+                        break;
+                    case Emplacement.Processeur:
+                        p.pointFort = p.cacheMo >= 96 ? "Mémoire cache 3D V-Cache imbattable en jeu" : p.coeurs >= 16 ? "Puissance multicœur de station de travail" : p.watts <= 65 ? "Consommation très sobre et facile à refroidir" : "Bon équilibre entre jeu et productivité";
+                        break;
+                    case Emplacement.Refroidissement:
+                        p.pointFort = p.dissipationW >= 300 ? "Excellente marge thermique pour processeurs 170-250 W" : p.bruitDb <= 28 ? "Fonctionnement très discret même en charge" : p.typeRefroidissement == TypeRefroidissement.BasProfil ? "Hauteur minimale pour les boîtiers compacts" : "Fiable et sans pompe mécanique";
+                        break;
+                    case Emplacement.Memoire:
+                        p.pointFort = p.frequence >= 7600 ? "Très haute bande passante pour plateformes modernes" : p.capaciteGo >= 64 ? "Large capacité pour l'IA locale et la création" : "Excellente réactivité en double canal";
+                        break;
+                    case Emplacement.Stockage:
+                        p.pointFort = p.generationPcie >= 5 ? "Débits extrêmes jusqu'à 14 Go/s en PCIe 5.0" : "Temps de chargement instantanés et grande endurance";
+                        break;
+                    case Emplacement.CarteGraphique:
+                        p.pointFort = p.vramGo >= 32 ? "Mémoire vidéo massive pour les grands modèles d'IA" : p.indiceJeu >= 80 ? "Fluide en 4K et ray tracing avancé" : p.vramGo >= 16 ? "16 Go de mémoire vidéo confortables pour durer" : "Efficace pour jouer avec un budget maîtrisé";
+                        break;
+                    case Emplacement.Ecran:
+                        p.pointFort = p.dalle != null && p.dalle.Contains("OLED") ? "Noirs infinis et temps de réponse 0,03 ms" : p.hertz >= 240 ? "Fluidité compétitive ultra-réactive" : "Image nette et polyvalente";
+                        break;
+                }
+            }
+
+            if (string.IsNullOrEmpty(p.attention))
+            {
+                switch (p.emplacement)
+                {
+                    case Emplacement.Boitier:
+                        p.attention = p.EstCompact ? "Vérifier la longueur du GPU et la hauteur du ventirad" : p.facadePleine ? "Aération plus restreinte avec une grosse carte graphique" : "Prévoir de la place sur le bureau";
+                        break;
+                    case Emplacement.Alimentation:
+                        p.attention = !p.atx31 ? "Pas de connecteur natif 12V-2x6 ATX 3.1" : p.puissanceW <= 650 ? "Marge limitée pour les cartes graphiques haut de gamme" : "Vérifier la profondeur disponible dans le boîtier";
+                        break;
+                    case Emplacement.Processeur:
+                        p.attention = p.watts >= 170 ? "Demande un refroidissement solide (double tour ou AIO)" : !p.graphiqueIntegre ? "Aucune partie graphique intégrée : GPU obligatoire" : "Bien activer le profil mémoire EXPO/XMP dans le BIOS";
+                        break;
+                    case Emplacement.CarteGraphique:
+                        p.attention = p.watts >= 450 ? "Très forte dissipation thermique : boîtier aéré et ATX 3.1 conseillés" : p.vramGo <= 8 ? "8 Go de VRAM limitants au-delà du 1080p ou en IA" : p.longueurMm >= 330 ? "Carte très longue : vérifier l'espace du boîtier" : "Prévoir un bon flux d'air en façade";
+                        break;
+                    case Emplacement.Memoire:
+                        p.attention = p.typeMemoire == "DDR4" ? "Incompatible avec les cartes mères DDR5 récentes" : p.barrettes >= 4 ? "Quatre barrettes sollicitent davantage le contrôleur mémoire" : "Activer XMP/EXPO dans le BIOS pour atteindre la fréquence annoncée";
+                        break;
+                    case Emplacement.Stockage:
+                        p.attention = p.generationPcie >= 5 ? "Nécessite un port M.2 PCIe 5.0 et un dissipateur de carte mère" : p.cellules == "QLC" ? "Cellules QLC : débit en baisse sur les très longues écritures" : "Garder 15 % d'espace libre pour préserver les débits";
+                        break;
+                    case Emplacement.Ecran:
+                        p.attention = p.definition == "4K" && p.hertz >= 144 ? "Demande une carte graphique haut de gamme pour exploiter les Hz" : p.dalle != null && p.dalle.Contains("OLED") ? "Activer les protections anti-marquage intégrées" : "Utiliser un câble DisplayPort pour profiter de la fréquence maximale";
+                        break;
+                }
+            }
         }
 
         // ------------------------------------------------------------ prix corriges par le joueur

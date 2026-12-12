@@ -22,6 +22,15 @@ namespace PCArchitecte
         public string carteGraphique2;      // seconde carte graphique (vide s'il n'y en a pas)
         public string systeme;              // systeme installe sur le PC (vide : aucun)
         public bool pilotes;                // pilotes installes
+        // Overclock / Undervolt V5 (valeurs par defaut quand absents d'une sauvegarde V4)
+        public int cpuOffsetMhz;
+        public int cpuUndervoltMv;
+        public int gpuPowerLimitPct = 100;
+        public int gpuCoreOffsetMhz;
+        public int gpuVramOffsetMhz;
+        public List<int> courbeVentilo = new List<int>();   // vide : courbe d'usine
+        public bool courbeVentiloAgressive;
+        public string modeRgbPreset = "";
     }
 
     [Serializable]
@@ -34,6 +43,14 @@ namespace PCArchitecte
         public int propositions;            // montages proposes par le conseiller
         public int systemesInstalles;       // installations de systeme menees au bout (vue ecran)
         public int listesExportees;         // listes d'achats copiees ou enregistrees
+        // Progression V5
+        public int xpCarriere;              // experience accumulee en Mode Carriere
+        public int commandesReussies;       // nombre de commandes clients validees
+        public int meilleurExamen;          // meilleur score a l'Examen d'Architecte (sur 15)
+        public int overclocksReussis;       // tests de stabilite OC/UV reussis
+        public int presetsCharges;          // modeles 2026 charges depuis la galerie
+        public int sessionsThermiques;      // ouvertures de la vision thermique
+        public int sessionsRgb;             // personnalisations dans le studio RGB
     }
 
     [Serializable]
@@ -68,6 +85,12 @@ namespace PCArchitecte
         public bool tutorielVu;
         public int paletteSons;             // ancien reglage (jusqu'a 3.1) : numero de palette, relu tant qu'aucune ambiance n'est choisie
         public string ambianceSons = "";    // code de la palette de sons (Sons.Codes), vide : pas encore choisie depuis la 3.2
+        // Preferences V5
+        public int themeUi;                 // 0 AtelierSombre, 1 StudioClair, 2 CarboneNeon, 3 Blueprint
+        public string fondEcranOs = "obsidian";
+        public string accentOs = "accent";
+        public string presetRgb = "Cyber Menthe";
+        public int etatVitre;               // 0 Claire, 1 Fumee, 2 Retiree
     }
 
     // Garde sur le disque les configurations enregistrees, le montage en cours, la progression et les reglages.
@@ -87,6 +110,11 @@ namespace PCArchitecte
             public List<string> interieursVus = new List<string>();
             public Statistiques stats = new Statistiques();
             public SetupSauve setup = new SetupSauve();
+            // Progression V5 (listes optionnelles pour compatibilite V4)
+            public List<NoteSauvee> notesCommandes = new List<NoteSauvee>();    // etoiles (0-3) par commande client
+            public List<NoteSauvee> scoresCommandes = new List<NoteSauvee>();   // meilleure note (0-100) par commande client
+            public List<string> appsOsVues = new List<string>();
+            public List<string> presetsVus = new List<string>();
         }
 
         static Fichier donnees = new Fichier();
@@ -271,6 +299,13 @@ namespace PCArchitecte
             if (donnees.stats == null) donnees.stats = new Statistiques();
             if (donnees.setup == null) donnees.setup = new SetupSauve();
             if (donnees.setup.articles == null) donnees.setup.articles = new List<PlacementSetup>();
+            if (donnees.notesCommandes == null) donnees.notesCommandes = new List<NoteSauvee>();
+            if (donnees.scoresCommandes == null) donnees.scoresCommandes = new List<NoteSauvee>();
+            if (donnees.appsOsVues == null) donnees.appsOsVues = new List<string>();
+            if (donnees.presetsVus == null) donnees.presetsVus = new List<string>();
+            if (string.IsNullOrEmpty(donnees.reglages.fondEcranOs)) donnees.reglages.fondEcranOs = "obsidian";
+            if (string.IsNullOrEmpty(donnees.reglages.accentOs)) donnees.reglages.accentOs = "accent";
+            if (string.IsNullOrEmpty(donnees.reglages.presetRgb)) donnees.reglages.presetRgb = "Cyber Menthe";
         }
 
         // A appeler apres avoir modifie Reglages.
@@ -316,7 +351,17 @@ namespace PCArchitecte
                     if (Enum.TryParse(nom, out Finition f)) faites.Add(f);
             // Tout est lu dans la fiche AVANT de toucher au montage : chaque changement peut declencher
             // un enregistrement du montage en cours, qui remplacerait la fiche qu'on est en train de lire.
-            var bios = new ReglagesBios { profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 2), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco };
+            var bios = new ReglagesBios
+            {
+                profilMemoire = !s.sansProfilMemoire, courbe = Mathf.Clamp(s.courbe, 0, 3), disqueDemarrage = Mathf.Clamp(s.disqueDemarrage, 0, 1), eco = s.eco,
+                cpuOffsetMhz = s.cpuOffsetMhz, cpuUndervoltMv = s.cpuUndervoltMv,
+                // Une sauvegarde V4 n'a pas ce champ : JsonUtility laisse 0, qui veut dire « usine » (100 %).
+                gpuPowerLimitPct = s.gpuPowerLimitPct <= 0 ? 100 : s.gpuPowerLimitPct,
+                gpuCoreOffsetMhz = s.gpuCoreOffsetMhz, gpuVramOffsetMhz = s.gpuVramOffsetMhz,
+                courbeVentiloAgressive = s.courbeVentiloAgressive, modeRgbPreset = s.modeRgbPreset ?? ""
+            };
+            if (s.courbeVentilo != null && s.courbeVentilo.Count == 4) bios.courbeVentilo = s.courbeVentilo.ToArray();
+            bios.Borner();
             var objectif = s.objectif == Objectif.IA.ToString() ? Objectif.IA : Objectif.Gamer;
             var seconde = string.IsNullOrEmpty(s.carteGraphique2) ? null : Catalogue.Trouver(s.carteGraphique2);
             int budget = s.budget;
@@ -341,7 +386,11 @@ namespace PCArchitecte
         public static ConfigurationSauvee Copier(string nom, Configuration c)
         {
             var s = new ConfigurationSauvee { nom = nom, date = DateTime.Now.ToString("dd/MM/yyyy"), objectif = c.Objectif.ToString(), budget = c.Budget,
-                sansProfilMemoire = !c.Bios.profilMemoire, courbe = c.Bios.courbe, disqueDemarrage = c.Bios.disqueDemarrage, eco = c.Bios.eco };
+                sansProfilMemoire = !c.Bios.profilMemoire, courbe = c.Bios.courbe, disqueDemarrage = c.Bios.disqueDemarrage, eco = c.Bios.eco,
+                cpuOffsetMhz = c.Bios.cpuOffsetMhz, cpuUndervoltMv = c.Bios.cpuUndervoltMv, gpuPowerLimitPct = c.Bios.gpuPowerLimitPct,
+                gpuCoreOffsetMhz = c.Bios.gpuCoreOffsetMhz, gpuVramOffsetMhz = c.Bios.gpuVramOffsetMhz,
+                courbeVentiloAgressive = c.Bios.courbeVentiloAgressive, modeRgbPreset = c.Bios.modeRgbPreset ?? "" };
+            if (c.Bios.courbeVentilo != null && c.Bios.courbeVentilo.Length == 4) s.courbeVentilo = new List<int>(c.Bios.courbeVentilo);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
                 var p = c.Obtenir(e);
@@ -416,6 +465,74 @@ namespace PCArchitecte
         public static int MarquerScenarioVu(int index) => Marquer(donnees.scenariosVus, index.ToString());
 
         public static int MarquerInterieurVu(Emplacement e) => Marquer(donnees.interieursVus, e.ToString());
+
+        // ---- Progression V5 : Carriere, Examen d'Architecte, Bureau OS, Galerie Presets
+
+        public static int XpCarriere => donnees.stats.xpCarriere;
+
+        public static void AjouterXp(int xp)
+        {
+            if (xp <= 0) return;
+            donnees.stats.xpCarriere += xp;
+            Ecrire();
+        }
+
+        public static int EtoilesCommande(string id) => Note(donnees.notesCommandes, id);
+
+        public static int ScoreCommande(string id) => Note(donnees.scoresCommandes, id);
+
+        public static int CommandesReussies => donnees.notesCommandes.FindAll(n => n.valeur > 0).Count;
+
+        public static IReadOnlyList<NoteSauvee> NotesCommandes => donnees.notesCommandes;
+
+        public static void NoterCommande(string id, int etoiles, int scorePct, int xpGagne)
+        {
+            if (string.IsNullOrEmpty(id)) return;
+            int avant = EtoilesCommande(id);
+            bool change = false;
+            if (etoiles > avant)
+            {
+                var n = donnees.notesCommandes.Find(x => x.id == id);
+                if (n == null) donnees.notesCommandes.Add(new NoteSauvee { id = id, valeur = etoiles });
+                else n.valeur = etoiles;
+                change = true;
+            }
+            if (scorePct > ScoreCommande(id))
+            {
+                var sc = donnees.scoresCommandes.Find(x => x.id == id);
+                if (sc == null) donnees.scoresCommandes.Add(new NoteSauvee { id = id, valeur = scorePct });
+                else sc.valeur = scorePct;
+                change = true;
+            }
+            if (etoiles > 0 && avant == 0)
+            {
+                donnees.stats.commandesReussies = CommandesReussies;
+                change = true;
+            }
+            if (xpGagne > 0)
+            {
+                donnees.stats.xpCarriere += xpGagne;
+                change = true;
+            }
+            if (change) Ecrire();
+        }
+
+        public static int MeilleurExamen => donnees.stats.meilleurExamen;
+
+        public static void NoterExamen(int bonnes)
+        {
+            if (bonnes <= donnees.stats.meilleurExamen) return;
+            donnees.stats.meilleurExamen = bonnes;
+            Ecrire();
+        }
+
+        public static int MarquerAppOsVue(string id) => Marquer(donnees.appsOsVues, id);
+
+        public static int NombreAppsOsVues => donnees.appsOsVues.Count;
+
+        public static int MarquerPresetVu(string id) => Marquer(donnees.presetsVus, id);
+
+        public static int NombrePresetsVus => donnees.presetsVus.Count;
 
         static int Marquer(List<string> liste, string cle)
         {

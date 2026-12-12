@@ -11,9 +11,22 @@ namespace PCArchitecte
         public string texte;
     }
 
+    // Une proposition d'amelioration rapide (impact chiffre sur le score et le prix).
+    public class OptimisationRapide
+    {
+        public Emplacement emplacement;
+        public Piece actuelle;
+        public Piece proposee;
+        public int deltaScore;
+        public int deltaPrix;
+        public string raison;
+    }
+
     public class Rapport
     {
         public readonly List<Message> messages = new List<Message>();
+        public readonly List<OptimisationRapide> optimisations = new List<OptimisationRapide>();
+        public string noteHarmonie = "";
         public int score;          // 0 a 100, selon l'objectif
         public int consommation;   // watts en charge
         public int puissanceConseillee;
@@ -81,9 +94,12 @@ namespace PCArchitecte
             return null;
         }
 
-        public static Rapport Analyser(Configuration c)
+        public static Rapport Analyser(Configuration c) => Analyser(c, false);
+
+        public static Rapport Analyser(Configuration c, bool avecOptimisations)
         {
             var r = new Rapport();
+            var boitier = c.Obtenir(Emplacement.Boitier);
             var alim = c.Obtenir(Emplacement.Alimentation);
             var cpu = c.Obtenir(Emplacement.Processeur);
             var refroid = c.Obtenir(Emplacement.Refroidissement);
@@ -91,6 +107,7 @@ namespace PCArchitecte
             var ssd = c.Obtenir(Emplacement.Stockage);
             var gpu = c.Obtenir(Emplacement.CarteGraphique);
             var gpu2 = c.Obtenir(Emplacement.CarteGraphique2);
+            var ventilation = c.Obtenir(Emplacement.Ventilation);
 
             r.complet = true;
             foreach (Emplacement e in System.Enum.GetValues(typeof(Emplacement)))
@@ -113,12 +130,13 @@ namespace PCArchitecte
             }
 
             // ---- Chaleur et electricite
+            int wattsCpu = ReglagesBios.WattsProcesseur(cpu, c.Bios);
             if (refroid != null && cpu != null)
             {
                 if (refroid.dissipationW < cpu.watts * 0.8f)
                     Ajouter(r, Niveau.Erreur, Tr.T("Refroidissement insuffisant : {0} W évacués pour un processeur de {1} W.", refroid.dissipationW, cpu.watts));
-                else if (refroid.dissipationW < cpu.watts)
-                    Ajouter(r, Niveau.Attention, Tr.T("Refroidissement juste : le processeur ({0} W) chauffera et ralentira en pleine charge.", cpu.watts));
+                else if (refroid.dissipationW < wattsCpu)
+                    Ajouter(r, Niveau.Attention, Tr.T("Refroidissement juste : le processeur ({0} W) chauffera et ralentira en pleine charge.", wattsCpu));
             }
 
             if (alim != null && (cpu != null || gpu != null))
@@ -127,7 +145,21 @@ namespace PCArchitecte
                     Ajouter(r, Niveau.Erreur, Tr.T("Alimentation trop faible : {0} W pour {1} W consommés. Le PC s'éteindra en charge.", alim.puissanceW, r.consommation));
                 else if (alim.puissanceW < r.puissanceConseillee)
                     Ajouter(r, Niveau.Attention, Tr.T("Alimentation sans marge : {0} W conseillés pour {1} W consommés.", r.puissanceConseillee, r.consommation));
+
+                // Verification ATX 3.1 / 12V-2x6 pour les cartes graphiques gourmandes
+                bool besoin12v = gpu != null && (gpu.watts >= 300 || (!string.IsNullOrEmpty(gpu.connecteur) && gpu.connecteur.Contains("12V-2x6")));
+                if (besoin12v && !alim.atx31)
+                {
+                    if (gpu.watts >= 450)
+                        Ajouter(r, Niveau.Attention, Tr.T("Carte très gourmande ({0} W) sur une alimentation sans câble natif ATX 3.1 (12V-2x6) : privilégie un bloc ATX 3.1.", gpu.watts));
+                    else
+                        Ajouter(r, Niveau.Conseil, Tr.T("Une alimentation certifiée ATX 3.1 avec câble natif 12V-2x6 évite les adaptateurs pour cette carte graphique."));
+                }
             }
+
+            // ---- Verification double canal memoire
+            if (ram != null && ram.barrettes == 1)
+                Ajouter(r, Niveau.Attention, Tr.T("Une seule barrette de mémoire vive fonctionne en simple canal : deux barrettes doublent la bande passante."));
 
             Finir(r, c);
 
@@ -150,12 +182,38 @@ namespace PCArchitecte
                     Ajouter(r, Niveau.Conseil, Tr.T("Les deux cartes offrent {0} Go au total aux logiciels qui savent répartir un modèle. Les transferts entre cartes peuvent ralentir le calcul.", gpu.vramGo + gpu2.vramGo));
             }
 
-            // ---- Chaleur estimee
-            if (cpu != null && refroid != null && c.Faite(Finition.PateThermique))
+            // ---- Equilibre flux d'air (aspiration / extraction)
+            if (boitier != null && r.consommation >= 550 && boitier.fluxAir < 55 && ventilation == null
+                && (refroid == null || refroid.typeRefroidissement != TypeRefroidissement.Watercooling))
             {
-                var mesures = Mesures.Calculer(c);
-                if (mesures.temperatureProcesseur >= 95f && refroid.dissipationW >= cpu.watts)
+                Ajouter(r, Niveau.Conseil, Tr.T("Flux d'air déséquilibré : ce boîtier peu aéré avec {0} W en charge gagnerait à recevoir des ventilateurs d'extraction en haut.", r.consommation));
+            }
+
+            // ---- Chaleur estimee, overclocking et equilibre goulot
+            Mesures mesures = null;
+            if ((cpu != null && refroid != null && c.Faite(Finition.PateThermique)) || c.Bios.EstOverclocke || r.complet)
+                mesures = Mesures.Calculer(c);
+
+            if (mesures != null)
+            {
+                if (cpu != null && refroid != null && c.Faite(Finition.PateThermique)
+                    && mesures.temperatureProcesseur >= 95f && refroid.dissipationW >= cpu.watts)
                     Ajouter(r, Niveau.Attention, Tr.T("Le processeur atteint {0} °C : le boîtier manque d'air, il ralentira pour se protéger.", Mathf.RoundToInt(mesures.temperatureProcesseur)));
+
+                if (c.Bios.EstOverclocke)
+                {
+                    if (mesures.throttlingThermique)
+                        Ajouter(r, Niveau.Attention, Tr.T("Overclocking freiné par la chaleur : réduis la tension ou renforce le refroidissement."));
+                    else if (mesures.scoreStabiliteOC < 65)
+                        Ajouter(r, Niveau.Attention, Tr.T("Overclocking risqué (stabilité estimée {0} %) : risque d'instabilité en charge prolongée.", mesures.scoreStabiliteOC));
+                    else if (c.Bios.cpuUndervoltMv <= -15 && c.Bios.cpuOffsetMhz <= 100)
+                        Ajouter(r, Niveau.Ok, Tr.T("Undervolt maîtrisé : températures et consommation en baisse sans sacrifier la fluidité."));
+                }
+
+                // Harmonie esthetique / acoustique V5
+                r.noteHarmonie = EvaluerHarmonie(c, mesures);
+                if (!string.IsNullOrEmpty(r.noteHarmonie))
+                    Ajouter(r, Niveau.Conseil, r.noteHarmonie);
             }
 
             if (c.Budget > 0 && r.prixTotal > c.Budget)
@@ -169,7 +227,76 @@ namespace PCArchitecte
                 Ajouter(r, Niveau.Ok, Tr.T("Contrôle matériel réussi. Le banc d’essai vérifie le démarrage et la stabilité."));
 
             if (r.erreurs > 0) r.score = Mathf.Min(r.score, 20);
+            if (avecOptimisations && r.Pret) r.optimisations.AddRange(OptimisationsRapides(c, 3));
             return r;
+        }
+
+        static string EvaluerHarmonie(Configuration c, Mesures m)
+        {
+            var boitier = c.Obtenir(Emplacement.Boitier);
+            if (boitier == null) return "";
+            int blancs = 0;
+            foreach (var e in new[] { Emplacement.Boitier, Emplacement.CarteMere, Emplacement.Refroidissement, Emplacement.Memoire, Emplacement.CarteGraphique, Emplacement.Alimentation, Emplacement.Ventilation })
+            {
+                var p = c.Obtenir(e);
+                if (p != null && p.EstBlanc) blancs++;
+            }
+            if (boitier.EstBlanc && blancs >= 4)
+                return Tr.T("Harmonie esthétique : superbe montage blanc cohérent ({0} composants assortis).", blancs);
+            if (boitier.EstCompact && c.Nombre >= 8)
+                return Tr.T("Harmonie compacte SFF : une machine puissante dans un encombrement minimal.");
+            if (boitier.EstSilencieux && m.bruitDb > 0f && m.bruitDb < 29f && c.Nombre >= 8)
+                return Tr.T("Harmonie acoustique : configuration furtive et silencieuse ({0} dB).", Mathf.RoundToInt(m.bruitDb));
+            if (boitier.EstPanoramique && c.Nombre >= 8)
+                return Tr.T("Vitrine panoramique : tes composants sont parfaitement mis en valeur derrière le verre.");
+            return "";
+        }
+
+        // Propose jusqu'a 3 ameliorations concretes triees par gain de score / euro.
+        public static List<OptimisationRapide> OptimisationsRapides(Configuration c, int max = 3)
+        {
+            var resultat = new List<OptimisationRapide>();
+            if (c == null) return resultat;
+            var baseRapport = Analyser(c, false);
+            if (!baseRapport.complet || baseRapport.erreurs > 0) return resultat;
+
+            int noteActuelle = Note(c);
+            foreach (var e in new[] { Emplacement.CarteGraphique, Emplacement.Processeur, Emplacement.Memoire, Emplacement.Stockage, Emplacement.Refroidissement })
+            {
+                var actuelle = c.Obtenir(e);
+                if (actuelle == null) continue;
+                OptimisationRapide meilleure = null;
+                float meilleurRatio = 0f;
+                foreach (var candidate in Catalogue.Pour(e))
+                {
+                    if (candidate == actuelle || candidate.occasion) continue;
+                    int surcout = candidate.prix - actuelle.prix;
+                    if (surcout <= 0 || RaisonRefus(c, candidate) != null) continue;
+                    if (c.Budget > 0 && baseRapport.prixTotal + surcout > c.Budget) continue;
+                    var essai = c.Cloner();
+                    essai.Installer(candidate);
+                    essai.FaireToutes();
+                    var rap = Analyser(essai, false);
+                    if (rap.erreurs > 0) continue;
+                    int gain = Note(essai) - noteActuelle;
+                    if (gain < 2) continue;
+                    float ratio = gain / (float)surcout;
+                    if (ratio > meilleurRatio)
+                    {
+                        meilleurRatio = ratio;
+                        meilleure = new OptimisationRapide
+                        {
+                            emplacement = e, actuelle = actuelle, proposee = candidate,
+                            deltaScore = gain, deltaPrix = surcout,
+                            raison = Tr.T("+{0} pts pour +{1} : {2}", gain, Tr.Prix(surcout), Tr.T(candidate.pointFort ?? candidate.resume))
+                        };
+                    }
+                }
+                if (meilleure != null) resultat.Add(meilleure);
+            }
+            resultat.Sort((a, b) => (b.deltaScore / (float)Mathf.Max(1, b.deltaPrix)).CompareTo(a.deltaScore / (float)Mathf.Max(1, a.deltaPrix)));
+            if (resultat.Count > max) resultat.RemoveRange(max, resultat.Count - max);
+            return resultat;
         }
 
         // Note de 0 a 100 pour l'objectif choisi, sans regarder si le PC demarre.

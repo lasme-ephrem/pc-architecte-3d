@@ -26,10 +26,14 @@ namespace PCArchitecte
                 case "jardin": b = Jardin(); break;
                 case "lagon": b = Lagon(); break;
                 case "veillee": b = Veillee(); break;
+                case "synth": b = StudioSynth(); break;
+                case "pluie": b = PluieNocturne(); break;
                 default: b = Atelier(); break;
             }
-            // Nuage resonne dans une plus grande salle ; Atelier et Detente n'ont pas d'echo (aucune note n'y en envoie).
+            // Nuage et Studio Synth resonnent dans une belle salle ; Atelier et Detente n'ont pas d'echo.
             if (code == "nuage") b.Reverberer(0.88f, 0.25f);
+            else if (code == "synth") b.Reverberer(0.86f, 0.28f, 0.64f);
+            else if (code == "pluie") b.Reverberer(0.82f, 0.42f, 0.50f);
             else b.Reverberer();
             Niveler(b.donnees);
             images = b.images;
@@ -766,6 +770,191 @@ namespace PCArchitecte
                     float d = (float)(n[1] * pas);
                     if (m < 8) b.Note(t0 + n[0] * pas, d + 0.35f, Violoncelle(Hz(n[2]), d + 0.3f), 0.11f, 0.15f, 0.45f);
                     else b.Note(t0 + n[0] * pas, 2.5f, Corde(Hz(n[2]), 1.3f, 0.2f, 1.4f), 0.11f, 0.2f, 0.5f);
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Studio Synth : synth analogique chaud, arpeges doux, basse profonde (fa mineur / la bemol majeur)
+
+        static Func<float, float> PluckSynth(float h, float extinction)
+        {
+            float w = Tau * h;
+            return t =>
+            {
+                float filtre = Mathf.Exp(-t / (extinction * 0.48f));
+                return (Mathf.Sin(w * t) * 0.62f + Mathf.Sin(w * 1.0035f * t) * 0.36f
+                      + Mathf.Sin(w * 2f * t) * 0.34f * filtre + Mathf.Sin(w * 3f * t) * 0.14f * filtre)
+                     * Attaque(t, 0.005f) * Mathf.Exp(-t / extinction);
+            };
+        }
+
+        static Func<float, float> PadSynth(float h, float duree)
+        {
+            var a = Tenue(h * 0.9965f, duree, 0.65f, 0.85f, 0.55f, h * 0.0022f / 5.4f);
+            var b = Tenue(h * 1.0035f, duree, 0.75f, 0.85f, 0.55f, h * 0.0026f / 5.4f);
+            return t => (a(t) + b(t)) * 0.5f;
+        }
+
+        static Bande StudioSynth()
+        {
+            double pas = 60.0 / 108.0 / 2.0;   // croche a 108 BPM (~35.5 s pour 16 mesures)
+            int[] Fam9 = { 53, 56, 60, 63, 67 };
+            int[] RebM7 = { 49, 53, 56, 60, 65 };
+            int[] LabM9 = { 56, 60, 63, 67, 70 };
+            int[] Mib6 = { 51, 55, 58, 60, 63 };
+            int[][] accords = { Fam9, RebM7, LabM9, Mib6, Fam9, RebM7, LabM9, Mib6, RebM7, Mib6, Fam9, LabM9, RebM7, Mib6, Fam9, Mib6 };
+            int[] basses = { 41, 37, 44, 39, 41, 37, 44, 39, 37, 39, 41, 44, 37, 39, 41, 39 };
+            int[] ordreArp = { 0, 1, 2, 3, 4, 3, 2, 1 };
+            int[][] lead =
+            {
+                new[] { 0, 0, 72, 0, 75, 0, 77, 0 }, new[] { 75, 0, 0, 72, 0, 0, 68, 0 },
+                new[] { 0, 0, 72, 0, 75, 0, 79, 0 }, new[] { 77, 0, 0, 75, 0, 0, 72, 0 },
+                new[] { 0, 0, 77, 0, 79, 0, 80, 0 }, new[] { 79, 0, 75, 0, 72, 0, 70, 0 },
+                new[] { 72, 0, 75, 0, 79, 0, 75, 0 }, new[] { 72, 0, 0, 0, 0, 0, 0, 0 },
+            };
+            var b = new Bande(accords.Length * 8 * pas);
+            for (int m = 0; m < accords.Length; m++)
+            {
+                double t0 = m * 8 * pas;
+                // Pulsation studio douce : grosse caisse ronde, caisse claire feutree, charleston fin.
+                b.Note(t0, 0.45f, GrosseCaisse(0.14f), 0.25f);
+                b.Note(t0 + 4 * pas, 0.45f, GrosseCaisse(0.13f), 0.23f);
+                b.Note(t0 + 2 * pas, 0.35f, CaisseDouce(m * 11 + 1, 0.06f), 0.13f, 0.08f, 0.28f);
+                b.Note(t0 + 6 * pas, 0.35f, CaisseDouce(m * 11 + 2, 0.06f), 0.13f, -0.08f, 0.28f);
+                for (int s = 0; s < 8; s++)
+                    b.Note(t0 + s * pas, 0.09f, Bruit(m * 19 + s, 0.85f, 0.55f, 0.018f, 0.002f), s % 2 == 1 ? 0.032f : 0.018f, s % 2 == 1 ? 0.35f : -0.35f);
+
+                // Basse analogique chaude sur les temps
+                float grave = Hz(basses[m]);
+                for (int s = 0; s < 8; s += 2)
+                    b.Note(t0 + s * pas, (float)(1.7 * pas), Basse(s == 6 ? grave * 2f : grave, 0.32f), s == 0 ? 0.19f : 0.13f);
+
+                // Nappe analogique chaude tenue sur toute la mesure
+                int[] a = accords[m];
+                float dureePad = (float)(8.5 * pas);
+                for (int i = 0; i < 4; i++)
+                    b.Note(t0, dureePad, PadSynth(Hz(a[i]), dureePad), 0.028f, i % 2 == 0 ? -0.35f : 0.35f, 0.5f);
+
+                // Arpege chaud en croches avec leger panoramique stereo
+                for (int s = 0; s < 8; s++)
+                {
+                    int note = a[ordreArp[s]] + 12;
+                    float pan = -0.45f + (s / 7f) * 0.9f;
+                    b.Note(t0 + s * pas, 0.9f, PluckSynth(Hz(note), 0.26f), 0.085f, pan, 0.42f);
+                }
+
+                // Melodie chaude a partir de la seconde moitie
+                if (m >= 8)
+                {
+                    int[] phrase = lead[m - 8];
+                    for (int s = 0; s < 8; s++)
+                    {
+                        int n = phrase[s];
+                        if (n == 0) continue;
+                        b.Note(t0 + s * pas, 1.4f, PluckSynth(Hz(n), 0.45f), 0.12f, 0.16f, 0.55f);
+                        b.Note(t0 + (s + 3) * pas, 1.1f, PluckSynth(Hz(n), 0.32f), 0.03f, -0.42f, 0.6f);
+                    }
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Pluie Nocturne : pluie fine sans couture, Rhodes feutre et accords jazz doux (mi bemol majeur)
+
+        static Bande PluieNocturne()
+        {
+            double pas = 60.0 / 76.0 / 2.0;   // croche lente a 76 BPM (~37.9 s pour 12 mesures)
+            int[] Fm9 = { 53, 56, 60, 63, 67 };
+            int[] Sib13 = { 56, 62, 67, 70 };
+            int[] MibM9 = { 55, 58, 62, 65 };
+            int[] Dom9 = { 55, 58, 62, 67 };
+            int[] LabM9 = { 55, 60, 63, 67 };
+            int[] Sol7 = { 53, 59, 62, 67 };
+            int[][] accords = { Fm9, Sib13, MibM9, Dom9, Fm9, Sib13, MibM9, MibM9, LabM9, Sol7, Dom9, Sib13 };
+            int[] basses = { 41, 46, 39, 48, 41, 46, 39, 39, 44, 43, 48, 46 };
+            int[][] melodie =
+            {
+                new[] { 0, 0, 75, 0, 79, 0, 77, 0 }, new[] { 74, 0, 0, 70, 0, 0, 0, 0 },
+                new[] { 0, 0, 74, 0, 77, 0, 75, 0 }, new[] { 72, 0, 0, 0, 70, 0, 0, 0 },
+                new[] { 0, 0, 75, 0, 79, 0, 82, 0 }, new[] { 79, 0, 77, 0, 74, 0, 70, 0 },
+            };
+            int mesures = accords.Length;
+            var b = new Bande(mesures * 8 * pas);
+
+            // Texture de pluie fine en stereo : bruit filtre tres doux avec fondu boucle sans couture.
+            var alea = new System.Random(42);
+            float gLisse = 0f, gGrave = 0f, dLisse = 0f, dGrave = 0f;
+            int nPluie = b.images;
+            int fondu = Frequence / 4;
+            var pluieG = new float[nPluie + fondu];
+            var pluieD = new float[nPluie + fondu];
+            for (int i = 0; i < pluieG.Length; i++)
+            {
+                float wg = (float)alea.NextDouble() * 2f - 1f;
+                float wd = (float)alea.NextDouble() * 2f - 1f;
+                gLisse += (wg - gLisse) * 0.14f;
+                gGrave += (gLisse - gGrave) * 0.012f;
+                dLisse += (wd - dLisse) * 0.14f;
+                dGrave += (dLisse - dGrave) * 0.012f;
+                // Legere ondulation naturelle de l'averse
+                float souffle = 0.85f + 0.15f * Mathf.Sin(Tau * i / (float)nPluie * 2f);
+                pluieG[i] = (gLisse - gGrave) * 0.068f * souffle;
+                pluieD[i] = (dLisse - dGrave) * 0.068f * souffle;
+            }
+            for (int i = 0; i < nPluie; i++)
+            {
+                float vg = pluieG[i], vd = pluieD[i];
+                if (i < fondu)
+                {
+                    float k = i / (float)fondu;
+                    vg = Mathf.Lerp(pluieG[nPluie + i], vg, k);
+                    vd = Mathf.Lerp(pluieD[nPluie + i], vd, k);
+                }
+                b.donnees[i * 2] += vg;
+                b.donnees[i * 2 + 1] += vd;
+            }
+
+            // Quelques gouttes cristallines discretes a travers la pluie
+            var gouttes = new System.Random(99);
+            for (int g = 0; g < 26; g++)
+            {
+                double tG = gouttes.NextDouble() * (mesures * 8 * pas);
+                float fG = 1400f + (float)gouttes.NextDouble() * 1600f;
+                float panG = (float)gouttes.NextDouble() * 1.4f - 0.7f;
+                b.Note(tG, 0.14f, t => Mathf.Sin(Tau * (fG * t + 3800f * t * t)) * Attaque(t, 0.001f) * Mathf.Exp(-t / 0.024f), 0.016f, panG, 0.35f);
+            }
+
+            for (int m = 0; m < mesures; m++)
+            {
+                double t0 = m * 8 * pas;
+                // Basse douce et ronde
+                float grave = Hz(basses[m]);
+                b.Note(t0, (float)(4.5 * pas), Basse(grave, 0.85f), 0.14f, -0.05f, 0.15f);
+                b.Note(t0 + 5 * pas, (float)(2.4 * pas), Basse(grave * 1.5f, 0.5f), 0.08f, -0.05f, 0.15f);
+
+                // Accords de Rhodes feutre egrene doucement
+                int[] a = accords[m];
+                for (int i = 0; i < a.Length; i++)
+                {
+                    float h = Hz(a[i]);
+                    double egrene = i * 0.028;
+                    b.Note(t0 + egrene, (float)(6.4 * pas), PianoElectrique(h, 1.55f), 0.068f, -0.24f + i * 0.14f, 0.42f);
+                    if (m % 2 == 1)
+                        b.Note(t0 + 5.2 * pas + egrene, (float)(2.8 * pas), PianoElectrique(h, 0.9f), 0.032f, 0.22f - i * 0.1f, 0.38f);
+                }
+
+                // Melodie de Rhodes cristalline sur la seconde moitie
+                if (m >= 6)
+                {
+                    int[] phrase = melodie[m - 6];
+                    for (int s = 0; s < 8; s++)
+                    {
+                        int n = phrase[s];
+                        if (n == 0) continue;
+                        b.Note(t0 + s * pas, 2.3f, PianoElectrique(Hz(n), 1.05f), 0.115f, 0.2f, 0.48f);
+                        b.Note(t0 + (s + 3) * pas, 1.8f, Verre(Hz(n + 12), 0.7f), 0.022f, -0.45f, 0.65f);
+                    }
                 }
             }
             return b;

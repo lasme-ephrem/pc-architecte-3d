@@ -3,6 +3,9 @@ using UnityEngine;
 
 namespace PCArchitecte
 {
+    // Zones d'eclairage RGB pilotees en temps reel par StudioEsthetique.
+    public enum ZoneRgb { Boitier, Refroidissement, Memoire, Gpu, CarteMere, Bureau }
+
     // Fabrique de materiaux (teintes de la palette) et de formes simples.
     public static class Formes
     {
@@ -15,6 +18,9 @@ namespace PCArchitecte
         static readonly int BumpScale = Shader.PropertyToID("_BumpScale");
         static readonly int BaseMap = Shader.PropertyToID("_BaseMap");
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+        static readonly Dictionary<ZoneRgb, Material> materiauxRgb = new Dictionary<ZoneRgb, Material>();
+        static readonly Dictionary<int, Material> materiauxThermiques = new Dictionary<int, Material>();
+        static Texture2D posterSecours;
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
@@ -29,6 +35,8 @@ namespace PCArchitecte
             baseMate = mate;
             baseLumineuse = lumineuse;
             cache.Clear();
+            materiauxRgb.Clear();
+            materiauxThermiques.Clear();
         }
 
         // relief : nom d'une texture de Resources/Textures qui donne son grain a la surface ;
@@ -76,7 +84,7 @@ namespace PCArchitecte
             return m;
         }
 
-        // Verre trempe fume de la vitre laterale : presque transparent, tres brillant.
+        // Verre trempe de la vitre laterale : presque transparent, tres brillant. Reglable via ConfigurerVerre().
         public static Material Verre()
         {
             if (cache.TryGetValue("verre", out var m)) return m;
@@ -84,6 +92,117 @@ namespace PCArchitecte
             m = new Material(baseVerre) { name = "verre" };
             cache["verre"] = m;
             return m;
+        }
+
+        // Regle la teinte et l'opacite du verre trempe partage (Claire vs Fumee).
+        public static void ConfigurerVerre(Color teinte, float opacite, float lisse = 0.96f)
+        {
+            var m = Verre();
+            if (m == null) return;
+            m.SetColor(BaseColor, new Color(teinte.r, teinte.g, teinte.b, Mathf.Clamp(opacite, 0.02f, 0.85f)));
+            m.SetFloat(Smoothness, Mathf.Clamp01(lisse));
+        }
+
+        // Materiau lumineux vivant par zone RGB : mis a jour sans allocation par StudioEsthetique.
+        public static Material MateriauRgb(ZoneRgb zone, Color? defaut = null, float intensite = 3.2f)
+        {
+            if (materiauxRgb.TryGetValue(zone, out var m) && m != null) return m;
+            var c = defaut ?? CouleurEclairage;
+            m = new Material(baseLumineuse) { name = "rgb-" + zone };
+            m.SetColor(BaseColor, c);
+            m.SetColor(EmissionColor, c * (intensite * 0.5f));
+            m.EnableKeyword("_EMISSION");
+            materiauxRgb[zone] = m;
+            return m;
+        }
+
+        public static void MettreAJourRgb(ZoneRgb zone, Color couleur, float intensite)
+        {
+            if (!materiauxRgb.TryGetValue(zone, out var m) || m == null) return;
+            bool eteint = intensite <= 0.01f;
+            m.SetColor(BaseColor, eteint ? Palette.Graphite : couleur);
+            m.SetColor(EmissionColor, eteint ? Color.black : couleur * (intensite * 0.5f));
+        }
+
+        // Materiau thermique IR en cache par palier de 2 degres (zero allocation en cours d'execution).
+        public static Material Thermique(Color couleur, float intensiteEmission = 1.35f, int clePalier = 0)
+        {
+            if (materiauxThermiques.TryGetValue(clePalier, out var m) && m != null)
+            {
+                m.SetColor(BaseColor, Color.Lerp(couleur, Color.black, 0.2f));
+                m.SetColor(EmissionColor, couleur * intensiteEmission);
+                return m;
+            }
+            m = new Material(baseLumineuse) { name = "ir-" + clePalier };
+            m.SetColor(BaseColor, Color.Lerp(couleur, Color.black, 0.2f));
+            m.SetColor(EmissionColor, couleur * intensiteEmission);
+            m.EnableKeyword("_EMISSION");
+            m.SetFloat(Smoothness, 0.25f);
+            m.SetFloat(Metallic, 0f);
+            materiauxThermiques[clePalier] = m;
+            return m;
+        }
+
+        // Affiche encadree sur un rectangle vertical (plan du monde, comme Image()) avec repli procedural propre.
+        public static Material Poster(string cheminRessource, Vector3 centre, Vector2 taille, float lisse = 0.22f)
+        {
+            var texture = Resources.Load<Texture2D>(cheminRessource);
+            bool secours = texture == null;
+            if (secours) texture = CreerPosterSecours();
+            string cle = $"p{cheminRessource}-{(secours ? "fb" : "ok")}-{centre.x:0.00}-{centre.y:0.00}-{taille.x:0.00}-{taille.y:0.00}";
+            if (cache.TryGetValue(cle, out var m) && m != null) return m;
+            m = new Material(baseMate) { name = cle };
+            m.SetColor(BaseColor, Color.white);
+            m.SetTexture(BaseMap, texture);
+            m.SetFloat(Smoothness, lisse);
+            m.SetFloat(Metallic, 0.02f);
+            // Legere emission douce pour que l'affiche reste lisible meme dans l'ambiance sombre de l'atelier.
+            m.SetTexture("_EmissionMap", texture);
+            m.SetColor(EmissionColor, new Color(0.14f, 0.14f, 0.14f, 1f));
+            m.EnableKeyword("_EMISSION");
+            var echelle = new Vector2(-1f / taille.x, 1f / taille.y);
+            var decalage = new Vector2(-(centre.x - taille.x * 0.5f) / taille.x, -(centre.y - taille.y * 0.5f) / taille.y);
+            m.SetTextureScale(BaseMap, echelle);
+            m.SetTextureOffset(BaseMap, decalage);
+            m.SetTextureScale("_EmissionMap", echelle);
+            m.SetTextureOffset("_EmissionMap", decalage);
+            cache[cle] = m;
+            return m;
+        }
+
+        // Affiche technique procedurale minimaliste si Visuels/poster_atelier n'est pas encore importe.
+        static Texture2D CreerPosterSecours()
+        {
+            if (posterSecours != null) return posterSecours;
+            const int n = 256;
+            posterSecours = new Texture2D(n, n, TextureFormat.RGBA32, false) { name = "PosterSecours", wrapMode = TextureWrapMode.Clamp };
+            Color fond = new Color(0.08f, 0.12f, 0.17f, 1f);
+            Color grille = new Color(0.14f, 0.22f, 0.29f, 1f);
+            Color trait = new Color(0.86f, 0.90f, 0.93f, 1f);
+            Color menthe = Palette.Accent;
+            Color ambre = Palette.Or;
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    Color c = fond;
+                    if (x % 16 == 0 || y % 16 == 0) c = grille;
+                    if (x < 10 || x >= n - 10 || y < 10 || y >= n - 10) c = trait;
+                    else if (x < 14 || x >= n - 14 || y < 14 || y >= n - 14) c = fond;
+                    float dx = (x - n * 0.5f) / (n * 0.5f), dy = (y - n * 0.54f) / (n * 0.5f);
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (Mathf.Abs(r - 0.52f) < 0.018f || Mathf.Abs(r - 0.24f) < 0.014f) c = menthe;
+                    else if (r > 0.24f && r < 0.51f)
+                    {
+                        float a = Mathf.Atan2(dy, dx) + r * 2.1f;
+                        if (Mathf.Abs(Mathf.Sin(a * 4.5f)) < 0.12f) c = Color.Lerp(fond, trait, 0.72f);
+                    }
+                    if (y > 28 && y < 44 && x > 32 && x < n - 32 && ((x - 32) % 24 < 16)) c = ambre;
+                    posterSecours.SetPixel(x, y, c);
+                }
+            }
+            posterSecours.Apply();
+            return posterSecours;
         }
 
         public static Material Lumineux(Color c, float intensite = 2.5f)

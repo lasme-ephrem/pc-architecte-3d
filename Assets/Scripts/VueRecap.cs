@@ -18,6 +18,7 @@ namespace PCArchitecte
             var lignes = Recap.Lignes(c);
             int total = Recap.Total(lignes);
             var rapport = Diagnostic.Analyser(c);
+            var mesures = Mesures.Calculer(c);
 
             int pieces = lignes.FindAll(l => l.piece != null).Count;
             string sousTitre = lignes.Count == 0 ? Tr.T("Aucune pièce pour l'instant.")
@@ -57,10 +58,10 @@ namespace PCArchitecte
             cote.style.width = 330;
             cote.style.flexShrink = 0;
             corps.Add(cote);
-            var carteTotal = Ui.Carte(Color.clear);
+            var carteTotal = Ui.CarteVitree(Palette.OrAccent);
             Ui.Remplissage(carteTotal, 16, 14);
             carteTotal.Add(Ui.TitreSection(Tr.T("Total")));
-            var prix = Ui.Texte(Tr.Prix(total), 38, Palette.Or, true);
+            var prix = Ui.Texte(Tr.Prix(total), 36, Palette.OrAccent, true);
             prix.style.marginTop = 2;
             carteTotal.Add(prix);
             int setup = Setup.Total();
@@ -77,7 +78,9 @@ namespace PCArchitecte
             carteTotal.Add(Ui.Separateur(10));
             Resume(carteTotal, "allumer", rapport.Pret ? Tr.T("Montage vérifié") : rapport.complet ? Tr.T("Ce PC ne démarre pas encore") : Tr.T("Montage incomplet"), rapport.Pret ? Palette.Valide : Palette.Attention);
             Resume(carteTotal, "graphique", (c.Objectif == Objectif.Gamer ? Tr.T("Aptitude au jeu") : Tr.T("Aptitude à l'IA")) + " : " + Tr.T("{0} / 100", rapport.score), Palette.Texte);
-            Resume(carteTotal, "eclair", Tr.T("{0} W en charge  ·  alimentation conseillée : {1} W", rapport.consommation, rapport.puissanceConseillee), Palette.Texte);
+            Resume(carteTotal, "eclair", Tr.T("{0} W en charge  ·  alim conseillée : {1} W", rapport.consommation, rapport.puissanceConseillee), Palette.Texte);
+            if (pieces > 0)
+                Resume(carteTotal, "carbone", Tr.T("TCO 5 ans : {0}  ·  Éco {1} ({2} kg CO₂/an)", Tr.Prix(Mathf.RoundToInt(mesures.energie.tco5Ans)), mesures.energie.noteEco, Mathf.RoundToInt(mesures.energie.co2KgAnnuelFr)), Palette.TexteDoux);
             cote.Add(carteTotal);
 
             var sorties = Ui.TitreSection(Tr.T("Emporter la liste"));

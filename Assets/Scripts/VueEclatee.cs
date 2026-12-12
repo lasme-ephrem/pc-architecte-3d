@@ -23,6 +23,7 @@ namespace PCArchitecte
             { Emplacement.Ventilation, new Vector3(0f, 1.1f, 0.4f) },
             { Emplacement.Reseau, new Vector3(-0.9f, -1.7f, -2.1f) },
             { Emplacement.Ecran, new Vector3(-0.8f, 0f, 0f) },
+            { Emplacement.CarteGraphique2, new Vector3(0.2f, -1.8f, -2.9f) },
         };
 
         public bool Actif { get; private set; }
@@ -80,7 +81,8 @@ namespace PCArchitecte
             {
                 var cible = p.GetComponent<CibleEmplacement>();
                 if (cible == null || p.GetComponent<ArriveePiece>() != null) continue;
-                p.localPosition = Ecarts[cible.emplacement] * doux;
+                if (!Ecarts.TryGetValue(cible.emplacement, out var ecart)) ecart = new Vector3(0f, 0f, -1.5f);
+                p.localPosition = ecart * doux;
                 var bornes = new Bounds();
                 bool premier = true;
                 foreach (var r in p.GetComponentsInChildren<Renderer>())

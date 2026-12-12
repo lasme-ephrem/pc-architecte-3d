@@ -5,17 +5,19 @@ using UnityEngine.UIElements;
 
 namespace PCArchitecte
 {
-    // Applique au jeu les reglages gardes dans les sauvegardes : langue, taille du texte, qualite, ecran, couleurs.
+    // Applique au jeu les reglages gardes dans les sauvegardes : langue, theme UI, taille du texte, qualite, ecran, couleurs.
     public static class Reglages
     {
         public static readonly float[] TaillesTexte = { 0.9f, 1f, 1.12f, 1.25f };
-        public static readonly Color[] CouleursEclairage = { Palette.Accent, Palette.Valide, Palette.Or, Palette.Erreur, Palette.Texte };
+        public static readonly Color[] CouleursEclairage = { Palette.Accent, Palette.Valide, Palette.Or, Palette.Erreur, Palette.BlancMateriau };
 
         static PanelSettings panneau;
         static UniversalRenderPipelineAsset rendu;
 
         // Vrai quand les flux doivent se distinguer par leur forme et pas seulement par leur couleur.
         public static bool FormesRenforcees => Sauvegardes.Reglages.formesRenforcees;
+
+        public static ThemeUi ThemeActuel => (ThemeUi)Mathf.Clamp(Sauvegardes.Reglages.themeUi, 0, 3);
 
         // A appeler une fois au lancement, avant de construire l'interface.
         public static void Initialiser(UIDocument document)
@@ -30,9 +32,19 @@ namespace PCArchitecte
             }
             var r = Sauvegardes.Reglages;
             Tr.Choisir(r.langue);
+            Palette.AppliquerTheme((ThemeUi)Mathf.Clamp(r.themeUi, 0, 3));
             Formes.CouleurEclairage = CouleursEclairage[Mathf.Clamp(r.couleurEclairage, 0, CouleursEclairage.Length - 1)];
             AppliquerTexte();
             AppliquerQualite();
+        }
+
+        public static void ChoisirTheme(ThemeUi theme)
+        {
+            Sauvegardes.Reglages.themeUi = (int)theme;
+            Sauvegardes.EnregistrerReglages();
+            Palette.AppliquerTheme(theme);
+            InterfaceAtelier.ToutReconstruire();
+            InterfaceMenus.ToutReconstruire();
         }
 
         public static void AppliquerTexte()
@@ -40,7 +52,7 @@ namespace PCArchitecte
             if (panneau == null) return;
             // Agrandir le texte revient a dire a l'interface que l'ecran est plus petit.
             float taille = Mathf.Clamp(Sauvegardes.Reglages.tailleTexte, 0.8f, 1.4f);
-            // Garde les deux colonnes accessibles aussi en 4:3 et en fenêtre étroite.
+            // Garde les deux colonnes accessibles aussi en 4:3 et en fenetre etroite.
             panneau.screenMatchMode = PanelScreenMatchMode.Expand;
             panneau.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920f / taille), Mathf.RoundToInt(1080f / taille));
         }
@@ -70,14 +82,20 @@ namespace PCArchitecte
             Glossaire.Oublier();
             Defis.Oublier();
             Succes.Oublier();
+            Carriere.Oublier();
+            Presets.Oublier();
         }
 
         public static void ChoisirCouleurEclairage(int index, Atelier atelier)
         {
-            Sauvegardes.Reglages.couleurEclairage = index;
+            int idx = Mathf.Clamp(index, 0, CouleursEclairage.Length - 1);
+            Sauvegardes.Reglages.couleurEclairage = idx;
             Sauvegardes.EnregistrerReglages();
-            Formes.CouleurEclairage = CouleursEclairage[index];
-            atelier.RafraichirModeles();
+            Color c = CouleursEclairage[idx];
+            Formes.CouleurEclairage = c;
+            if (atelier != null && atelier.StudioRgb != null)
+                atelier.StudioRgb.DefinirCouleurPrincipale(c);
+            atelier?.RafraichirModeles();
         }
 
         public static void BasculerPleinEcran()

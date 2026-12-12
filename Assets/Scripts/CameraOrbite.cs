@@ -1,9 +1,12 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace PCArchitecte
 {
-    // Camera qui tourne autour du PC : glisser pour tourner, molette pour zoomer.
+    public enum AngleCamera { TroisQuarts, FaceVitre, ZoomCpuRam, ZoomGpu, ArriereCables, Dessus, Cinematique }
+
+    // Camera qui tourne autour du PC : glisser pour tourner, molette pour zoomer, presets 1 clic fluides.
     public class CameraOrbite : MonoBehaviour
     {
         public Vector3 cible = new Vector3(-0.5f, 1.9f, 0);
@@ -15,15 +18,25 @@ namespace PCArchitecte
         public float lacetMax = 75f;
         public float lacetMin = float.NaN;   // sans valeur : l'oppose de lacetMax (vue symetrique)
         public bool verrou;                  // la souris deplace autre chose (un objet du setup) : la vue ne bouge pas
-        float LacetMin => float.IsNaN(lacetMin) ? -lacetMax : lacetMin;
         public float tangageMin = 3f;
         public float tangageMax = 55f;
         public float sensibilite = 0.25f;
         public bool orbiteAuto;       // ecran titre : la camera tourne seule, lentement
 
+        public AngleCamera AngleActuel { get; private set; } = AngleCamera.TroisQuarts;
+        public event Action<AngleCamera> PresetChange;
+
         float lacetVise, tangageVise, distanceVisee;
+        Vector3 cibleLisse;
+        float lacetMaxPreset, tangageMaxPreset;
+        bool modeCinematique;
         bool glisse;
         Vector2 appuiVue;
+
+        float LacetMaxEffectif => Mathf.Max(lacetMax, lacetMaxPreset);
+        float LacetMinEffectif => float.IsNaN(lacetMin) ? -LacetMaxEffectif : Mathf.Min(lacetMin, -lacetMaxPreset);
+        float TangageMaxEffectif => Mathf.Max(tangageMax, tangageMaxPreset);
+
         // Vrai tant que le joueur fait tourner la vue en glissant la souris (le pointeur change alors de forme).
         public bool EnRotation { get; private set; }
         // Regard porte un instant sur un geste : la camera s'en approche, puis revient d'elle-meme.
@@ -41,15 +54,81 @@ namespace PCArchitecte
             lacetVise = lacet;
             tangageVise = tangage;
             distanceVisee = distance;
+            cibleLisse = cible;
             Placer();
         }
 
         // Vise un angle et une distance precis (vue eclatee).
         public void Viser(float lacetCible, float tangageCible, float distanceCible)
         {
-            lacetVise = Mathf.Clamp(lacetCible, LacetMin, lacetMax);
-            tangageVise = Mathf.Clamp(tangageCible, tangageMin, tangageMax);
+            modeCinematique = false;
+            lacetVise = Mathf.Clamp(lacetCible, LacetMinEffectif, LacetMaxEffectif);
+            tangageVise = Mathf.Clamp(tangageCible, tangageMin, TangageMaxEffectif);
             distanceVisee = Mathf.Clamp(distanceCible, distanceMin, distanceMax);
+        }
+
+        // Preset camera 1 clic avec amortissement soyeux sur cible, angle et distance.
+        public void AllerPreset(AngleCamera angle, bool instantane = false)
+        {
+            AngleActuel = angle;
+            orbiteAuto = false;
+            modeCinematique = angle == AngleCamera.Cinematique;
+            finRegard = 0f;
+            lacetMaxPreset = 0f;
+            tangageMaxPreset = 0f;
+
+            switch (angle)
+            {
+                case AngleCamera.TroisQuarts:
+                    cible = new Vector3(0.38f, 1.15f, 0f);
+                    lacetVise = 18f;
+                    tangageVise = 11f;
+                    distanceVisee = 14.0f;
+                    break;
+                case AngleCamera.FaceVitre:
+                    cible = new Vector3(0.0f, 2.25f, 0f);
+                    lacetVise = 0f;
+                    tangageVise = 5f;
+                    distanceVisee = 9.8f;
+                    break;
+                case AngleCamera.ZoomCpuRam:
+                    cible = new Vector3(-0.55f, 3.15f, 0.45f);
+                    lacetVise = 12f;
+                    tangageVise = 8f;
+                    distanceVisee = Mathf.Max(distanceMin, 5.1f);
+                    break;
+                case AngleCamera.ZoomGpu:
+                    cible = new Vector3(-0.65f, 1.85f, -0.15f);
+                    lacetVise = -14f;
+                    tangageVise = 10f;
+                    distanceVisee = Mathf.Max(distanceMin, 5.4f);
+                    break;
+                case AngleCamera.ArriereCables:
+                    lacetMaxPreset = 175f;
+                    cible = new Vector3(-0.25f, 2.1f, 0.3f);
+                    lacetVise = 148f;
+                    tangageVise = 14f;
+                    distanceVisee = 10.6f;
+                    break;
+                case AngleCamera.Dessus:
+                    tangageMaxPreset = 64f;
+                    cible = new Vector3(0.0f, 2.4f, 0.0f);
+                    lacetVise = 14f;
+                    tangageVise = 58f;
+                    distanceVisee = 10.8f;
+                    break;
+                case AngleCamera.Cinematique:
+                    cible = new Vector3(0.0f, 2.15f, 0.0f);
+                    tangageVise = 13f;
+                    distanceVisee = 10.4f;
+                    break;
+            }
+
+            lacetVise = Mathf.Clamp(lacetVise, LacetMinEffectif, LacetMaxEffectif);
+            tangageVise = Mathf.Clamp(tangageVise, tangageMin, TangageMaxEffectif);
+            distanceVisee = Mathf.Clamp(distanceVisee, distanceMin, distanceMax);
+            if (instantane) Sauter();
+            PresetChange?.Invoke(AngleActuel);
         }
 
         // Mode photo : on peut faire le tour du PC et s'en approcher davantage.
@@ -59,8 +138,9 @@ namespace PCArchitecte
             tangageMin = libre ? -4f : 3f;
             tangageMax = libre ? 70f : 55f;
             distanceMin = libre ? 2.5f : 4f;
-            lacetVise = Mathf.Clamp(lacetVise, LacetMin, lacetMax);
-            tangageVise = Mathf.Clamp(tangageVise, tangageMin, tangageMax);
+            if (!libre) { lacetMaxPreset = 0f; tangageMaxPreset = 0f; }
+            lacetVise = Mathf.Clamp(lacetVise, LacetMinEffectif, LacetMaxEffectif);
+            tangageVise = Mathf.Clamp(tangageVise, tangageMin, TangageMaxEffectif);
             distanceVisee = Mathf.Clamp(distanceVisee, distanceMin, distanceMax);
         }
 
@@ -70,6 +150,7 @@ namespace PCArchitecte
             lacet = lacetVise;
             tangage = tangageVise;
             distance = distanceVisee;
+            cibleLisse = cible;
             partRegard = 0f;
             finRegard = 0f;
             Placer();
@@ -78,9 +159,14 @@ namespace PCArchitecte
         // Revient a la vue de face (en quittant l'ecran titre).
         public void VueDeFace()
         {
+            modeCinematique = false;
+            lacetMaxPreset = 0f;
+            tangageMaxPreset = 0f;
+            cible = new Vector3(0.38f, 1.15f, 0f);
             lacetVise = 16f;
             tangageVise = 10f;
             distanceVisee = 14.6f;
+            AngleActuel = AngleCamera.TroisQuarts;
         }
 
         void Update()
@@ -88,6 +174,7 @@ namespace PCArchitecte
             var souris = Mouse.current;
             if (orbiteAuto)
             {
+                modeCinematique = false;
                 lacetVise = 17f + 7f * Mathf.Sin(Time.unscaledTime * 0.16f);
                 tangageVise = 9f;
                 distanceVisee = 11.2f;
@@ -107,14 +194,25 @@ namespace PCArchitecte
 
                 if (glisse)
                 {
+                    modeCinematique = false;
                     Vector2 d = souris.delta.ReadValue();
-                    lacetVise = Mathf.Clamp(lacetVise + d.x * sensibilite, LacetMin, lacetMax);
-                    tangageVise = Mathf.Clamp(tangageVise - d.y * sensibilite, tangageMin, tangageMax);
+                    lacetVise = Mathf.Clamp(lacetVise + d.x * sensibilite, LacetMinEffectif, LacetMaxEffectif);
+                    tangageVise = Mathf.Clamp(tangageVise - d.y * sensibilite, tangageMin, TangageMaxEffectif);
                 }
 
                 float molette = souris.scroll.ReadValue().y;
                 if (Mathf.Abs(molette) > 0.01f && !InterfaceAtelier.PointeurSurInterface(pos))
+                {
+                    modeCinematique = false;
                     distanceVisee = Mathf.Clamp(distanceVisee - Mathf.Sign(molette) * 0.9f, distanceMin, distanceMax);
+                }
+            }
+
+            if (modeCinematique && !orbiteAuto)
+            {
+                lacetVise = 28f * Mathf.Sin(Time.unscaledTime * 0.32f);
+                tangageVise = 13f + 5f * Mathf.Sin(Time.unscaledTime * 0.21f);
+                distanceVisee = 10.2f + 0.9f * Mathf.Cos(Time.unscaledTime * 0.18f);
             }
 
             // Au clavier : fleches pour tourner, Page haut et bas pour zoomer (sauf pendant une saisie de texte).
@@ -122,12 +220,12 @@ namespace PCArchitecte
             if (clavier != null && !orbiteAuto && !InterfaceAtelier.SaisieEnCours)
             {
                 float pas = 70f * Time.unscaledDeltaTime;
-                if (clavier.leftArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise + pas, LacetMin, lacetMax);
-                if (clavier.rightArrowKey.isPressed) lacetVise = Mathf.Clamp(lacetVise - pas, LacetMin, lacetMax);
-                if (clavier.upArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise + pas, tangageMin, tangageMax);
-                if (clavier.downArrowKey.isPressed) tangageVise = Mathf.Clamp(tangageVise - pas, tangageMin, tangageMax);
-                if (clavier.pageUpKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee - 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
-                if (clavier.pageDownKey.isPressed) distanceVisee = Mathf.Clamp(distanceVisee + 6f * Time.unscaledDeltaTime, distanceMin, distanceMax);
+                if (clavier.leftArrowKey.isPressed) { modeCinematique = false; lacetVise = Mathf.Clamp(lacetVise + pas, LacetMinEffectif, LacetMaxEffectif); }
+                if (clavier.rightArrowKey.isPressed) { modeCinematique = false; lacetVise = Mathf.Clamp(lacetVise - pas, LacetMinEffectif, LacetMaxEffectif); }
+                if (clavier.upArrowKey.isPressed) { modeCinematique = false; tangageVise = Mathf.Clamp(tangageVise + pas, tangageMin, TangageMaxEffectif); }
+                if (clavier.downArrowKey.isPressed) { modeCinematique = false; tangageVise = Mathf.Clamp(tangageVise - pas, tangageMin, TangageMaxEffectif); }
+                if (clavier.pageUpKey.isPressed) { modeCinematique = false; distanceVisee = Mathf.Clamp(distanceVisee - 6f * Time.unscaledDeltaTime, distanceMin, distanceMax); }
+                if (clavier.pageDownKey.isPressed) { modeCinematique = false; distanceVisee = Mathf.Clamp(distanceVisee + 6f * Time.unscaledDeltaTime, distanceMin, distanceMax); }
             }
 
             // A la manette : stick droit pour tourner, gachettes pour zoomer.
@@ -138,20 +236,22 @@ namespace PCArchitecte
                 Vector2 stick = manette.rightStick.ReadValue();
                 if (stick.sqrMagnitude > 0.02f)
                 {
-                    lacetVise = Mathf.Clamp(lacetVise - stick.x * 90f * dt, LacetMin, lacetMax);
-                    tangageVise = Mathf.Clamp(tangageVise - stick.y * 70f * dt, tangageMin, tangageMax);
+                    modeCinematique = false;
+                    lacetVise = Mathf.Clamp(lacetVise - stick.x * 90f * dt, LacetMinEffectif, LacetMaxEffectif);
+                    tangageVise = Mathf.Clamp(tangageVise - stick.y * 70f * dt, tangageMin, TangageMaxEffectif);
                 }
                 float zoom = manette.rightTrigger.ReadValue() - manette.leftTrigger.ReadValue();
-                if (Mathf.Abs(zoom) > 0.05f) distanceVisee = Mathf.Clamp(distanceVisee - zoom * 6f * dt, distanceMin, distanceMax);
+                if (Mathf.Abs(zoom) > 0.05f) { modeCinematique = false; distanceVisee = Mathf.Clamp(distanceVisee - zoom * 6f * dt, distanceMin, distanceMax); }
             }
 
             // Si le joueur prend la camera en main, le regard automatique lui rend aussitot la main.
             if (glisse) finRegard = 0f;
             partRegard = Mathf.Lerp(partRegard, !orbiteAuto && Time.unscaledTime < finRegard ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
-            float k = 1f - Mathf.Exp(-12f * Time.unscaledDeltaTime);
+            float k = 1f - Mathf.Exp(-9.5f * Time.unscaledDeltaTime);
             lacet = Mathf.Lerp(lacet, lacetVise, k);
             tangage = Mathf.Lerp(tangage, tangageVise, k);
             distance = Mathf.Lerp(distance, distanceVisee, k);
+            cibleLisse = Vector3.Lerp(cibleLisse, cible, k);
             Placer();
         }
 
@@ -159,7 +259,7 @@ namespace PCArchitecte
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
             // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
-            Vector3 visee = orbiteAuto ? new Vector3(0, 2.28f, 0) - rotation * Vector3.right * (1.47f * Mathf.Clamp(Screen.width / (float)Screen.height, 1.3f, 2.4f)) : Vector3.Lerp(cible, pointRegarde, partRegard * 0.75f);
+            Vector3 visee = orbiteAuto ? new Vector3(0, 2.28f, 0) - rotation * Vector3.right * (1.47f * Mathf.Clamp(Screen.width / (float)Screen.height, 1.3f, 2.4f)) : Vector3.Lerp(cibleLisse, pointRegarde, partRegard * 0.75f);
             float recul = distance * (1f - 0.42f * partRegard);
             transform.position = visee - rotation * Vector3.forward * recul;
             transform.rotation = rotation;

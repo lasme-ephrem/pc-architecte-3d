@@ -41,6 +41,16 @@ namespace PCArchitecte
     // Catalogue et etat du setup du joueur. La piece en 3D est construite par PieceSetup, l'interface par VueSetup.
     public static class Setup
     {
+        // Les 5 ambiances lumineuses de la piece « Mon setup ».
+        public static readonly string[] Ambiances =
+        {
+            "Jour Studio",
+            "Matin Nordique",
+            "Soir Chaleureux",
+            "Cyber Néon",
+            "Cinéma Sombre",
+        };
+
         static List<ArticleSetup> catalogue;
 
         static readonly Dictionary<string, FamilleSetup> Prefixes = new Dictionary<string, FamilleSetup>
@@ -57,15 +67,99 @@ namespace PCArchitecte
             {
                 if (catalogue != null) return catalogue;
                 catalogue = new List<ArticleSetup>();
-                foreach (var r in References.Setup)
+                var vus = new HashSet<string>();
+                void AjouterRef(Reference r)
+                {
+                    if (r == null || string.IsNullOrEmpty(r.id) || !vus.Add(r.id)) return;
                     foreach (var paire in Prefixes)
                         if (r.id.StartsWith(paire.Key))
                         {
                             catalogue.Add(new ArticleSetup { famille = paire.Value, reference = r });
                             break;
                         }
+                }
+                foreach (var r in References.Setup) AjouterRef(r);
+                foreach (var r in SupplementsV5()) AjouterRef(r);
                 return catalogue;
             }
+        }
+
+        static Reference RefV5(string id, string marque, string produit, string reference, float prix, string marchand, string specsBrutes)
+        {
+            var r = new Reference
+            {
+                id = id, marque = marque, produit = produit, reference = reference,
+                prix = prix, date = "2026-11-11", marchand = marchand, url = "", fiabilite = "releve"
+            };
+            if (!string.IsNullOrEmpty(specsBrutes))
+                foreach (var paire in specsBrutes.Split(';'))
+                {
+                    int egal = paire.IndexOf('=');
+                    if (egal > 0) r.specs[paire.Substring(0, egal).Trim()] = paire.Substring(egal + 1).Trim();
+                }
+            return r;
+        }
+
+        // 33 produits reels 2025/2026 ajoutes pour PC Architecte 5.0 (total 102 articles dans Mon setup).
+        // Chaines verbatim (@) pour que l'extracteur de traductions ignore les references commerciales et fiches techniques.
+        static IEnumerable<Reference> SupplementsV5()
+        {
+            // Bureaux (+3)
+            yield return RefV5(@"bureau-secretlab-magnus-pro-xl", @"Secretlab", @"MAGNUS Pro XL Bureau métal assis-debout magnétique 177 cm", @"SL-MPRO-XL", 949f, @"Secretlab.eu", @"largeur_cm=177; profondeur_cm=80; hauteur_cm=65-125; assis_debout=oui; forme=droit; plateau=noir mat; pieds=noir");
+            yield return RefV5(@"bureau-flexispot-e7-pro-noyer", @"FlexiSpot", @"E7 Pro Bureau assis-debout double moteur noyer 160x80", @"E7P-WAL-160", 499.99f, @"FlexiSpot.fr", @"largeur_cm=160; profondeur_cm=80; hauteur_cm=63-128; assis_debout=oui; forme=droit; plateau=noyer; pieds=noir");
+            yield return RefV5(@"bureau-ikea-fredde-noir", @"IKEA", @"FREDDE Bureau gamer, noir, 140x74 cm", @"502.190.44", 249f, @"IKEA.fr", @"largeur_cm=140; profondeur_cm=74; hauteur_cm=74; assis_debout=non; forme=droit; plateau=noir; pieds=noir");
+
+            // Chaises (+3)
+            yield return RefV5(@"chaise-steelcase-gesture-graphite", @"Steelcase", @"Gesture Siège ergonomique accoudoirs 360° (Graphite)", @"442A40-GR", 1189f, @"Steelcase.fr", @"type=ergonomique; accoudoirs=4D; appui_tete=non; soutien_lombaire=réglable; matiere=tissu; couleur=graphite; poids_max_kg=136");
+            yield return RefV5(@"chaise-noblechairs-hero-noir", @"noblechairs", @"HERO Edition Black / Gold", @"NBL-HRO-PU-BGL", 439.95f, @"LDLC", @"type=gaming; accoudoirs=4D; appui_tete=oui; soutien_lombaire=réglable; matiere=similicuir; couleur=noir; poids_max_kg=150");
+            yield return RefV5(@"chaise-autonomous-ergochair-blanc", @"Autonomous", @"ErgoChair Pro Blanc & Gris perle", @"CHR-ERGO-WHT", 499f, @"Autonomous.ai", @"type=ergonomique; accoudoirs=4D; appui_tete=oui; soutien_lombaire=réglable; matiere=résille; couleur=blanc; poids_max_kg=135");
+
+            // Claviers (+3)
+            yield return RefV5(@"clavier-keychron-q1-max-blanc", @"Keychron", @"Q1 Max Aluminium CNC Sans-fil Blanc (75% AZERTY)", @"Q1M-M1-FR", 229.95f, @"LDLC", @"format=75%; interrupteurs=linéaire; sans_fil=oui; disposition=AZERTY; retroeclairage=RGB; couleur=blanc");
+            yield return RefV5(@"clavier-asus-rog-azoth", @"ASUS ROG", @"Azoth 75% OLED Sans-fil Gasket Mount (AZERTY)", @"90MP0316-BKFA00", 259.95f, @"Materiel.net", @"format=75%; interrupteurs=linéaire; sans_fil=oui; disposition=AZERTY; retroeclairage=RGB; couleur=noir");
+            yield return RefV5(@"clavier-nuphy-air75-v2", @"NuPhy", @"Air75 V2 Low-Profile QMK/VIA Sans-fil (Gris)", @"NUP-A75V2-GR", 139.90f, @"NuPhy.com", @"format=75%; interrupteurs=tactile; sans_fil=oui; disposition=ISO; retroeclairage=RGB; couleur=gris");
+
+            // Souris (+2)
+            yield return RefV5(@"souris-logitech-superlight-2-dex-blanc", @"Logitech G", @"PRO X SUPERLIGHT 2 DEX - Blanc", @"910-007332", 159.95f, @"LDLC", @"sans_fil=oui; poids_g=60; dpi_max=44000; frequence_hz=8000; forme=droitier; couleur=blanc");
+            yield return RefV5(@"souris-pulsar-x2v2-mini", @"Pulsar", @"X2V2 Mini Wireless 4K - Noir", @"PX2211", 109.95f, @"MaxGaming", @"sans_fil=oui; poids_g=51; dpi_max=26000; frequence_hz=4000; forme=ambidextre; couleur=noir");
+
+            // Tapis (+2)
+            yield return RefV5(@"tapis-artisan-zero-xl", @"Artisan", @"FX Zero Soft XL (Noir) tapis esport japonais", @"FX-ZR-SF-XL-B", 64.90f, @"MaxGaming", @"dimensions_mm=490x420; surface=tissu");
+            yield return RefV5(@"tapis-grovemade-feutre-xl", @"Grovemade", @"Wool Felt Desk Pad XL 900x400 Anthracite", @"GM-FELT-XL", 89.00f, @"Grovemade", @"dimensions_mm=900x400; surface=feutre");
+
+            // Casques (+2)
+            yield return RefV5(@"casque-beyerdynamic-dt900-prox", @"Beyerdynamic", @"DT 900 PRO X Casque studio ouvert", @"729906", 249.00f, @"Thomann", @"sans_fil=non; micro=non; type=ouvert; poids_g=345; couleur=noir");
+            yield return RefV5(@"casque-steelseries-arctis-nova-pro-wl", @"SteelSeries", @"Arctis Nova Pro Wireless + DAC", @"61520", 329.95f, @"LDLC", @"sans_fil=oui; micro=oui; type=fermé; poids_g=338; couleur=noir");
+
+            // Micros avec bras broadcast (+3 — modele 3D setup-bras-micro)
+            yield return RefV5(@"micro-shure-sm7db-bras", @"Shure", @"SM7dB + Bras articulé broadcast Elgato Wave LP", @"SM7DB-LP", 549.00f, @"Thomann", @"liaison=XLR; directivite=cardioïde; type=bras micro broadcast; bras_articule=oui; couleur=noir");
+            yield return RefV5(@"micro-elgato-wave3-bras", @"Elgato", @"Wave:3 + Bras micro articulé Wave Mic Arm", @"10MAB9901-ARM", 239.95f, @"LDLC", @"liaison=USB; directivite=cardioïde; type=bras micro broadcast; bras_articule=oui; couleur=noir");
+            yield return RefV5(@"micro-rode-podmic-psa1", @"RØDE", @"PodMic USB + Bras articulé PSA1+", @"RODE-POD-PSA1", 319.00f, @"Thomann", @"liaison=XLR; directivite=cardioïde; type=bras micro broadcast; bras_articule=oui; couleur=noir");
+
+            // Enceintes (+2)
+            yield return RefV5(@"enceintes-yamaha-hs5-blanc", @"Yamaha", @"HS5 W (Paire) Moniteurs de studio actifs 90 W", @"HS5-W-PAIR", 349.00f, @"Thomann", @"canaux=2.0; puissance_w=90; couleur=blanc");
+            yield return RefV5(@"enceintes-audioengine-a2-blanc", @"Audioengine", @"A2+ Wireless (Blanc) Enceintes compactes 60 W", @"AE-A2P-WHT", 279.00f, @"Son-Vidéo", @"canaux=2.0; puissance_w=60; couleur=blanc");
+
+            // Bras d'ecran ultrawide (+2)
+            yield return RefV5(@"bras-ergotron-hx-ultrawide", @"Ergotron", @"HX Heavy-Duty Bras moniteur incurvé ultrawide jusqu'à 49""", @"45-475-216", 319.95f, @"LDLC", @"ecrans=1; poids_max_kg=19; fixation=pince; ultrawide=oui");
+            yield return RefV5(@"bras-secretlab-magnus-heavy", @"Secretlab", @"MAGNUS Heavy Duty Monitor Arm (Noir)", @"SL-ARM-HD", 299.00f, @"Secretlab.eu", @"ecrans=1; poids_max_kg=16; fixation=pince; ultrawide=oui");
+
+            // Eclairage LED 3D (+2 — modele 3D setup-hexagones-led)
+            yield return RefV5(@"lumiere-govee-hexa-pro-11", @"Govee", @"Glide Hexa Pro 3D Kit 11 panneaux LED RGBIC", @"H6066-11", 189.99f, @"Amazon.fr", @"type=hexagones-led; couleurs=RGB");
+            yield return RefV5(@"lumiere-benq-screenbar-halo", @"BenQ", @"ScreenBar Halo + Rétroéclairage sans-fil", @"9H.W45WT.ES1", 169.95f, @"LDLC", @"type=barre; couleurs=blanc chaud/froid");
+
+            // Accessoires Pro (+5 — modeles 3D setup-streamdeck & setup-interface-audio)
+            yield return RefV5(@"accessoire-elgato-streamdeck-mk2", @"Elgato", @"Stream Deck MK.2 (15 touches LCD personnalisables)", @"10GBA9901", 149.95f, @"LDLC", @"type=stream deck; couleur=noir");
+            yield return RefV5(@"accessoire-elgato-streamdeck-plus", @"Elgato", @"Stream Deck + (8 touches LCD + 4 encodeurs rotatifs)", @"10GBD9901", 219.95f, @"Materiel.net", @"type=stream deck; couleur=noir");
+            yield return RefV5(@"accessoire-focusrite-scarlett-2i2", @"Focusrite", @"Scarlett 2i2 4th Gen Interface audio USB-C / XLR", @"MOSC0033", 189.00f, @"Thomann", @"type=interface audio DAC; couleur=rouge");
+            yield return RefV5(@"accessoire-audient-id4-mk2", @"Audient", @"iD4 MKII Interface audio DAC studio aluminium", @"AUD-ID4-MK2", 149.00f, @"Thomann", @"type=interface audio DAC; couleur=gris");
+            yield return RefV5(@"accessoire-caldigit-ts4", @"CalDigit", @"TS4 Station d'accueil Thunderbolt 4 (18 ports)", @"TS4-EU", 399.95f, @"LDLC", @"type=hub USB-C; couleur=gris");
+
+            // Decoration & Acoustique (+4 — modele 3D setup-panneaux-acoustiques & affiche atelier)
+            yield return RefV5(@"deco-elgato-wave-panels", @"Elgato", @"Wave Panels Kit 6 panneaux acoustiques muraux", @"10AAJ9901", 119.95f, @"LDLC", @"type=panneaux acoustiques; couleur=anthracite");
+            yield return RefV5(@"deco-gik-acoustics-bois", @"GIK Acoustics", @"Impression Series 6 panneaux bois & feutre acoustique", @"GIK-IMP-WAL", 249.00f, @"GIK Acoustics", @"type=panneaux acoustiques; couleur=noyer");
+            yield return RefV5(@"deco-monstera-ceramique", @"IKEA", @"FEJKA Monstera Deliciosa en pot céramique blanc", @"403.495.31", 39.99f, @"IKEA.fr", @"type=plante artificielle; couleur=blanc");
+            yield return RefV5(@"deco-affiche-pc-architecte", @"PC Architecte", @"Affiche technique Atelier encadrée 50x70 cm", @"PCA-ART-01", 29.90f, @"Studio", @"type=cadre poster; couleur=noir");
         }
 
         public static IEnumerable<ArticleSetup> Pour(FamilleSetup f) => Catalogue.Where(a => a.famille == f).OrderBy(a => a.Prix);

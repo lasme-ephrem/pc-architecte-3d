@@ -3,14 +3,15 @@ using System.Linq;
 
 namespace PCArchitecte
 {
-    public enum TriCatalogue { Conseille, Prix, Performance }
+    public enum TriCatalogue { Conseille, Prix, Performance, RapportQualitePrix }
 
-    // Reglages d'affichage du catalogue : tri, marque, filtres, pieces a comparer.
+    // Reglages d'affichage du catalogue : tri, marque, profil esthetique, filtres, pieces a comparer.
     public static class FiltresCatalogue
     {
         public static TriCatalogue Tri = TriCatalogue.Conseille;
         public static bool SeulementCompatibles;
         public static bool SeulementDansBudget;
+        public static string ProfilFiltre; // null, "blanc", "compact", "silencieux", "panoramique"
         public static readonly List<Piece> Comparees = new List<Piece>();
 
         static readonly Dictionary<Emplacement, string> marques = new Dictionary<Emplacement, string>();
@@ -22,6 +23,19 @@ namespace PCArchitecte
         public static void ChoisirMarque(Emplacement e, string marque)
         {
             if (marque == null) marques.Remove(e); else marques[e] = marque;
+            Change?.Invoke();
+        }
+
+        public static void ChoisirProfil(string profil)
+        {
+            ProfilFiltre = string.IsNullOrWhiteSpace(profil) ? null : profil.Trim().ToLowerInvariant();
+            Change?.Invoke();
+        }
+
+        public static void BasculerProfil(string profil)
+        {
+            string cible = string.IsNullOrWhiteSpace(profil) ? null : profil.Trim().ToLowerInvariant();
+            ProfilFiltre = ProfilFiltre == cible ? null : cible;
             Change?.Invoke();
         }
 
@@ -70,6 +84,19 @@ namespace PCArchitecte
             return liste.Count > 1 ? liste : new List<string>();
         }
 
+        static bool CorrespondProfil(Piece p, string profil)
+        {
+            if (string.IsNullOrEmpty(profil)) return true;
+            switch (profil)
+            {
+                case "blanc": return p.EstBlanc;
+                case "compact": return p.EstCompact;
+                case "silencieux": return p.EstSilencieux;
+                case "panoramique": return p.EstPanoramique;
+                default: return p.AProfil(profil);
+            }
+        }
+
         // Les pieces de l'emplacement, filtrees et triees. « cachees » compte celles que les filtres ecartent.
         public static List<Piece> Liste(Emplacement e, Configuration c, int prixActuel, out int cachees)
         {
@@ -82,6 +109,7 @@ namespace PCArchitecte
             var visibles = toutes.Where(p =>
                 p == installee
                 || ((marque == null || p.marque == marque)
+                    && CorrespondProfil(p, ProfilFiltre)
                     && (!SeulementCompatibles || Diagnostic.RaisonRefus(c, p, e) == null)
                     && (!SeulementDansBudget || c.Budget <= 0 || p.prix <= reste))).ToList();
             cachees = toutes.Count - visibles.Count;
@@ -90,6 +118,7 @@ namespace PCArchitecte
             {
                 case TriCatalogue.Prix: return visibles.OrderBy(p => p.prix).ToList();
                 case TriCatalogue.Performance: return visibles.OrderByDescending(p => p.Performance(c.Objectif)).ThenBy(p => p.prix).ToList();
+                case TriCatalogue.RapportQualitePrix: return visibles.OrderByDescending(p => p.RatioPerfPrix(c.Objectif)).ThenBy(p => p.prix).ToList();
             }
             return visibles;
         }
