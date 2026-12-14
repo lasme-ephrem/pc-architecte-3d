@@ -1,11 +1,16 @@
 # Notes de version
 
-## 5.0.0 · Édition Ultime (12 décembre 2026)
+## 5.0.0 · Édition Ultime (14 décembre 2026)
 
-La plus grande mise à jour de PC Architecte : refonte visuelle complète, catalogue 2026 massif, simulation matérielle approfondie, Mode Carrière, Laboratoire Overclocking, Vision Thermique 3D, Studio RGB et Bureau Virtuel OS 2.0.
+La plus grande mise à jour de PC Architecte : refonte visuelle complète, catalogue 2026 massif, Guide Masterclass repensé de fond en comble, simulation matérielle approfondie, Mode Carrière, Laboratoire Overclocking, Vision Thermique 3D, Studio RGB et Bureau Virtuel OS 2.0.
+
+### Guide Masterclass 20 étapes & Contenu aligné V5
+- **Refonte totale du Guide (`Tutoriel.cs`)** : passe à **20 étapes structurées en 4 phases** (*Châssis & Énergie*, *Cœur Silicium*, *Graphique & Finitions*, *Maîtrise V5 & OS 2.0*) entièrement basées sur de **vrais produits 2026** résolus dynamiquement depuis le catalogue (`HYTE Y70 Pitch Black`, `Seasonic Focus GX-1000 ATX 3.1`, `Gigabyte X870E AORUS ELITE WIFI7`, `AMD Ryzen 7 9800X3D`, `Arctic Liquid Freezer III Pro 360 Black`, `Corsair Vengeance DDR5 32 Go`, `WD_BLACK SN850X 2 To`, `MSI GeForce RTX 5070 Ti`) — plus aucune référence générique obsolète.
+- **Assistance interactive & pédagogie** : mise en avant dorée (« Conseillé par le Guide ») en haut du catalogue, bouton d'accès rapide « Trouver la pièce », encart *Astuce d'ingénieur* sur chaque étape, cadrage caméra automatique, navigation Retour/Passer/Réduire, barre caméra/IR/RGB accessible pendant le guide et nouveau succès **« Premiers pas d'Architecte »** (46 succès au total).
+- **Alignement transversal V5** : le Banc d'essai annonce les profils OC/Undervolt au POST, détecte le thermal throttling et les crashs WHEA d'overclocking instable et affiche l'équilibre CPU/GPU dans son verdict ; la Panne mystère gère désormais le câble de seconde carte graphique (Dual-GPU) ; la fiche exportée inclut l'équilibre CPU/GPU et l'état OC.
 
 ### Catalogue matériel 2026 & Simulation approfondie
-- **216 produits commerciaux réels** (+66 nouvelles références relevées au 12 décembre 2026) : boîtiers panoramiques double vitre (HYTE Y70, Lian Li O11 Vision White), SFF compacts (Lian Li A3-mATX, ASUS AP201 White), éditions blanches intégrales, alimentations ATX 3.1 / 12V-2x6 (Corsair Shift, Seasonic Focus/Prime), cartes mères blanches AM5/LGA1851, DDR5-8000 CUDIMM, SSD PCIe 5.0 4–8 To, RTX 5090/5080 Flagship OC, gammes blanches RTX 5070–5080 / RX 9070 XT, RTX PRO 4000 Blackwell, écrans OLED 240–480 Hz et Mini-LED. Compatibilité totale avec tous les anciens codes `PCA1` et `PCA2`.
+- **216 produits commerciaux réels** (+66 nouvelles références relevées en décembre 2026) : boîtiers panoramiques double vitre (HYTE Y70, Lian Li O11 Vision White), SFF compacts (Lian Li A3-mATX, ASUS AP201 White), éditions blanches intégrales, alimentations ATX 3.1 / 12V-2x6 (Corsair Shift, Seasonic Focus/Prime), cartes mères blanches AM5/LGA1851, DDR5-8000 CUDIMM, SSD PCIe 5.0 4–8 To, RTX 5090/5080 Flagship OC, gammes blanches RTX 5070–5080 / RX 9070 XT, RTX PRO 4000 Blackwell, écrans OLED 240–480 Hz et Mini-LED. Compatibilité totale avec tous les anciens codes `PCA1` et `PCA2`.
 - **12 benchmarks jeux détaillés** (1080p, 1440p, 4K + **1 % Low** + upscaling DLSS 4 / FSR 4 / XeSS 2) et **4 benchmarks créatifs** chronométrés (Blender 3D, Montage 4K, Compilation Unreal, Flux IA).
 - **Analyseur de goulot d'étranglement** (équilibre CPU/GPU %, RAM, PCIe, throttling thermique, courbe de rendement alimentation), **TCO 5 ans & empreinte carbone (FR / UE)**, carte des températures par composant et **aperçu ΔFPS / ΔW / Δ°C avant installation**.
 - **Studio IA Locale élargi à 17 modèles 2026** (Llama 4 Scout/Maverick, Qwen 3, DeepSeek-R1 14B/70B/671B, Gemma 3, Mistral, Flux.1, SDXL, Whisper v3, Wan Video), calcul **KV-Cache (4K à 128K)**, vitesse Prefill/TTFT et **calculateur ROI Cloud API vs PC Local**.
@@ -16,7 +21,7 @@ La plus grande mise à jour de PC Architecte : refonte visuelle complète, catal
 - **Laboratoire Overclocking & Undervolting** : loterie du silicium, réglages CPU/GPU/VRAM/Curve Optimizer/ventilation, 4 profils 1 clic et **banc de stress test 20 secondes** en temps réel avec graphique télémétrique.
 - **Galerie 2026** : **10 configurations d'exposition** 100 % compatibles et documentées, chargeables ou comparables en 1 clic.
 - **Académie Matériel & Certification** : encyclopédie recherchable de **65 termes** sur 8 catégories et **Examen d'Architecte** en 15 questions progressives avec diplôme (Bronze à Maître).
-- **Contenu enrichi** : **30 défis** (+12 défis V5 filtrés par catégorie), **45 succès** (+20 succès V5), **16 scénarios animés** (+5 : Ray Tracing/Path Tracing, DLSS/Frame Gen, DirectStorage, Watercooling, Overclocking/VRM).
+- **Contenu enrichi** : **30 défis** (+12 défis V5 filtrés par catégorie), **46 succès** (+21 succès V5), **16 scénarios animés** (+5 : Ray Tracing/Path Tracing, DLSS/Frame Gen, DirectStorage, Watercooling, Overclocking/VRM).
 
 ### Rendu 3D, Design System, Bureau OS 2.0 & Audio
 - **Vision Thermique Infrarouge 3D (`T`)** : rendu FLIR en temps réel sur toutes les pièces installées avec pastilles de température projetées en 3D.
@@ -27,10 +32,11 @@ La plus grande mise à jour de PC Architecte : refonte visuelle complète, catal
 - **Mon setup élargi** : **102 articles 3D** (+33) et **5 ambiances lumineuses** (Jour Studio, Matin Nordique, Soir Chaleureux, Cyber Néon, Cinéma Sombre).
 - **Audio** : **10 palettes procédurales** (ajout de *Studio Synth* et *Pluie Nocturne*) + 6 nouveaux effets sonores (Thermique, Overclock, Fanfare Carrière, RGB).
 
-### Qualité & Localisation
-- **100 % bilingue français / anglais** (3 397 entrées traduites, validé automatiquement sans reste français).
-- **149 tests EditMode automatisés** (80 tests historiques + 69 nouveaux tests V5, incluant la vérification d'atlas police unique 2048×2048 `DynamicOS` sous Direct3D 12), tous réussis.
-- Contrôle visuel automatisé sur **63 captures Direct3D 12** (21 vues FR fenêtré en direct 1920×1080 + 21 vues FR sans fenêtre + 21 vues EN texte 125 % 1280×960) avec zéro exception.
+### Qualité, Stabilité Windows & Localisation
+- **Rendu Windows verrouillé sur Direct3D 11** (`Construction.cs` + `ProjectSettings.asset`) + **polices open-source embarquées `Inter` (SIL OFL 1.1) et `Roboto Mono` (Apache 2.0)** en `FontAsset` `Dynamic` natifs Unity 6.7 ATG sur atlas unique `2048×2048` (`GenerateurPolices.cs`) : élimine définitivement toute corruption ou disparition de glyphes SDF lors du redimensionnement ou de la maximisation sous Windows.
+- **Hygiène du dépôt** : suppression du code mort (`Flottement.cs`), ajout de `.gitattributes` et `.editorconfig`, documentation consolidée dans `README.md`, `VALIDATION.md` et `docs/DESIGN_V5.md`.
+- **100 % bilingue français / anglais** (**3 494 entrées** traduites, validé automatiquement sans reste français).
+- **153 tests EditMode automatisés** (tous réussis) + campagne visuelle 22 vues Direct3D 11 (`0` erreur, `0` avertissement) et vérification sur écran maximisé (`2578×1398`).
 
 ## 4.0.0 (12 décembre 2026)
 

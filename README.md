@@ -1,76 +1,105 @@
 # PC Architecte 5.0 · Édition Ultime
 
-Un atelier 3D de nouvelle génération pour concevoir, monter, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026 — pour le jeu 4K/esport, la création ou l'IA locale — avec **216 références commerciales réelles** et leurs prix datés.
-Le jeu est intégralement bilingue **français et anglais** (3 397 entrées). Consulte les [notes de version](NOTES_DE_VERSION.md) et le [rapport de validation](VALIDATION.md).
+![Unity](https://img.shields.io/badge/Unity-6.7%20LTS%20(6000.7.0f1)-000000?logo=unity)
+![URP](https://img.shields.io/badge/URP-17.7%20%7C%20Direct3D%2011-0EA5E9)
+![Catalog](https://img.shields.io/badge/Catalogue%202026-216%20produits%20r%C3%A9els-63F5D0)
+![Tests](https://img.shields.io/badge/EditMode%20Tests-153%2F153-22C55E)
+![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20494%20entr%C3%A9es)-A855F7)
 
-## Installer et lancer le jeu
+Un atelier 3D complet et pédagogique pour **concevoir, assembler, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026** — pour le jeu 4K/esport, la création 3D/vidéo ou l'IA locale — avec **216 références commerciales réelles**, leurs caractéristiques techniques exactes et leurs prix relevés en France.
 
-- **Avec l'installateur** : double-clique sur `Build/Installer PC Architecte.exe`. Le jeu s'installe pour ton compte Windows seulement (sans droits d'administrateur), dans `%LOCALAPPDATA%\Programs\PC Architecte`, avec un raccourci sur le bureau et dans le menu Démarrer. Désinstallation propre depuis Paramètres > Applications > Applications installées.
-- **Sans installer (version portable)** : double-clique sur `Build/PC Architecte/PC Architecte.exe`.
-- Le dossier `Build` est exclu de git. Pour reconstruire le jeu dans Unity 6.7 LTS (`6000.7.0f1`) : menu **PC Architecte > Construire pour Windows** (ou `unity build . --target StandaloneWindows64 --execute-method PCArchitecte.EditorOutils.Construction.Windows --output-path "Build/PC Architecte/PC Architecte.exe"`), puis fabrique l'installateur :
+Intégralement bilingue **français et anglais** (`3 494` traductions vérifiées).  
+Voir aussi : [Notes de version](NOTES_DE_VERSION.md) · [Rapport de validation](VALIDATION.md) · [Architecture & Design System V5](docs/DESIGN_V5.md)
 
-```bash
+---
+
+## Installer et lancer
+
+- **Installateur Windows (sans droits administrateur)** : double-cliquez sur `Build/Installer PC Architecte.exe`. Installe dans `%LOCALAPPDATA%\Programs\PC Architecte` avec raccourcis Bureau et Menu Démarrer, désinstallation propre via *Paramètres > Applications*.
+- **Version portable (sans installation)** : double-cliquez sur `Build/PC Architecte/PC Architecte.exe`.
+- **Dans l'éditeur Unity** : ouvrez le projet dans **Unity 6.7 LTS (`6000.7.0f1`)**, scène `Assets/Scenes/Atelier.unity`, puis cliquez sur **Play**.
+
+### Compiler depuis les sources
+
+Le dossier `Build/` est exclu de Git. Pour compiler l'exécutable Windows (verrouillé sur **Direct3D 11**) puis l'installateur :
+
+```powershell
+# 1. Compiler l'exécutable Windows 64 bits (ou depuis Unity : PC Architecte > Construire pour Windows)
+unity build . --target StandaloneWindows64 `
+  --execute-method PCArchitecte.EditorOutils.Construction.Windows `
+  --output-path "Build/PC Architecte/PC Architecte.exe"
+
+# 2. Fabriquer l'installateur autonome Windows
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
+
+# 3. Lancer la suite complète des 153 tests automatisés
+unity test . --mode EditMode --output TestResults.xml
 ```
 
-- Pour jouer dans l'éditeur : ouvre `Assets/Scenes/Atelier.unity` et appuie sur Lecture.
+---
 
-## Ce qu'on peut faire en version 5.0
+## Fonctionnalités de l'Édition Ultime 5.0
 
-| Partie | À quoi elle sert |
+| Module | Contenu & capacités |
 |---|---|
-| Accueil 5.0 | Carrousel 3D de **5 machines d'exposition 2026** (Gaming 4K Panoramique, Station IA Dual-GPU 72 Go, Vitrine Glacier Blanche, Studio Silencieux, Compact SFF), rang d'architecte XP, tuiles rapides et import de codes `PCA1`/`PCA2`. |
-| Guide | 16 étapes guidées pour monter un premier PC pièce par pièce jusqu'à l'installation du système. |
-| Montage libre | **216 produits réels 2026** (RTX 5090/5080/5070 Ti/5070, RX 9070 XT, RTX PRO Blackwell, Ryzen 9 9950X3D/9800X3D, Core Ultra 200, ATX 3.1/12V-2x6, DDR5-8000 CUDIMM, NVMe PCIe 5.0 4–8 To, boîtiers panoramiques/SFF/blancs, OLED 240–480 Hz). Gestes animés + bouton « Tout finaliser » en mode libre. |
-| Catalogue intelligent | Recherche instantanée, filtres par compatibilité, budget et profil esthétique (Blanc, Compact, Silencieux, Panoramique), tri par rapport qualité/prix, fiche détaillée avec architecture/gravure/atouts et **aperçu en direct ΔFPS / ΔW / Δ°C avant installation**. |
-| Mode Carrière (Clients) | **16 commandes clients** sur 4 paliers (Débutant, Confirmé, Expert, Légende), cahier des charges dynamique, notation sur 3 étoiles avec bonus d'excellence, XP et **7 rangs d'architecte** (d'Apprenti Monteur à Légende PC Architecte). |
-| Vision Thermique 3D (T) | Mode caméra infrarouge FLIR en temps réel colorant chaque pièce selon sa température exacte (CPU, GPU, GPU 2, VRM, RAM, SSD, alim, boîtier) avec pastilles flottantes °C et légende thermique. |
-| Studio Esthétique RGB (G) | Contrôle en direct sur 6 zones LED (6 effets : Fixe, Respiration, Arc-en-ciel, Thermique, Impulsion, Éteint), 6 presets d'ambiance et vitre latérale (Claire, Fumée, Retirée). |
-| Laboratoire Overclocking (O) | Loterie du silicium (Bronze à Platine), réglage fin CPU MHz, Curve Optimizer Undervolt mV, Power Limit GPU, fréquences Cœur/VRAM, courbes de ventilation, 4 profils 1 clic et **banc de stress test animé 20 secondes** avec télémétrie live et détection de throttle / écran bleu. |
-| Galerie 2026 (Presets) | **10 configurations de référence 2026** commentées pièce par pièce, chargeables en 1 clic ou comparables à ton montage. |
-| Diagnostic & Mesures V5 | 5 onglets : Compatibilité & Optimisations 1 clic (ATX 3.1, double canal, harmonie esthétique), **Analyseur de goulot CPU/GPU**, **12 jeux (1080p/1440p/4K + 1 % Low + DLSS 4/FSR 4/XeSS 2) & 4 benchmarks créatifs** (Blender, Vidéo 4K, Compilation, Flux IA), Thermique & Bruit, et **Énergie / TCO 5 ans / CO₂ (FR/UE)**. |
-| Studio IA Locale | **17 modèles IA 2026** (Llama 4, Qwen 3, DeepSeek-R1, Gemma 3, Mistral, Flux.1, SDXL, Whisper v3, Wan Video), curseur de contexte KV-Cache (4K à 128K), jauge empilée VRAM (Poids + KV-Cache + Surcharge + RAM), Prefill / TTFT, streaming en direct et **calculateur ROI Cloud API vs PC Local**. |
-| Laboratoire d'ingénierie | Simule températures ambiantes (18–32 °C), durée de charge, définitions, upscaling et profils BIOS sans modifier ton PC, avec lecture locale du PC hôte. |
-| Bureau Virtuel OS 2.0 | Allume ton PC et ouvre un vrai bureau virtuel avec **4 fonds d'écran studio haute définition**, barre des tâches, dock et **10 applications interactives** (Matériel & pilotes, Moniteur live, Jeux 12 titres, Assistant IA local, Test d'affichage HDR/Hz, SpeedTest Disques, Réseau & Latence, Studio Créatif, Énergie & Carbone, Personnalisation). |
-| Académie Matériel | Encyclopédie technique recherchable de **65 notions** sur 8 catégories + **Examen de Certification d'Architecte** en 15 questions progressives (Bronze, Argent, Or, Maître). |
-| Comprendre | **16 scénarios animés en 3D** (dont Ray Tracing/Path Tracing, DLSS/Frame Gen, DirectStorage, Watercooling et Overclocking/VRM), intérieur de 6 pièces et quiz dédié par scénario. |
-| Défis & Succès | **30 défis** filtrables par catégorie (90 étoiles) et **45 succès** catégorisés. |
-| Mon setup | Pièce 3D autour du PC avec **102 articles réels** (dont écran ultralarge, Stream Deck, bras micro XLR, hexagones LED, interface audio), **5 ambiances lumineuses**, ergonomie notée sur 100 et mode photo. |
-| Conseiller de budget V5 | **8 profils d'usage**, génération de **3 gammes** (Économe -15 %, Équilibré, Performance Max) et optimisation 1 clic de ton montage actuel. |
-| Réglages & Thèmes | **4 thèmes d'interface** en direct (Atelier Sombre, Studio Clair, Carbone Néon, Blueprint Ingénieur), **10 palettes audio procédurales** (ajout de Studio Synth et Pluie Nocturne), français/anglais, taille du texte jusqu'à 125 %, accessibilité. |
+| **Accueil 5.0** | Carrousel 3D interactif de **5 machines d'exposition 2026** (*Gaming 4K Panoramique*, *Station IA Dual-GPU 72 Go*, *Vitrine Glacier Blanche LCD*, *Studio Silencieux*, *Compact SFF*), progression XP d'Architecte et import direct de codes `PCA1` / `PCA2`. |
+| **Guide Masterclass (20 étapes)** | Parcours interactif en **4 phases** sur de **vraies pièces 2026** résolues dynamiquement depuis le catalogue (HYTE Y70, Seasonic ATX 3.1, Gigabyte X870E, Ryzen 7 9800X3D, Arctic Liquid Freezer III Pro, DDR5-6000, SN850X, RTX 5070 Ti) avec cadrage caméra automatique, astuces d'ingénieur, mise en avant dorée dans le catalogue et prise en main de l'infrarouge, du RGB, de l'overclocking, du banc et de l'OS 2.0. |
+| **Montage libre & Catalogue 2026** | **216 produits commerciaux réels** (RTX 5090/5080/5070 Ti/5070, RX 9070 XT, RTX PRO Blackwell, Ryzen 9 9950X3D/9800X3D, Core Ultra 200, ATX 3.1/12V-2x6, DDR5-8000 CUDIMM, SSD PCIe 5.0 4–8 To, boîtiers panoramiques/SFF/blancs, OLED 240–480 Hz). Recherche instantanée, filtres par compatibilité/budget/style, tri `Perf/€` et **tiroir Inspecter avec prévisualisation live ΔScore / ΔFPS / ΔWatts / Δ°C avant installation**. |
+| **Mode Carrière · Clients** | **16 commandes clients** sur 4 paliers (*Débutant*, *Confirmé*, *Expert*, *Légende*), cahiers des charges réalistes, notation 3 étoiles, bonus d'excellence, XP et **7 rangs d'Architecte**. |
+| **Vision Thermique IR 3D (`T`)** | Mode caméra infrarouge FLIR temps réel colorant chaque composant (CPU, GPU, GPU 2, VRM, RAM, SSD, alim, boîtier) avec pastilles °C projetées en 3D et lignes de flux d'air 4 zones. |
+| **Studio Esthétique RGB (`G`)** | Contrôle live sur 6 zones LED (6 effets animés dont *Spectre Thermique*), 6 presets d'ambiance et vitre latérale (*Claire*, *Fumée*, *Retirée*). |
+| **Laboratoire Overclocking (`O`)** | Loterie du silicium (*Bronze* à *Platine*), réglage fin CPU MHz, Curve Optimizer Undervolt mV, Power Limit GPU, Cœur/VRAM, courbes de ventilation, 4 profils 1 clic et **banc de stress test animé 20 s** avec télémétrie `Painter2D` et détection de throttle / BSOD. |
+| **Diagnostic & Benchmarks V5** | 5 onglets : Compatibilité & optimisations 1 clic, **Analyseur de goulot CPU/GPU**, **12 jeux (1080p/1440p/4K + 1 % Low + DLSS 4/FSR 4/XeSS 2) & 4 benchmarks créatifs** (Blender, Vidéo 4K, Compilation, Flux IA), Thermique & Bruit, et **Énergie / TCO 5 ans / CO₂ (FR/UE)**. |
+| **Studio IA Locale** | **17 modèles IA 2026** (Llama 4, Qwen 3, DeepSeek-R1 14B–671B, Gemma 3, Mistral, Flux.1, SDXL, Whisper v3, Wan Vidéo), curseur **KV-Cache (4K–128K)**, répartition VRAM empilée, Prefill/TTFT et **calculateur ROI Cloud API vs PC Local**. |
+| **Bureau Virtuel OS 2.0** | Après installation de Windows 11, Linux ou Dual-Boot : **4 fonds d'écran studio HD**, barre des tâches, dock et **10 applications interactives** (*Matériel & pilotes*, *Moniteur live*, *Jeux 12 titres*, *IA Locale*, *Affichage Hz/HDR*, *SpeedTest Disques*, *Réseau & Latence*, *Studio Créatif*, *Énergie & Carbone*, *Bureau*). |
+| **Galerie 2026 & Conseiller V5** | **10 configurations phares 2026** documentées et chargeables en 1 clic ; conseiller sur **8 profils d'usage** avec génération en trio (*Économe*, *Équilibré*, *Performance Max*) et optimisation 1 clic. |
+| **Académie & Comprendre** | Encyclopédie recherchable de **65 termes**, **Examen de Certification d'Architecte** (15 questions, Bronze à Maître), **16 scénarios 3D animés** (Ray Tracing, DLSS/Frame Gen, DirectStorage, Watercooling, Overclocking/VRM…), vue intérieure de 6 composants et quiz dédiés. |
+| **Défis, Succès & Mini-jeux** | **30 défis** filtrables (90 étoiles), **46 succès** catégorisés, **Panne mystère** (y compris Dual-GPU), **Reconnais la pièce** et **Trois ans plus tard**. |
+| **Mon Setup** | Pièce 3D autour de votre PC avec **102 articles réels** (écran ultralarge, Stream Deck, bras micro XLR, hexagones LED, interface audio…), **5 ambiances lumineuses**, score d'ergonomie sur 100 et mode photo. |
+| **Thèmes, Audio & Confort** | **4 thèmes d'interface** en direct (*Atelier Sombre*, *Studio Clair*, *Carbone Néon*, *Blueprint*), **10 palettes sonores & musicales procédurales**, taille du texte jusqu'à 125 %, mode daltonien (formes de flux) et support manette complet. |
 
-## Commandes
+---
 
-| Clavier et souris | Manette | Effet |
+## Raccourcis clavier & manette
+
+| Clavier / Souris | Manette | Action |
 |---|---|---|
-| Glisser une fiche du catalogue vers le boîtier ou cliquer « Installer » | Croix + A | Poser une pièce |
-| Clic sur une étiquette dorée ou verte | LB / RB | Choisir un emplacement / faire le geste |
-| Glisser dans le vide, flèches, molette | Stick droit / Gâchettes | Tourner autour du PC / zoomer |
-| `F1` à `F6` | — | Angles de caméra rapides (3/4, Face, CPU/RAM, GPU, Câbles, Dessus) |
+| Glisser une fiche du catalogue ou cliquer **Installer** | Croix + `A` | Installer un composant |
+| Clic sur une pastille dorée ou verte | `LB` / `RB` | Choisir un emplacement / exécuter un geste |
+| Glisser dans le vide, flèches, molette | Stick droit / Gâchettes | Orbiter autour du PC / zoomer |
+| `F1` à `F6` | — | Angles caméra rapides (3/4, Face, CPU, GPU, Câbles, Dessus) |
 | `T` | — | Basculer la Vision Thermique infrarouge 3D |
 | `G` | — | Ouvrir le Studio Esthétique RGB & Vitre |
 | `O` | — | Ouvrir le Laboratoire Overclocking & Undervolting |
-| `1` / `2` | Vue | Passer de Monter à Comprendre |
+| `K` / `A` | — | Ouvrir le Mode Carrière / l'Académie Matériel |
+| `1` / `2` | Vue | Basculer entre **Monter** et **Comprendre** |
+| `E` | `X` | Vue éclatée |
+| `L` | — | Ma configuration (liste d'achats & export) |
+| `P`, puis `Entrée` | — (puis `A`) | Mode photo et capture PNG |
+| `R` (dans Mon setup) | — | Pivoter l'objet sélectionné |
 | `Ctrl+Z` / `Ctrl+Y` | — | Annuler / rétablir |
-| `E` | X | Vue éclatée |
-| `L` | — | Ma configuration (liste d'achats) |
-| `P`, puis `Entrée` | — (puis A) | Mode photo, puis enregistrer l'image |
-| `R` (dans Mon setup) | — | Tourner l'objet sélectionné |
-| `Suppr` (au démarrage écran) | — | Entrer dans le BIOS |
-| `Échap` | Menu | Pause / fermer un mode |
+| `Suppr` (au démarrage écran) | — | Entrer dans le BIOS / UEFI |
+| `Échap` | Menu | Pause / fermer le panneau actif |
 
-## Sauvegarde et compatibilité
+---
 
-Les sauvegardes sont stockées dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (sous-dossier `Editeur` dans Unity) avec écriture atomique et copie `.bak` automatique. Les sauvegardes V1–V4 et tous les codes de partage historiques `PCA1-...` et `PCA2-...` restent 100 % compatibles.
+## Architecture du dépôt
 
-## Pour modifier le jeu
-
-| Dossier | Contenu |
+| Dossier | Rôle |
 |---|---|
-| `Assets/Scripts` | Code C# modulaire (simulation `Catalogue*`, `Mesures`, `IA`, `Diagnostic`, `Conseiller`, `Bios`; gameplay `Carriere`, `Overclock`, `Presets`, `Defis`, `Succes`, `Glossaire`, `BibliothequeScenarios`, `Quiz`; 3D/audio `VisionThermique`, `StudioEsthetique`, `FluxAir`, `CameraOrbite`, `Ambiance`, `Setup`, `Sons`, `Musique`; UI Toolkit `Palette`, `Ui`, `Pictos`, `Interface*`, `Vue*`). |
-| `Assets/Resources/Modeles` | **124 modèles 3D** générés avec Blender 5.2 via `Outils/generer_modeles.py`. |
-| `Assets/Resources/Visuels` | **6 visuels haute définition** (4 fonds d'écran OS 2.0, affiche encadrée d'atelier, emblème d'architecte). |
-| `Outils/prix` | Relevés TSV des 216 produits (`python Outils/prix/assembler.py` génère `Assets/Resources/Donnees`). |
-| `Outils/traductions` | `anglais.tsv` -> `python Outils/generer_anglais.py` (3 397 traductions) ; `python Outils/extraire_textes.py` vérifie la couverture. |
-| `Assets/Editor/Tests` | **149 tests EditMode** automatisés (`unity test . --mode EditMode`). |
-| `Outils/installateur` | Installateur Windows autonome C# (sans droits admin) et désinstalleur propre. |
+| `Assets/Scripts/` | Code C# modulaire : catalogue & simulation (`Catalogue*`, `Piece`, `References`, `Configuration`, `Bios`, `Mesures`, `IA`, `Diagnostic`, `Conseiller`, `Export`), gameplay (`Tutoriel`, `Carriere`, `Overclock`, `Presets`, `Defis`, `Succes`, `Glossaire`, `BibliothequeScenarios`, `Quiz`, `Banc`, `PanneMystere`, `MiseANiveau`, `Reconnaissance`), rendu 3D & audio (`VisionThermique`, `StudioEsthetique`, `FluxAir`, `CameraOrbite`, `Ambiance`, `Decor`, `Modeles*`, `Setup`, `PieceSetup`, `Sons`, `Musique`) et UI Toolkit (`Palette`, `Ui`, `Pictos`, `Interface*`, `Vue*`). |
+| `Assets/Resources/Modeles/` | **124 modèles 3D** générés avec Blender 5.2 via `Outils/generer_modeles.py`. |
+| `Assets/Resources/Visuels/` | **6 visuels studio HD** (4 fonds d'écran OS 2.0, affiche technique encadrée, emblème Architecte). |
+| `Assets/Resources/Polices/` | Polices open-source embarquées **Inter** (SIL OFL 1.1) et **Roboto Mono** (Apache 2.0) + `FontAsset` SDF natifs Unity 6.7 ATG (`2048×2048`, générés par `Assets/Editor/GenerateurPolices.cs`). |
+| `Assets/Resources/Donnees/` | Table compilée `references.txt` des 216 références (`python Outils/prix/assembler.py`). |
+| `Assets/Editor/Tests/` | **153 tests EditMode** automatisés couvrant catalogue, compatibilité, simulations, Guide, Carrière, Overclock, rendu Windows, polices et traductions. |
+| `Outils/prix/` | Relevés TSV sources (`releves/*.tsv`) et script d'assemblage Python. |
+| `Outils/traductions/` | `anglais.tsv` + `generer_anglais.py` (3 494 entrées) + `extraire_textes.py`. |
+| `Outils/installateur/` | Installateur autonome Windows en C# et désinstalleur sécurisé PowerShell. |
+| `docs/` | Spécification visuelle & Design System ([DESIGN_V5.md](docs/DESIGN_V5.md)). |
+
+---
+
+## Sauvegardes & rétrocompatibilité
+
+Toutes les données joueur sont enregistrées localement dans `%USERPROFILE%\AppData\LocalLow\PC Architecte\PC Architecte` (sous-dossier `Editeur` dans l'éditeur Unity) par écriture atomique avec sauvegarde `.bak` automatique. Les sauvegardes V1–V4 ainsi que tous les codes de partage `PCA1-...` et `PCA2-...` restent 100 % compatibles.

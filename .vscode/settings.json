@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "pc-architecte-3d-ultimate.slnx"
+    "dotnet.defaultSolution": "pc-architecte-3d.slnx"
 }
