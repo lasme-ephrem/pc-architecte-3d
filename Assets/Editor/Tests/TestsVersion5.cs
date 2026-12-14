@@ -666,6 +666,18 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ 9. Police unique D3D12 & Localisation bilingue V5
 
         [Test]
+        public void V5_RenduWindows_Direct3D11ActifSansBugD3D12()
+        {
+            Assert.IsFalse(UnityEditor.PlayerSettings.GetUseDefaultGraphicsAPIs(UnityEditor.BuildTarget.StandaloneWindows64),
+                "StandaloneWindows64 ne doit pas laisser l'API graphique en automatique (D3D12 corrompt l'atlas SDF au redimensionnement sous Unity 6000.7).");
+            var apis = UnityEditor.PlayerSettings.GetGraphicsAPIs(UnityEditor.BuildTarget.StandaloneWindows64);
+            Assert.NotNull(apis);
+            Assert.GreaterOrEqual(apis.Length, 1);
+            Assert.AreEqual(UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, apis[0],
+                "Direct3D11 doit etre l'API graphique principale sous Windows.");
+        }
+
+        [Test]
         public void V5_Police_AtlasUniqueD3D12EtGlyphesComplets()
         {
             var police = Ui.PoliceTexte;
