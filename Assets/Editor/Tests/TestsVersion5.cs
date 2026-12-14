@@ -825,5 +825,90 @@ namespace PCArchitecte.Tests
 
             Assert.IsEmpty(restes, "Textes V5 restes en francais : " + string.Join(" | ", restes.Take(10)));
         }
+
+        // ------------------------------------------------------------ 11. Experience 5.1 : Auto-Update GitHub, Intro, Compte & Nouveautes
+
+        [Test]
+        public void V5_MiseAJour_SemVerSecuriteEtAnalyseRelease()
+        {
+            Assert.AreEqual(0, MiseAJour.ComparerVersions("v5.1.0", "5.1.0"));
+            Assert.AreEqual(1, MiseAJour.ComparerVersions("v5.2.0", "5.1.0"));
+            Assert.AreEqual(1, MiseAJour.ComparerVersions("5.10.0", "5.2.9"));
+            Assert.AreEqual(-1, MiseAJour.ComparerVersions("5.0.0", "5.1.0"));
+            Assert.AreEqual(0, MiseAJour.ComparerVersions("v5.1.0-rc1", "5.1.0"));
+
+            Assert.IsTrue(MiseAJour.UrlTelechargementAutorisee("https://github.com/lasme-ephrem/pc-architecte-3d/releases/download/v5.2.0/Installer.PC.Architecte.exe"));
+            Assert.IsTrue(MiseAJour.UrlTelechargementAutorisee("https://objects.githubusercontent.com/github-production-release-asset/test.exe"));
+            Assert.IsFalse(MiseAJour.UrlTelechargementAutorisee("http://github.com/lasme-ephrem/pc-architecte-3d/releases/download/v5.2.0/a.exe"));
+            Assert.IsFalse(MiseAJour.UrlTelechargementAutorisee("https://evil.example.com/Installer.exe"));
+            Assert.IsFalse(MiseAJour.UrlTelechargementAutorisee("https://github.com/autre-auteur/autre-repo/releases/download/v9/a.exe"));
+
+            string hash = "0b6b8547bb8193d2f30c0089fe616298d74cd782ac6d6212c334550ca5eb427c";
+            Assert.AreEqual(hash, MiseAJour.ExtraireSha256Texte(hash.ToUpperInvariant() + "  Installer PC Architecte.exe"));
+
+            string json = @"{
+                ""tag_name"": ""v5.2.0"",
+                ""name"": ""PC Architecte 5.2.0"",
+                ""body"": ""- Nouveaux composants\nSHA-256: " + hash + @""",
+                ""html_url"": ""https://github.com/lasme-ephrem/pc-architecte-3d/releases/tag/v5.2.0"",
+                ""published_at"": ""2026-12-20T18:00:00Z"",
+                ""assets"": [
+                    { ""name"": ""Installer.PC.Architecte.exe"", ""browser_download_url"": ""https://github.com/lasme-ephrem/pc-architecte-3d/releases/download/v5.2.0/Installer.PC.Architecte.exe"", ""size"": 58000000 },
+                    { ""name"": ""Installer.PC.Architecte.exe.sha256"", ""browser_download_url"": ""https://github.com/lasme-ephrem/pc-architecte-3d/releases/download/v5.2.0/Installer.PC.Architecte.exe.sha256"", ""size"": 96 }
+                ]
+            }";
+            var info = MiseAJour.AnalyserReponseRelease(json);
+            Assert.NotNull(info);
+            Assert.AreEqual("5.2.0", info.version);
+            Assert.AreEqual("Installer.PC.Architecte.exe", info.nomFichierInstallateur);
+            Assert.AreEqual(58000000, info.tailleOctets);
+            Assert.AreEqual(hash, info.sha256Attendu);
+            Assert.IsTrue(MiseAJour.UrlTelechargementAutorisee(info.urlInstallateur));
+            Assert.IsTrue(MiseAJour.UrlTelechargementAutorisee(info.urlSha256));
+        }
+
+        [Test]
+        public void V5_ExperienceShell_NouveautesSpecialitesEtSonsIntro()
+        {
+            Assert.IsTrue(Atelier.EstVitrine(EtatJeu.Intro));
+            Assert.IsTrue(Atelier.EstVitrine(EtatJeu.AccueilCompte));
+            Assert.IsTrue(Atelier.EstVitrine(EtatJeu.Titre));
+            Assert.IsFalse(Atelier.EstVitrine(EtatJeu.Atelier));
+
+            Assert.AreEqual(4, Sauvegardes.Specialites.Length);
+            Assert.IsTrue(Enum.IsDefined(typeof(Sons.Type), Sons.Type.IntroSignature));
+            Assert.IsTrue(Enum.IsDefined(typeof(Sons.Type), Sons.Type.SuccesToast));
+
+            var pointsFr = VueNouveautes.PointsFortsActuels();
+            Assert.GreaterOrEqual(pointsFr.Length, 4);
+            foreach (var p in pointsFr)
+            {
+                Assert.IsTrue(Pictos.Existe(p.picto), "Picto Nouveautes inconnu : " + p.picto);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(p.titre));
+                Assert.IsFalse(string.IsNullOrWhiteSpace(p.detail));
+            }
+
+            Tr.Choisir("en");
+            var francais = new Regex("[éèêàùçœ]");
+            var restes = new List<string>();
+            foreach (var sp in Sauvegardes.Specialites)
+                if (francais.IsMatch(Tr.T(sp))) restes.Add("Spec:" + sp);
+            foreach (var p in VueNouveautes.PointsFortsActuels())
+                if (francais.IsMatch(p.titre + " " + p.detail)) restes.Add("News:" + p.titre);
+            Tr.Choisir("fr");
+            Assert.IsEmpty(restes, "Textes 5.1 non traduits en EN : " + string.Join(" | ", restes));
+        }
+
+        [Test]
+        public void V5_Installateur_SupporteModeMiseAJourSilencieuse()
+        {
+            string inst = System.IO.File.ReadAllText("Outils/installateur/Installateur.cs");
+            Assert.IsTrue(inst.Contains("\"/maj\""), "Installateur.cs doit supporter /maj");
+            Assert.IsTrue(inst.Contains("\"/pid\""), "Installateur.cs doit supporter /pid");
+            Assert.IsTrue(inst.Contains("\"/relancer\""), "Installateur.cs doit supporter /relancer");
+
+            string script = System.IO.File.ReadAllText("Outils/installateur/creer_installateur.ps1");
+            Assert.IsTrue(script.Contains(".sha256"), "creer_installateur.ps1 doit produire un fichier .sha256");
+        }
     }
 }

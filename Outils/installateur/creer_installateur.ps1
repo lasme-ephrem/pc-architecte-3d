@@ -57,4 +57,7 @@ if ($temporaire -eq (Join-Path (Resolve-Path -LiteralPath $env:TEMP).Path $nomAt
     Remove-Item -LiteralPath $temporaire -Recurse -Force
 }
 $mo = [math]::Round((Get-Item $sortie).Length / 1MB)
-Write-Output "Installateur fabriqué : $sortie ($mo Mo, version $version)"
+$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $sortie).Hash.ToLowerInvariant()
+$fichierHash = $sortie + ".sha256"
+Set-Content -Path $fichierHash -Value "$hash  Installer PC Architecte.exe" -Encoding ASCII
+Write-Output "Installateur fabriqué : $sortie ($mo Mo, version $version, SHA-256 : $hash)"

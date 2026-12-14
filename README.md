@@ -1,14 +1,14 @@
-# PC Architecte 5.0 · Édition Ultime
+# PC Architecte 5.1 · Édition Ultime
 
 ![Unity](https://img.shields.io/badge/Unity-6.7%20LTS%20(6000.7.0f1)-000000?logo=unity)
 ![URP](https://img.shields.io/badge/URP-17.7%20%7C%20Direct3D%2011-0EA5E9)
 ![Catalog](https://img.shields.io/badge/Catalogue%202026-216%20produits%20r%C3%A9els-63F5D0)
-![Tests](https://img.shields.io/badge/EditMode%20Tests-153%2F153-22C55E)
-![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20494%20entr%C3%A9es)-A855F7)
+![Tests](https://img.shields.io/badge/EditMode%20Tests-156%2F156-22C55E)
+![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20639%20entr%C3%A9es)-A855F7)
 
 Un atelier 3D complet et pédagogique pour **concevoir, assembler, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026** — pour le jeu 4K/esport, la création 3D/vidéo ou l'IA locale — avec **216 références commerciales réelles**, leurs caractéristiques techniques exactes et leurs prix relevés en France.
 
-Intégralement bilingue **français et anglais** (`3 494` traductions vérifiées).  
+Intégralement bilingue **français et anglais** (`3 639` traductions vérifiées), avec **mises à jour automatiques via GitHub Releases** (vérification SHA-256 et redémarrage automatique).  
 Voir aussi : [Notes de version](NOTES_DE_VERSION.md) · [Rapport de validation](VALIDATION.md) · [Architecture & Design System V5](docs/DESIGN_V5.md)
 
 ---
@@ -32,7 +32,7 @@ unity build . --target StandaloneWindows64 `
 # 2. Fabriquer l'installateur autonome Windows
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
 
-# 3. Lancer la suite complète des 153 tests automatisés
+# 3. Lancer la suite complète des 156 tests automatisés
 unity test . --mode EditMode --output TestResults.xml
 ```
 
@@ -42,7 +42,9 @@ unity test . --mode EditMode --output TestResults.xml
 
 | Module | Contenu & capacités |
 |---|---|
-| **Accueil 5.0** | Carrousel 3D interactif de **5 machines d'exposition 2026** (*Gaming 4K Panoramique*, *Station IA Dual-GPU 72 Go*, *Vitrine Glacier Blanche LCD*, *Studio Silencieux*, *Compact SFF*), progression XP d'Architecte et import direct de codes `PCA1` / `PCA2`. |
+| **Intro cinématique & Compte** | Ouverture studio 3D avec travelling caméra, signature sonore et écran *Appuyer pour entrer* (passable en un clic), suivie à la première ouverture d'un **assistant de création de compte & Passeport d'Architecte** en 3 étapes (langue, thème en direct, ambiance sonore, pseudo, spécialité, emblème, point de départ). |
+| **Mises à jour automatiques** | Client intégré connecté aux **GitHub Releases** (`lasme-ephrem/pc-architecte-3d`) : détection non-bloquante en arrière-plan, notes de version, téléchargement avec barre de progression, **contrôle cryptographique SHA-256** et installation automatique avec redémarrage sans perte de sauvegardes (`/maj /pid /relancer`). |
+| **Accueil 5.1 & Expérience** | Carrousel 3D interactif de **5 machines d'exposition 2026**, salutation personnalisée selon l'heure, suivi du temps d'atelier, fenêtre **Nouveautés** après mise à jour, **notifications toast globales** (succès, rangs Carrière, mises à jour), renommage/spécialité du Passeport et import direct de codes `PCA1` / `PCA2`. |
 | **Guide Masterclass (20 étapes)** | Parcours interactif en **4 phases** sur de **vraies pièces 2026** résolues dynamiquement depuis le catalogue (HYTE Y70, Seasonic ATX 3.1, Gigabyte X870E, Ryzen 7 9800X3D, Arctic Liquid Freezer III Pro, DDR5-6000, SN850X, RTX 5070 Ti) avec cadrage caméra automatique, astuces d'ingénieur, mise en avant dorée dans le catalogue et prise en main de l'infrarouge, du RGB, de l'overclocking, du banc et de l'OS 2.0. |
 | **Montage libre & Catalogue 2026** | **216 produits commerciaux réels** (RTX 5090/5080/5070 Ti/5070, RX 9070 XT, RTX PRO Blackwell, Ryzen 9 9950X3D/9800X3D, Core Ultra 200, ATX 3.1/12V-2x6, DDR5-8000 CUDIMM, SSD PCIe 5.0 4–8 To, boîtiers panoramiques/SFF/blancs, OLED 240–480 Hz). Recherche instantanée, filtres par compatibilité/budget/style, tri `Perf/€` et **tiroir Inspecter avec prévisualisation live ΔScore / ΔFPS / ΔWatts / Δ°C avant installation**. |
 | **Mode Carrière · Clients** | **16 commandes clients** sur 4 paliers (*Débutant*, *Confirmé*, *Expert*, *Légende*), cahiers des charges réalistes, notation 3 étoiles, bonus d'excellence, XP et **7 rangs d'Architecte**. |
@@ -92,9 +94,9 @@ unity test . --mode EditMode --output TestResults.xml
 | `Assets/Resources/Visuels/` | **6 visuels studio HD** (4 fonds d'écran OS 2.0, affiche technique encadrée, emblème Architecte). |
 | `Assets/Resources/Polices/` | Polices open-source embarquées **Inter** (SIL OFL 1.1) et **Roboto Mono** (Apache 2.0) + `FontAsset` SDF natifs Unity 6.7 ATG (`2048×2048`, générés par `Assets/Editor/GenerateurPolices.cs`). |
 | `Assets/Resources/Donnees/` | Table compilée `references.txt` des 216 références (`python Outils/prix/assembler.py`). |
-| `Assets/Editor/Tests/` | **153 tests EditMode** automatisés couvrant catalogue, compatibilité, simulations, Guide, Carrière, Overclock, rendu Windows, polices et traductions. |
+| `Assets/Editor/Tests/` | **156 tests EditMode** automatisés couvrant catalogue, compatibilité, simulations, Guide, Carrière, Overclock, Auto-Updater, shell 5.1, rendu Windows, polices et traductions. |
 | `Outils/prix/` | Relevés TSV sources (`releves/*.tsv`) et script d'assemblage Python. |
-| `Outils/traductions/` | `anglais.tsv` + `generer_anglais.py` (3 494 entrées) + `extraire_textes.py`. |
+| `Outils/traductions/` | `anglais.tsv` + `Outils/generer_anglais.py` (3 639 entrées) + `extraire_textes.py`. |
 | `Outils/installateur/` | Installateur autonome Windows en C# et désinstalleur sécurisé PowerShell. |
 | `docs/` | Spécification visuelle & Design System ([DESIGN_V5.md](docs/DESIGN_V5.md)). |
 

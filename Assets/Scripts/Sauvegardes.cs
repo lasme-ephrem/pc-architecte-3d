@@ -51,6 +51,9 @@ namespace PCArchitecte
         public int presetsCharges;          // modeles 2026 charges depuis la galerie
         public int sessionsThermiques;      // ouvertures de la vision thermique
         public int sessionsRgb;             // personnalisations dans le studio RGB
+        // Meta / suivi d'atelier (5.1)
+        public int tempsJeuSecondes;        // temps cumule passe dans l'atelier
+        public int sessionsJouees;          // nombre d'ouvertures du jeu sur ce profil
     }
 
     [Serializable]
@@ -62,6 +65,10 @@ namespace PCArchitecte
         // Apparence de chaque profil : un embleme (nom de pictogramme) et une couleur (indice dans Sauvegardes.CouleursProfil).
         public List<string> emblemes = new List<string>();
         public List<int> couleurs = new List<int>();
+        // Experience 5.1 : compte configure a la premiere ouverture, specialite et date d'arrivee.
+        public bool compteConfigure;
+        public List<string> specialites = new List<string>();
+        public List<string> datesCreation = new List<string>();
     }
 
     [Serializable]
@@ -91,6 +98,11 @@ namespace PCArchitecte
         public string accentOs = "accent";
         public string presetRgb = "Cyber Menthe";
         public int etatVitre;               // 0 Claire, 1 Fumee, 2 Retiree
+        // Experience & mises a jour automatiques (5.1) — defauts « false » compatibles avec toutes les sauvegardes V1-V5.0
+        public bool sansIntro;              // faux par defaut : l'introduction cinematique se joue au lancement
+        public bool sansVerifMajAuto;       // faux par defaut : recherche de mise a jour GitHub au lancement
+        public string versionIgnoree = "";  // tag de version ignore par le joueur (ex. "5.2.0")
+        public string derniereVersionVue = ""; // derniere version dont l'ecran Nouveautes a ete vu
     }
 
     // Garde sur le disque les configurations enregistrees, le montage en cours, la progression et les reglages.
@@ -164,11 +176,156 @@ namespace PCArchitecte
             // Les fichiers d'avant la version 3 n'ont pas d'apparence : chacun recoit un embleme et une couleur.
             if (profils.emblemes == null) profils.emblemes = new List<string>();
             if (profils.couleurs == null) profils.couleurs = new List<int>();
+            if (profils.specialites == null) profils.specialites = new List<string>();
+            if (profils.datesCreation == null) profils.datesCreation = new List<string>();
             while (profils.emblemes.Count < profils.noms.Count) profils.emblemes.Add(Pictos.Emblemes[profils.emblemes.Count % Pictos.Emblemes.Length]);
             while (profils.couleurs.Count < profils.noms.Count) profils.couleurs.Add(profils.couleurs.Count % CouleursProfil.Length);
+            while (profils.specialites.Count < profils.noms.Count) profils.specialites.Add(Specialites[0]);
+            while (profils.datesCreation.Count < profils.noms.Count) profils.datesCreation.Add(DateTime.Now.ToString("dd/MM/yyyy"));
         }
 
         public static readonly Color[] CouleursProfil = { Palette.Accent, Palette.Valide, Palette.Or, Palette.Erreur, new Color(0.65f, 0.52f, 1f), new Color(1f, 0.55f, 0.82f) };
+
+        public static readonly string[] Specialites =
+        {
+            "Gaming 4K & Esport",
+            "IA Locale & Calcul",
+            "Création 3D & Montage",
+            "Silence & Minimalisme",
+        };
+
+        public static string Specialite(string profil)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            return i >= 0 && i < profils.specialites.Count && !string.IsNullOrEmpty(profils.specialites[i])
+                ? profils.specialites[i] : Specialites[0];
+        }
+
+        public static string DateCreation(string profil)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            return i >= 0 && i < profils.datesCreation.Count && !string.IsNullOrEmpty(profils.datesCreation[i])
+                ? profils.datesCreation[i] : DateTime.Now.ToString("dd/MM/yyyy");
+        }
+
+        public static void DefinirSpecialite(string profil, string specialite)
+        {
+            ChargerProfils();
+            int i = profils.noms.IndexOf(profil);
+            if (i < 0 || string.IsNullOrWhiteSpace(specialite)) return;
+            profils.specialites[i] = specialite.Trim();
+            EcrireProfils();
+        }
+
+        // Vrai a la toute premiere ouverture du jeu (aucun compte cree ni aucune progression existante).
+        public static bool CompteACreer
+        {
+            get
+            {
+                ChargerProfils();
+                if (profils.compteConfigure) return false;
+                // Un joueur historique V1-V5.0 avec deja un profil personnalise ou de la progression ne doit pas etre bloque.
+                if (profils.noms.Count > 1 || profils.courant != "Joueur") return false;
+                if (MontageEnCours || donnees.configurations.Count > 0 || TotalEtoiles > 0
+                    || donnees.succes.Count > 0 || donnees.stats.xpCarriere > 0 || donnees.reglages.tutorielVu)
+                    return false;
+                return true;
+            }
+        }
+
+        public static bool EstNouveautesAAfficher(string versionActuelle)
+        {
+            if (string.IsNullOrWhiteSpace(versionActuelle) || CompteACreer) return false;
+            return !string.Equals(donnees.reglages.derniereVersionVue, versionActuelle.Trim(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static void MarquerNouveautesVues(string versionActuelle)
+        {
+            if (string.IsNullOrWhiteSpace(versionActuelle)) return;
+            if (string.Equals(donnees.reglages.derniereVersionVue, versionActuelle.Trim(), StringComparison.OrdinalIgnoreCase)) return;
+            donnees.reglages.derniereVersionVue = versionActuelle.Trim();
+            Ecrire();
+        }
+
+        // Configure le compte principal a la premiere ouverture (remplace le slot anonyme « Joueur » sans doublon).
+        public static string ConfigurerCompteInitial(string nom, string embleme, int couleur, string specialite, string langue, ThemeUi theme, int paletteSons)
+        {
+            ChargerProfils();
+            nom = (nom ?? "").Trim();
+            if (nom.Length == 0) return Tr.T("Choisis un pseudo pour ton profil d'Architecte.");
+            if (nom.Length > 24) nom = nom.Substring(0, 24).Trim();
+            int idx = Mathf.Max(0, profils.noms.IndexOf(profils.courant));
+            for (int j = 0; j < profils.noms.Count; j++)
+                if (j != idx && string.Equals(profils.noms[j], nom, StringComparison.OrdinalIgnoreCase))
+                    return Tr.T("Ce profil existe déjà.");
+
+            profils.noms[idx] = nom;
+            profils.courant = nom;
+            if (Pictos.Existe(embleme)) profils.emblemes[idx] = embleme;
+            profils.couleurs[idx] = Mathf.Clamp(couleur, 0, CouleursProfil.Length - 1);
+            profils.specialites[idx] = string.IsNullOrWhiteSpace(specialite) ? Specialites[0] : specialite.Trim();
+            profils.datesCreation[idx] = DateTime.Now.ToString("dd/MM/yyyy");
+            profils.compteConfigure = true;
+            EcrireProfils();
+
+            if (!string.IsNullOrEmpty(langue)) donnees.reglages.langue = langue == "en" ? "en" : "fr";
+            donnees.reglages.themeUi = Mathf.Clamp((int)theme, 0, 3);
+            if (paletteSons >= 0 && paletteSons < Sons.Codes.Length)
+                donnees.reglages.ambianceSons = Sons.Codes[paletteSons];
+            donnees.reglages.derniereVersionVue = Application.version;
+            donnees.stats.sessionsJouees = Mathf.Max(1, donnees.stats.sessionsJouees);
+            Ecrire();
+            return null;
+        }
+
+        public static void IgnorerCreationCompte()
+        {
+            ChargerProfils();
+            profils.compteConfigure = true;
+            EcrireProfils();
+            donnees.reglages.derniereVersionVue = Application.version;
+            donnees.stats.sessionsJouees = Mathf.Max(1, donnees.stats.sessionsJouees);
+            Ecrire();
+        }
+
+        public static string RenommerProfil(string ancienNom, string nouveauNom)
+        {
+            ChargerProfils();
+            nouveauNom = (nouveauNom ?? "").Trim();
+            if (nouveauNom.Length == 0) return Tr.T("Donne un nom au profil.");
+            if (nouveauNom.Length > 24) nouveauNom = nouveauNom.Substring(0, 24).Trim();
+            int idx = profils.noms.IndexOf(ancienNom);
+            if (idx < 0) return Tr.T("Profil introuvable.");
+            for (int j = 0; j < profils.noms.Count; j++)
+                if (j != idx && string.Equals(profils.noms[j], nouveauNom, StringComparison.OrdinalIgnoreCase))
+                    return Tr.T("Ce profil existe déjà.");
+            profils.noms[idx] = nouveauNom;
+            if (profils.courant == ancienNom) profils.courant = nouveauNom;
+            profils.compteConfigure = true;
+            EcrireProfils();
+            return null;
+        }
+
+        public static void EnregistrerSession(int secondesAjoutees = 0, bool nouvelleSession = false)
+        {
+            bool change = false;
+            if (nouvelleSession) { donnees.stats.sessionsJouees++; change = true; }
+            if (secondesAjoutees > 0) { donnees.stats.tempsJeuSecondes += secondesAjoutees; change = true; }
+            if (change) Ecrire();
+        }
+
+        public static string TempsJeuFormate(int secondesSupplementaires = 0)
+        {
+            int total = Mathf.Max(0, donnees.stats.tempsJeuSecondes + secondesSupplementaires);
+            int mins = total / 60;
+            if (mins < 1) return Tr.T("< 1 min");
+            int heures = mins / 60;
+            int resteMin = mins % 60;
+            if (heures == 0) return Tr.T("{0} min", resteMin);
+            return Tr.T("{0} h {1:00} min", heures, resteMin);
+        }
 
         public static string Embleme(string profil)
         {
@@ -236,10 +393,15 @@ namespace PCArchitecte
             profils.fichiers.Add(fichier);
             profils.emblemes.Add(Pictos.Existe(embleme) ? embleme : Pictos.Emblemes[(profils.noms.Count - 1) % Pictos.Emblemes.Length]);
             profils.couleurs.Add(couleur >= 0 ? Mathf.Clamp(couleur, 0, CouleursProfil.Length - 1) : (profils.noms.Count - 1) % CouleursProfil.Length);
+            profils.specialites.Add(Specialites[0]);
+            profils.datesCreation.Add(DateTime.Now.ToString("dd/MM/yyyy"));
+            profils.compteConfigure = true;
             profils.courant = nom;
             EcrireProfils();
             donnees = new Fichier();
             donnees.reglages.langue = langue;
+            donnees.reglages.derniereVersionVue = Application.version;
+            donnees.stats.sessionsJouees = 1;
             Ecrire();
             return null;
         }
@@ -266,6 +428,8 @@ namespace PCArchitecte
             profils.fichiers.RemoveAt(i);
             profils.emblemes.RemoveAt(i);
             profils.couleurs.RemoveAt(i);
+            if (i < profils.specialites.Count) profils.specialites.RemoveAt(i);
+            if (i < profils.datesCreation.Count) profils.datesCreation.RemoveAt(i);
             EcrireProfils();
         }
 

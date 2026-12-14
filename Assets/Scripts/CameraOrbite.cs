@@ -22,6 +22,8 @@ namespace PCArchitecte
         public float tangageMax = 55f;
         public float sensibilite = 0.25f;
         public bool orbiteAuto;       // ecran titre : la camera tourne seule, lentement
+        public bool modeIntro;        // introduction cinematique : travelling lent face au PC vitrine centre
+        float debutIntro;
 
         public AngleCamera AngleActuel { get; private set; } = AngleCamera.TroisQuarts;
         public event Action<AngleCamera> PresetChange;
@@ -156,9 +158,24 @@ namespace PCArchitecte
             Placer();
         }
 
+        // Lance le travelling cinematique d'ouverture (dolly-out progressif + balayage lent 4.5 deg/s).
+        public void DemarrerIntro()
+        {
+            modeIntro = true;
+            orbiteAuto = false;
+            modeCinematique = false;
+            debutIntro = Time.unscaledTime;
+            cible = new Vector3(0.0f, 2.22f, 0f);
+            lacet = lacetVise = -16f;
+            tangage = tangageVise = 14f;
+            distance = distanceVisee = 8.4f;
+            Sauter();
+        }
+
         // Revient a la vue de face (en quittant l'ecran titre).
         public void VueDeFace()
         {
+            modeIntro = false;
             modeCinematique = false;
             lacetMaxPreset = 0f;
             tangageMaxPreset = 0f;
@@ -172,7 +189,17 @@ namespace PCArchitecte
         void Update()
         {
             var souris = Mouse.current;
-            if (orbiteAuto)
+            if (modeIntro)
+            {
+                modeCinematique = false;
+                float t = Mathf.Max(0f, Time.unscaledTime - debutIntro);
+                float recul = Mathf.SmoothStep(8.4f, 11.4f, Mathf.Clamp01(t / 5.2f));
+                lacetVise = -16f + 34f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / 6.5f)) + 6f * Mathf.Sin(t * 0.22f);
+                tangageVise = Mathf.Lerp(14f, 9.5f, Mathf.Clamp01(t / 5.0f));
+                distanceVisee = recul;
+                cible = new Vector3(0.0f, 2.22f, 0f);
+            }
+            else if (orbiteAuto)
             {
                 modeCinematique = false;
                 lacetVise = 17f + 7f * Mathf.Sin(Time.unscaledTime * 0.16f);
@@ -217,7 +244,7 @@ namespace PCArchitecte
 
             // Au clavier : fleches pour tourner, Page haut et bas pour zoomer (sauf pendant une saisie de texte).
             var clavier = Keyboard.current;
-            if (clavier != null && !orbiteAuto && !InterfaceAtelier.SaisieEnCours)
+            if (clavier != null && !orbiteAuto && !modeIntro && !InterfaceAtelier.SaisieEnCours)
             {
                 float pas = 70f * Time.unscaledDeltaTime;
                 if (clavier.leftArrowKey.isPressed) { modeCinematique = false; lacetVise = Mathf.Clamp(lacetVise + pas, LacetMinEffectif, LacetMaxEffectif); }
@@ -230,7 +257,7 @@ namespace PCArchitecte
 
             // A la manette : stick droit pour tourner, gachettes pour zoomer.
             var manette = Gamepad.current;
-            if (manette != null && !orbiteAuto)
+            if (manette != null && !orbiteAuto && !modeIntro)
             {
                 float dt = Time.unscaledDeltaTime;
                 Vector2 stick = manette.rightStick.ReadValue();
@@ -246,8 +273,8 @@ namespace PCArchitecte
 
             // Si le joueur prend la camera en main, le regard automatique lui rend aussitot la main.
             if (glisse) finRegard = 0f;
-            partRegard = Mathf.Lerp(partRegard, !orbiteAuto && Time.unscaledTime < finRegard ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
-            float k = 1f - Mathf.Exp(-9.5f * Time.unscaledDeltaTime);
+            partRegard = Mathf.Lerp(partRegard, !orbiteAuto && !modeIntro && Time.unscaledTime < finRegard ? 1f : 0f, 1f - Mathf.Exp(-5f * Time.unscaledDeltaTime));
+            float k = 1f - Mathf.Exp(-(modeIntro ? 3.2f : 9.5f) * Time.unscaledDeltaTime);
             lacet = Mathf.Lerp(lacet, lacetVise, k);
             tangage = Mathf.Lerp(tangage, tangageVise, k);
             distance = Mathf.Lerp(distance, distanceVisee, k);
@@ -258,8 +285,12 @@ namespace PCArchitecte
         void Placer()
         {
             var rotation = Quaternion.Euler(tangage, lacet, 0);
-            // Sur l'ecran titre, on vise a gauche du PC pour qu'il laisse la place au titre.
-            Vector3 visee = orbiteAuto ? new Vector3(0, 2.28f, 0) - rotation * Vector3.right * (1.47f * Mathf.Clamp(Screen.width / (float)Screen.height, 1.3f, 2.4f)) : Vector3.Lerp(cibleLisse, pointRegarde, partRegard * 0.75f);
+            // En intro, on centre la machine vitrine ; sur l'ecran titre, on decale a gauche pour laisser place au menu.
+            Vector3 visee = modeIntro
+                ? cibleLisse
+                : orbiteAuto
+                    ? new Vector3(0, 2.28f, 0) - rotation * Vector3.right * (1.47f * Mathf.Clamp(Screen.width / (float)Screen.height, 1.3f, 2.4f))
+                    : Vector3.Lerp(cibleLisse, pointRegarde, partRegard * 0.75f);
             float recul = distance * (1f - 0.42f * partRegard);
             transform.position = visee - rotation * Vector3.forward * recul;
             transform.rotation = rotation;

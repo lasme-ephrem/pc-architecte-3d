@@ -1,5 +1,22 @@
 # Notes de version
 
+## 5.1.0 · Expérience Studio & Mises à jour automatiques (14 décembre 2026)
+
+Une mise à jour dédiée à l'expérience autour du jeu, à l'accueil des joueurs et à la pérennité de l'application desktop :
+
+- **Introduction cinématique d'atelier (`VueIntro.cs`, `CameraOrbite.cs`, `Sons.cs`)** : ouverture progressive sur le PC vitrine 3D avec travelling caméra lent, signature sonore procédurale (`IntroSignature`), écrin translucide à contraste garanti et invite pulsante *« Appuyer sur une touche ou cliquer pour entrer »* (toujours passable dès 0,35 s, désactivable ou rejouable depuis *Réglages > Système & MàJ*).
+- **Création de compte à la première ouverture (`VueAccueilCompte.cs`, `Sauvegardes.cs`)** : assistant interactif en 3 étapes pour les nouveaux joueurs (*1. Langue, Thème UI live & Ambiance sonore* → *2. Passeport d'Architecte* avec pseudo, spécialité, 16 emblèmes, 6 couleurs et aperçu temps réel → *3. Choix du point de départ* : Guide Masterclass 20 étapes, Menu Principal ou PC Vitrine). Les joueurs existants conservent intacte toute leur progression sans interruption.
+- **Mises à jour automatiques intégrées (`MiseAJour.cs`, `VueMiseAJour.cs`, `Installateur.cs`)** :
+  - Vérification silencieuse non-bloquante sur **GitHub Releases** (`lasme-ephrem/pc-architecte-3d`) au lancement (fonctionnement 100 % hors ligne sans erreur).
+  - Bannière discrète sur l'accueil, notification toast cliquable, fenêtre dédiée avec notes de version, barre de progression temps réel et **contrôle cryptographique SHA-256** avant lancement.
+  - Installateur Windows enrichi (`/maj /pid /relancer`) qui attend la fermeture propre du jeu, met à jour les fichiers sans toucher aux sauvegardes, et **relance automatiquement la nouvelle version**.
+- **Expérience autour du jeu (`NotificationsToast.cs`, `VueNouveautes.cs`, `InterfaceMenus.cs`)** :
+  - **Notifications toast globales** animées en haut à droite pour les succès débloqués, les passages de rang Carrière, la création de compte et les nouvelles versions.
+  - **Écran « Nouveautés »** affiché une seule fois après une mise à jour (et consultable à tout moment).
+  - **Accueil personnalisé** (salutation *Bonjour/Bonsoir*, spécialité, temps passé à l'atelier) et **Passeport d'Architecte enrichi** (renommage inline, choix de spécialité, date d'arrivée, temps cumulé et nombre de sessions).
+  - Nouvel onglet **Système & MàJ** dans le menu Réglages.
+- **Qualité** : **156 / 156 tests EditMode**, **3 639 entrées FR/EN**, **25 captures visuelles Direct3D 11** inspectées (`0` erreur, `0` avertissement).
+
 ## 5.0.0 · Édition Ultime (14 décembre 2026)
 
 La plus grande mise à jour de PC Architecte : refonte visuelle complète, catalogue 2026 massif, Guide Masterclass repensé de fond en comble, simulation matérielle approfondie, Mode Carrière, Laboratoire Overclocking, Vision Thermique 3D, Studio RGB et Bureau Virtuel OS 2.0.

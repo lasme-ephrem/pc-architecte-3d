@@ -197,6 +197,25 @@ namespace PCArchitecte
                 a.AllerA(EtatJeu.Titre);
                 a.CommencerTutoriel();
                 yield return Photo("guide", 1.2f);
+
+                // 21. Introduction cinematique 5.1 (instant heroique t = 3.8 s)
+                a.AllerA(EtatJeu.Intro);
+                var vueIntro = UnityEngine.Object.FindAnyObjectByType<VueIntro>();
+                if (vueIntro != null) vueIntro.ForcerInstant(3.8f);
+                yield return Photo("intro", 0.9f);
+
+                // 22. Assistant creation de compte & Passeport d'Architecte (etape 2)
+                a.OuvrirAssistantCompte(nouveauProfil: false);
+                var vueCompte = UnityEngine.Object.FindAnyObjectByType<VueAccueilCompte>();
+                if (vueCompte != null) vueCompte.ChoisirEtapePourCapture(1);
+                yield return Photo("compte", 0.9f);
+
+                // 23. Fenetre Nouveautes 5.1 sur l'accueil
+                a.AllerA(EtatJeu.Titre);
+                var menus = UnityEngine.Object.FindAnyObjectByType<InterfaceMenus>();
+                if (menus != null) menus.OuvrirModaleNouveautes();
+                yield return Photo("nouveautes", 0.9f);
+                if (menus != null) menus.FermerModalesMenu();
             }
 
             if (police != null)

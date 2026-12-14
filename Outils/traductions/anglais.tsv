@@ -3492,3 +3492,148 @@ Douze emplacements remplis	Twelve slots filled
 Un PC complet qui démarre avec au moins douze emplacements équipés.	A complete PC that boots with at least twelve slots equipped.
 Premiers pas d'Architecte	First Architect Steps
 Le guide Masterclass terminé de bout en bout.	Completed the Masterclass Guide from start to finish.
+Adresse de téléchargement non autorisée.	Download URL is not allowed.
+Fichier de mise à jour introuvable.	Update file not found.
+Installateur téléchargé (mode Éditeur : lancement manuel depuis le dossier ouvert).	Installer downloaded (Editor mode: launch manually from the opened folder).
+Impossible de lancer l'installateur : {0}	Unable to launch installer: {0}
+Serveur GitHub inaccessible ({0}). Vérifie ta connexion.	GitHub server unreachable ({0}). Check your connection.
+Réponse de mise à jour illisible.	Unreadable update response.
+Dossier temporaire inaccessible : {0}	Temporary folder unreachable: {0}
+Échec du téléchargement : {0}	Download failed: {0}
+Contrôle d'intégrité SHA-256 invalide : téléchargement annulé par sécurité.	Invalid SHA-256 integrity check: download cancelled for safety.
+ATELIER D'INGÉNIERIE 3D  ·  ÉDITION ULTIME	3D ENGINEERING WORKSHOP  ·  ULTIMATE EDITION
+Conçois. Assemble. Repousse les limites du silicium.	Design. Build. Push silicon to its limits.
+{0} composants 2026  ·  Vision thermique IR  ·  Overclocking  ·  OS 2.0	{0} 2026 components  ·  IR Thermal Vision  ·  Overclocking  ·  OS 2.0
+APPUYER SUR UNE TOUCHE OU CLIQUER POUR ENTRER	PRESS ANY KEY OR CLICK TO ENTER
+Version {0}	Version {0}
+Cliquer ou Échap pour passer	Click or press Esc to skip
+NOUVEAU COMPTE ARCHITECTE	NEW ARCHITECT ACCOUNT
+BIENVENUE DANS PC ARCHITECTE	WELCOME TO PC ARCHITECT
+Personnalise ton atelier	Customize your workshop
+Crée ton Passeport d'Architecte	Create your Architect Passport
+Ton atelier est prêt, {0} !	Your workshop is ready, {0}!
+Architecte	Architect
+1. Ambiance	1. Atmosphere
+2. Passeport	2. Passport
+3. Départ	3. Start
+Passer pour l'instant	Skip for now
+Créer mon compte	Create my account
+Valider mon passeport	Confirm my passport
+Modifier mon passeport	Edit my passport
+Tu pourras changer tous ces réglages à tout moment dans Profils ou Réglages.	You can change all of these settings anytime in Profiles or Settings.
+Avant de poser ton premier boîtier, règle la langue, le style visuel et l'ambiance sonore de ton atelier. Tout s'applique en direct !	Before placing your first case, pick your language, visual theme, and audio atmosphere. Everything updates live!
+Langue de l'interface	Interface language
+Tout le jeu, le catalogue et le Guide sont bilingues FR / EN.	The entire game, catalog, and Guide are fully bilingual FR / EN.
+Thème visuel de l'atelier	Workshop visual theme
+Ambiance musicale (10 palettes dans Réglages)	Music atmosphere (10 palettes in Settings)
+Ton nom ou pseudo d'Architecte	Your Architect name or handle
+Ex. Alex, Nova, Architecte...	e.g. Alex, Nova, Architect...
+Ta spécialité principale	Your primary specialty
+Emblème & couleur signature	Emblem & signature color
+PASSEPORT D'ARCHITECTE	ARCHITECT PASSPORT
+Ton pseudo	Your handle
+Membre depuis le {0}	Member since {0}
+Profil sauvegardé localement sur ton PC : tes configurations, étoiles, succès et réglages te suivent à chaque session.	Profile saved locally on your PC: your builds, stars, achievements, and settings follow every session.
+Choisis un pseudo pour ton profil d'Architecte (ou clique sur « Passer »).	Pick a handle for your Architect profile (or click Skip).
+Ce profil existe déjà. Choisis un autre nom.	This profile already exists. Choose another name.
+Bienvenue à l'atelier, {0} !	Welcome to the workshop, {0}!
+Spécialité : {0}  ·  Thème : {1}  ·  Mises à jour automatiques activées.	Specialty: {0}  ·  Theme: {1}  ·  Automatic updates enabled.
+Compte prêt	Account ready
+Comment souhaites-tu commencer ta première session ?	How would you like to start your first session?
+Démarrer	Start
+Recommandé	Recommended
+Guide Masterclass (20 étapes)	Masterclass Guide (20 steps)
+Assemble un vrai PC 2026 de A à Z et découvre la Vision IR, le Studio RGB, l'Overclocking et l'OS 2.0.	Build a real 2026 PC from scratch and master IR Thermal Vision, RGB Studio, Overclocking, and OS 2.0.
+Liberté	Freedom
+Menu Principal	Main Menu
+Accède librement au Mode Carrière, aux 30 Défis, à la Galerie 2026, à Mon Setup et à l'Académie.	Freely explore Career Mode, 30 Challenges, the 2026 Gallery, My Setup, and the Hardware Academy.
+Explorer le PC Vitrine	Explore Showcase PC
+Ouvre immédiatement la machine phare RTX 5080 / 9800X3D dans l'atelier pour l'inspecter en 3D.	Open the flagship RTX 5080 / 9800X3D machine directly in the workshop to inspect it in 3D.
+Compte « {0} » créé !	Account "{0}" created!
+Bienvenue dans ton atelier · {0}	Welcome to your workshop · {0}
+MISE À JOUR AUTOMATIQUE	AUTOMATIC UPDATE
+PC Architecte {0} est disponible	PC Architect {0} is available
+Téléchargement de la mise à jour...	Downloading update...
+Vérification de sécurité SHA-256...	Verifying SHA-256 security checksum...
+Mise à jour prête à être installée	Update ready to install
+Mises à jour de PC Architecte	PC Architect Updates
+Installée : v{0}	Installed: v{0}
+Nouvelle : v{0}	New: v{0}
+Notes de version	Release notes
+Téléchargement depuis GitHub Releases	Downloading from GitHub Releases
+Contrôle cryptographique SHA-256 en cours avant lancement...	Running SHA-256 cryptographic check before launching...
+Téléchargement vérifié ! L'installateur va mettre à jour les fichiers et relancer le jeu en conservant toutes tes sauvegardes.	Download verified! The installer will update files and relaunch the game while keeping all your saves.
+Tes profils, configurations sauvegardées, étoiles Carrière et réglages sont stockés séparément et ne sont jamais effacés par une mise à jour.	Your profiles, saved builds, Career stars, and settings are stored separately and are never erased by an update.
+Ignorer cette version	Skip this version
+Voir sur GitHub	View on GitHub
+Installer et redémarrer	Install & restart
+Mise à jour	Update
+Télécharger et installer	Download & install
+Télécharger sur GitHub	Download on GitHub
+Vérifier à nouveau	Check again
+Mises à jour automatiques	Automatic updates
+Version actuelle : v{0}  ·  Canal GitHub ({1})	Current version: v{0}  ·  GitHub Channel ({1})
+Vérification...	Checking...
+v{0} disponible	v{0} available
+Téléchargement {0} %	Downloading {0}%
+Prêt à installer	Ready to install
+Hors ligne	Offline
+Tu utilises déjà la dernière version publiée (vérifié à {0}).	You are already running the latest release (checked at {0}).
+Une nouvelle version (v{0}) est prête à être téléchargée et installée automatiquement.	A new version (v{0}) is ready to download and install automatically.
+Rechercher une mise à jour	Check for updates
+Installer v{0}	Install v{0}
+Nouveautés v{0}	What's new in v{0}
+Page GitHub	GitHub Page
+Vérifier les mises à jour au lancement	Check for updates at startup
+Recherche discrètement en arrière-plan sur GitHub Releases sans jamais bloquer le démarrage hors ligne.	Quietly checks GitHub Releases in the background without ever blocking offline launches.
+Activée	Enabled
+Désactivée	Disabled
+Introduction cinématique au démarrage	Cinematic intro at startup
+Joue l'ouverture studio 3D avec signature sonore avant l'écran d'accueil (toujours passable par clic ou Échap).	Plays the 3D studio opening with signature chime before the title screen (always skippable with click or Esc).
+Expérience & profils	Experience & profiles
+Rejouer l'introduction	Replay intro
+Assistant nouveau compte	New account wizard
+Ouvrir les sauvegardes	Open saves folder
+Profil actif : {0} ({1})  ·  Temps à l'atelier : {2}  ·  {3} session(s)	Active profile: {0} ({1})  ·  Workshop time: {2}  ·  {3} session(s)
+Introduction cinématique d'atelier	Cinematic workshop opening
+Travelling 3D sur la machine vitrine, signature sonore et écran d'entrée digne d'un vrai studio (toujours passable en un clic).	3D dolly sweep over the showcase rig, studio chime, and proper opening title sequence (always skippable in one click).
+Création de compte & Passeport d'Architecte	Account creation & Architect Passport
+Accueil guidé à la première ouverture pour créer ton profil, choisir ta spécialité, ton thème et suivre ton temps passé à l'atelier.	Guided first-launch onboarding to create your profile, choose your specialty and theme, and track workshop time.
+Mises à jour automatiques intégrées	Built-in automatic updates
+Détection en arrière-plan des nouvelles versions sur GitHub, téléchargement vérifié SHA-256 et installation avec redémarrage automatique.	Background GitHub release detection, SHA-256 verified downloads, and automatic self-restarting installation.
+Guide Masterclass 20 étapes & Notifications	20-step Masterclass Guide & Notifications
+Parcours complet sur de vrais composants 2026, notifications toast globales pour tes succès et rangs Carrière, et polices haute netteté embarquées.	Full guided journey on real 2026 hardware, global toast notifications for achievements and Career ranks, and crisp bundled fonts.
+NOUVEAUTÉS · VERSION {0}	WHAT'S NEW · VERSION {0}
+Quoi de neuf dans PC Architecte ?	What's new in PC Architect?
+Retrouve cet écran à tout moment dans Réglages > Système & MàJ.	Reopen this screen anytime in Settings > System & Updates.
+C'est parti !	Let's go!
+Mise à jour v{0} disponible	Update v{0} available
+Une nouvelle version de PC Architecte est prête sur GitHub.	A new version of PC Architect is ready on GitHub.
+Voir & Installer	View & Install
+ÉDITION ULTIME {0}	ULTIMATE EDITION {0}
+Bonsoir, {0}	Good evening, {0}
+Bonjour, {0}	Hello, {0}
+Téléchargement vérifié et redémarrage automatique.	Verified download and automatic restart.
+Mettre à jour	Update now
+Nouveautés	What's New
+MàJ v{0}	Update v{0}
+Mises à jour	Updates
+{0}  ·  {1} à l'atelier  ·  Depuis {2}	{0}  ·  {1} in workshop  ·  Since {2}
+Passeport & apparence de « {0} »	Passport & appearance of "{0}"
+Renommer	Rename
+Profil mis à jour	Profile updated
+Ton passeport porte désormais le nom « {0} ».	Your passport now bears the name "{0}".
+Assistant complet	Full wizard
+Système & MàJ	System & Updates
+Choisis un pseudo pour ton profil d'Architecte.	Choose a handle for your Architect profile.
+Profil introuvable.	Profile not found.
+< 1 min	< 1 min
+{0} min	{0} min
+{0} h {1:00} min	{0}h {1:00}m
+Nouveau rang · {0}	New rank · {0}
+{0} XP cumulés — {1}	{0} total XP — {1}
+Succès débloqué · {0}	Achievement unlocked · {0}
+Gaming 4K & Esport	4K Gaming & Esports
+IA Locale & Calcul	Local AI & Compute
+Création 3D & Montage	3D Creation & Editing
+Silence & Minimalisme	Silence & Minimalism

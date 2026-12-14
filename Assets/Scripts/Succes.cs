@@ -119,13 +119,15 @@ namespace PCArchitecte
             S("diplome-guide", "Premiers pas d'Architecte", "Le guide Masterclass terminé de bout en bout.", CategorieSucces.Academie, "diplome");
         }
 
-        // Debloque un succes s'il ne l'etait pas, et l'annonce.
+        // Debloque un succes s'il ne l'etait pas, et l'annonce (barre d'atelier + notification toast globale).
         public static void Debloquer(string id, Atelier atelier)
         {
             if (!Sauvegardes.AjouterSucces(id)) return;
             var fiche = Liste.Find(f => f.id == id);
             if (atelier == null) return;
             atelier.Dire(Tr.T("Succès débloqué : {0}. {1}", fiche.titre, fiche.description), Niveau.Ok);
+            atelier.NotifierToast(Tr.T("Succès débloqué · {0}", fiche.titre), fiche.description,
+                Pictos.Existe(fiche.icone) ? fiche.icone : "trophee", Palette.OrAccent);
             var sons = atelier.GetComponent<Sons>();
             if (sons) sons.Jouer(Sons.Type.Etoile);
         }

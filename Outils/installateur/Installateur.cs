@@ -1,8 +1,15 @@
-// Installateur de PC Architecte : un seul .exe qui contient le jeu (ressource « jeu.zip »).
+// Installateur & module de mise a jour automatique de PC Architecte :
+// un seul .exe qui contient le jeu (ressource « jeu.zip »).
 // Il installe pour l'utilisateur courant, sans droits d'administrateur :
-//   - le jeu dans %LOCALAPPDATA%\Programs\PC Architecte,
+//   - le jeu dans %LOCALAPPDATA%\Programs\PC Architecte (ou le dossier courant en mode /maj),
 //   - un raccourci sur le bureau et dans le menu Demarrer,
 //   - une entree dans Parametres > Applications pour le desinstaller (desinstaller.ps1).
+// Modes CLI :
+//   /essai                   : deploie uniquement les fichiers sans fenetre ni raccourcis
+//   /cible "<dossier>"       : dossier de destination
+//   /maj                     : mise a jour automatique sans confirmation (affiche une petite fenetre de progression)
+//   /pid <numero>            : attend proprement la fermeture du processus PC Architecte avant de remplacer les fichiers
+//   /relancer                : relance PC Architecte.exe automatiquement a la fin de l'installation
 // Compile par creer_installateur.ps1 avec le compilateur C# fourni par Windows (.NET Framework 4) :
 // il ne connait que le C# 5, donc pas de « => » pour les fonctions ni de chaines $"...".
 using System;
@@ -23,49 +30,97 @@ static class Installateur
     [STAThread]
     static int Main(string[] arguments)
     {
-        string cible = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Nom);
+        string defaut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", Nom);
+        string cible = defaut;
         bool essai = false;
+        bool modeMaj = false;
+        bool relancer = false;
+        int pidAttente = 0;
+
         for (int i = 0; i < arguments.Length; i++)
         {
-            if (arguments[i] == "/essai" || arguments[i] == "-essai") essai = true;                       // fichiers seulement, sans fenetre
-            if ((arguments[i] == "/cible" || arguments[i] == "-cible") && i + 1 < arguments.Length) cible = arguments[++i];
+            string a = arguments[i];
+            if (a == "/essai" || a == "-essai") essai = true;
+            else if (a == "/maj" || a == "-maj") modeMaj = true;
+            else if (a == "/relancer" || a == "-relancer") relancer = true;
+            else if ((a == "/cible" || a == "-cible") && i + 1 < arguments.Length) cible = arguments[++i];
+            else if ((a == "/pid" || a == "-pid") && i + 1 < arguments.Length) int.TryParse(arguments[++i], out pidAttente);
         }
+
         string version = Lire("version.txt").Trim();
         Application.EnableVisualStyles();
 
-        if (!essai && MessageBox.Show("Installer " + Nom + " " + version + " ?\n\nLe jeu sera installé pour ton compte Windows, dans :\n" + cible,
+        if (!essai && !modeMaj && MessageBox.Show("Installer " + Nom + " " + version + " ?\n\nLe jeu sera installé pour ton compte Windows, dans :\n" + cible,
                 Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             return 0;
-        if (Process.GetProcessesByName(Nom).Length > 0)
-        {
-            Dire(essai, Nom + " est ouvert. Ferme-le, puis relance l'installation.", MessageBoxIcon.Warning);
-            return 1;
-        }
 
         Form attente = null;
+        Label etiquette = null;
         try
         {
             if (!essai)
             {
-                attente = new Form { Text = Nom, Width = 420, Height = 120, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterScreen,
-                    ControlBox = false, Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location) };
-                attente.Controls.Add(new Label { Text = "Installation en cours...", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
+                attente = new Form
+                {
+                    Text = modeMaj ? Nom + " — Mise à jour " + version : Nom,
+                    Width = 440,
+                    Height = 132,
+                    FormBorderStyle = FormBorderStyle.FixedDialog,
+                    StartPosition = FormStartPosition.CenterScreen,
+                    ControlBox = false,
+                    Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location)
+                };
+                etiquette = new Label
+                {
+                    Text = modeMaj ? "Fermeture de la version précédente..." : "Installation de " + Nom + " " + version + " en cours...",
+                    Dock = DockStyle.Fill,
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+                attente.Controls.Add(etiquette);
                 attente.Show();
                 Application.DoEvents();
             }
 
+            if (modeMaj || pidAttente > 0)
+            {
+                AttendreFermetureJeu(pidAttente, 20000);
+            }
+
+            if (Process.GetProcessesByName(Nom).Length > 0)
+            {
+                if (attente != null) attente.Close();
+                Dire(essai, Nom + " est encore ouvert. Ferme-le, puis relance l'installation.", MessageBoxIcon.Warning);
+                return 1;
+            }
+
+            if (etiquette != null)
+            {
+                etiquette.Text = modeMaj ? "Mise à jour vers " + Nom + " " + version + " en cours..." : "Installation de " + Nom + " " + version + " en cours...";
+                Application.DoEvents();
+            }
+
             cible = Path.GetFullPath(cible);
-            InstallerFichiers(cible);
+            bool estInstallationStandard = string.Equals(cible.TrimEnd('\\'), Path.GetFullPath(defaut).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)
+                || File.Exists(Path.Combine(cible, "desinstaller.ps1"));
+
+            InstallerFichiers(cible, modeMaj);
             string exe = Path.Combine(cible, Nom + ".exe");
 
-            if (!essai)
+            if (!essai && (!modeMaj || estInstallationStandard))
             {
                 foreach (var dossier in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
                     Raccourci(Path.Combine(dossier, Nom + ".lnk"), exe, cible);
                 Inscrire(cible, exe, version);
             }
+
             if (attente != null) attente.Close();
             if (essai) { Console.WriteLine("Installé dans " + cible); return 0; }
+
+            if (modeMaj || relancer)
+            {
+                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = cible });
+                return 0;
+            }
 
             if (MessageBox.Show(Nom + " " + version + " est installé.\n\nUn raccourci est sur le bureau et dans le menu Démarrer.\n\nLancer le jeu maintenant ?",
                     Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
@@ -80,15 +135,41 @@ static class Installateur
         }
     }
 
-    // Une mise à jour ne touche qu'aux fichiers livrés. Les documents ajoutés par le joueur restent en place.
-    static void InstallerFichiers(string cible)
+    static void AttendreFermetureJeu(int pid, int maxMs)
+    {
+        var chrono = Stopwatch.StartNew();
+        if (pid > 0)
+        {
+            try
+            {
+                var p = Process.GetProcessById(pid);
+                while (!p.HasExited && chrono.ElapsedMilliseconds < maxMs)
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(150);
+                }
+            }
+            catch { }
+        }
+        while (Process.GetProcessesByName(Nom).Length > 0 && chrono.ElapsedMilliseconds < maxMs)
+        {
+            Application.DoEvents();
+            Thread.Sleep(150);
+        }
+        // Courte marge pour que Windows libere les verrous DLL/EXE.
+        Thread.Sleep(300);
+    }
+
+    // Une mise à jour ne touche qu'aux fichiers livrés. Les documents et sauvegardes du joueur restent en place.
+    static void InstallerFichiers(string cible, bool autoriserPortable)
     {
         string exe = Path.Combine(cible, Nom + ".exe");
+        bool existeDeja = Directory.Exists(cible) && Directory.GetFileSystemEntries(cible).Length != 0;
+        bool dossierJeuValide = File.Exists(exe) && File.Exists(Path.Combine(cible, "UnityPlayer.dll"))
+            && (autoriserPortable || File.Exists(Path.Combine(cible, "desinstaller.ps1")));
+
         if (Directory.GetParent(cible) == null || (Directory.Exists(cible) &&
-            ((File.GetAttributes(cible) & FileAttributes.ReparsePoint) != 0 ||
-             (Directory.GetFileSystemEntries(cible).Length != 0 &&
-              (!File.Exists(exe) || !File.Exists(Path.Combine(cible, "UnityPlayer.dll")) ||
-               !File.Exists(Path.Combine(cible, "desinstaller.ps1")))))))
+            ((File.GetAttributes(cible) & FileAttributes.ReparsePoint) != 0 || (existeDeja && !dossierJeuValide))))
             throw new IOException("Choisis un dossier vide ou celui de PC Architecte.");
 
         string temporaire = Path.Combine(Path.GetTempPath(), "pcarchitecte-" + Guid.NewGuid().ToString("N"));

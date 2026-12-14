@@ -15,14 +15,22 @@ namespace PCArchitecte
         static InterfaceMenus instance;
 
         Atelier atelier;
-        VisualElement racine, ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, fondu, fiche;
+        VisualElement racine, ecranIntro, ecranCompte, ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, coucheModaleMenu, fondu, fiche;
+        VueIntro vueIntro;
+        VueAccueilCompte vueCompte;
         VueEcran vueEcran;
         VueSetup vueSetup;
+        NotificationsToast toasts;
         string messageCode;
         float opaciteFondu = 1f;
         string messagePause;
-        EtatJeu dernierEtat = EtatJeu.Titre;
+        EtatJeu dernierEtat = EtatJeu.Intro;
         bool entree = true;
+        bool modaleMajOuverte;
+        bool modaleNouveautesOuverte;
+        bool nouveautesVerifiees;
+        static string nouveauNomEdition = "";
+        static string messageEditionProfil;
 
         static int filtreDefi;    // 0 = Tous, 1..5 = CategorieDefi
         static int filtreSucces;  // 0 = Tous, 1..6 = CategorieSucces
@@ -50,12 +58,65 @@ namespace PCArchitecte
             };
             racine.RegisterCallback<ClickEvent>(evt => clic(evt.target), TrickleDown.TrickleDown);
             racine.RegisterCallback<NavigationSubmitEvent>(evt => clic(evt.target), TrickleDown.TrickleDown);
+            vueIntro = gameObject.AddComponent<VueIntro>();
+            vueCompte = gameObject.AddComponent<VueAccueilCompte>();
             vueEcran = gameObject.AddComponent<VueEcran>();
             vueSetup = gameObject.AddComponent<VueSetup>();
+            toasts = gameObject.AddComponent<NotificationsToast>();
+            dernierEtat = atelier.Etat;
+            if (atelier.Etat == EtatJeu.AccueilCompte) vueCompte.Preparer(atelier.AssistantNouveauCompte);
             Construire();
             atelier.EtatChange += SurChangementEtat;
             atelier.PhotoChange += Rafraichir;
+            atelier.ToastEmis += msg => toasts?.Afficher(msg);
+            if (atelier.MiseAJour != null)
+            {
+                atelier.MiseAJour.Change += SurChangementMaj;
+                atelier.MiseAJour.NouvelleVersionDetectee += SurNouvelleVersionDetectee;
+            }
             Setup.Change += () => { if (atelier.Etat == EtatJeu.Titre) Rafraichir(); };
+        }
+
+        void SurChangementMaj()
+        {
+            if (modaleMajOuverte) { RafraichirModaleMenu(); return; }
+            if (atelier.Etat == EtatJeu.Titre || (atelier.Etat == EtatJeu.Pause && ongletPause == 6))
+                Rafraichir();
+        }
+
+        void SurNouvelleVersionDetectee(InfoMiseAJour info)
+        {
+            if (info == null) return;
+            atelier.NotifierToast(
+                Tr.T("Mise à jour v{0} disponible", info.version),
+                Tr.T("Une nouvelle version de PC Architecte est prête sur GitHub."),
+                "telecharger",
+                Palette.Accent,
+                OuvrirModaleMaj,
+                Tr.T("Voir & Installer"));
+        }
+
+        public void OuvrirModaleMaj()
+        {
+            modaleNouveautesOuverte = false;
+            modaleMajOuverte = true;
+            RafraichirModaleMenu();
+        }
+
+        public void OuvrirModaleNouveautes()
+        {
+            modaleMajOuverte = false;
+            modaleNouveautesOuverte = true;
+            RafraichirModaleMenu();
+        }
+
+        public void FermerModalesMenu()
+        {
+            bool etaitNouveautes = modaleNouveautesOuverte;
+            modaleMajOuverte = false;
+            modaleNouveautesOuverte = false;
+            if (etaitNouveautes) Sauvegardes.MarquerNouveautesVues(Application.version);
+            RafraichirModaleMenu();
         }
 
         public static void ToutReconstruire()
@@ -70,8 +131,10 @@ namespace PCArchitecte
 
         void Construire()
         {
-            foreach (var e in new[] { ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, fondu })
+            foreach (var e in new[] { ecranIntro, ecranCompte, ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, coucheModaleMenu, fondu })
                 if (e != null) e.RemoveFromHierarchy();
+            ecranIntro = PleinEcran(Color.clear);
+            ecranCompte = PleinEcran(Palette.Alpha(Ui.Encre, Palette.EstClair ? 0.65f : 0.78f));
             ecranTitre = PleinEcran(Color.clear);
             ecranPause = PleinEcran(VoileFort);
             ecranDefis = PleinEcran(Palette.Alpha(Ui.Encre, Palette.EstClair ? 0.88f : 0.95f));
@@ -79,9 +142,17 @@ namespace PCArchitecte
             ecranPC = PleinEcran(Color.black);
             ecranSetup = PleinEcran(Color.clear);
             ecranSetup.pickingMode = PickingMode.Ignore;
+            coucheModaleMenu = PleinEcran(Palette.Alpha(Ui.Encre, Palette.EstClair ? 0.65f : 0.78f));
+            coucheModaleMenu.style.alignItems = Align.Center;
+            coucheModaleMenu.style.justifyContent = Justify.Center;
+            coucheModaleMenu.style.display = DisplayStyle.None;
             fondu = PleinEcran(Ui.Encre);
             fondu.pickingMode = PickingMode.Ignore;
-            foreach (var e in new[] { ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, fondu }) racine.Add(e);
+            foreach (var e in new[] { ecranIntro, ecranCompte, ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup, coucheModaleMenu, fondu })
+                racine.Add(e);
+            toasts.Lier(racine);
+            vueIntro.Lier(atelier, ecranIntro);
+            vueCompte.Lier(atelier, ecranCompte);
             vueEcran.Lier(atelier, ecranPC);
             vueSetup.Lier(atelier, ecranSetup);
             entree = true;
@@ -97,11 +168,16 @@ namespace PCArchitecte
             var clavier = Keyboard.current;
             var manette = Gamepad.current;
             bool retour = (clavier != null && clavier.escapeKey.wasPressedThisFrame) || (manette != null && manette.startButton.wasPressedThisFrame);
-            if (retour && atelier.Photo.Actif) { atelier.Photo.Quitter(); retour = false; }
+            if (retour && (modaleMajOuverte || modaleNouveautesOuverte))
+            {
+                if (atelier.MiseAJour == null || !atelier.MiseAJour.EnCours) FermerModalesMenu();
+                retour = false;
+            }
+            else if (retour && atelier.Photo.Actif) { atelier.Photo.Quitter(); retour = false; }
             else if (retour && atelier.Etat == EtatJeu.Atelier && atelier.OutilOuvert != Outil.Aucun) { atelier.Ouvrir(Outil.Aucun); retour = false; }
             else if (retour && atelier.Thermique != null && atelier.Thermique.Actif && atelier.Etat == EtatJeu.Atelier) { atelier.Thermique.Activer(false); retour = false; }
             else if (retour && atelier.Eclatee.Actif && atelier.Etat == EtatJeu.Atelier) { atelier.Eclatee.Quitter(); retour = false; }
-            if (manette != null && manette.buttonEast.wasPressedThisFrame && atelier.Etat != EtatJeu.Atelier && atelier.Etat != EtatJeu.Titre && atelier.Etat != EtatJeu.Fin) retour = true;
+            if (manette != null && manette.buttonEast.wasPressedThisFrame && atelier.Etat != EtatJeu.Atelier && atelier.Etat != EtatJeu.Titre && atelier.Etat != EtatJeu.Fin && atelier.Etat != EtatJeu.Intro && atelier.Etat != EtatJeu.AccueilCompte) retour = true;
             if (retour && !InterfaceAtelier.SaisieEnCours)
             {
                 switch (atelier.Etat)
@@ -121,11 +197,34 @@ namespace PCArchitecte
             opaciteFondu = 1f;
             messagePause = null;
             messageCode = null;
+            modaleMajOuverte = false;
+            modaleNouveautesOuverte = false;
             VueExport.Oublier();
             VueRecap.Oublier();
+            if (atelier.Etat == EtatJeu.AccueilCompte) vueCompte.Preparer(atelier.AssistantNouveauCompte);
             entree = atelier.Etat != dernierEtat;
             dernierEtat = atelier.Etat;
             Rafraichir();
+        }
+
+        void RafraichirModaleMenu()
+        {
+            if (coucheModaleMenu == null) return;
+            coucheModaleMenu.Clear();
+            if (modaleMajOuverte)
+            {
+                coucheModaleMenu.style.display = DisplayStyle.Flex;
+                coucheModaleMenu.Add(VueMiseAJour.ConstruireModale(atelier, FermerModalesMenu, RafraichirModaleMenu));
+            }
+            else if (modaleNouveautesOuverte)
+            {
+                coucheModaleMenu.style.display = DisplayStyle.Flex;
+                coucheModaleMenu.Add(VueNouveautes.ConstruireModale(FermerModalesMenu));
+            }
+            else
+            {
+                coucheModaleMenu.style.display = DisplayStyle.None;
+            }
         }
 
         void Rafraichir()
@@ -134,26 +233,41 @@ namespace PCArchitecte
             fiche = null;
             if (atelier.FichePhoto != null)
             {
-                foreach (var e in new[] { ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup }) e.style.display = DisplayStyle.None;
+                foreach (var e in new[] { ecranIntro, ecranCompte, ecranTitre, ecranPause, ecranDefis, ecranFin, ecranPC, ecranSetup }) e.style.display = DisplayStyle.None;
+                coucheModaleMenu.style.display = DisplayStyle.None;
                 fiche = VueExport.Fiche(atelier.FichePhoto, atelier.Config);
                 racine.Add(fiche);
                 return;
             }
+            Montrer(ecranIntro, EtatJeu.Intro);
+            Montrer(ecranCompte, EtatJeu.AccueilCompte);
             Montrer(ecranTitre, EtatJeu.Titre);
             Montrer(ecranPause, EtatJeu.Pause);
             Montrer(ecranDefis, EtatJeu.Defis);
             Montrer(ecranFin, EtatJeu.Fin);
             Montrer(ecranPC, EtatJeu.Ecran);
             Montrer(ecranSetup, EtatJeu.Setup);
+            vueIntro.Activer(atelier.Etat == EtatJeu.Intro);
+            vueCompte.Activer(atelier.Etat == EtatJeu.AccueilCompte);
             vueEcran.Activer(atelier.Etat == EtatJeu.Ecran);
             vueSetup.Activer(atelier.Etat == EtatJeu.Setup);
             switch (atelier.Etat)
             {
-                case EtatJeu.Titre: RemplirTitre(); FocaliserPourManette(ecranTitre); break;
+                case EtatJeu.Titre:
+                    RemplirTitre();
+                    FocaliserPourManette(ecranTitre);
+                    if (!nouveautesVerifiees && !ControleVisuel.Demande)
+                    {
+                        nouveautesVerifiees = true;
+                        if (Sauvegardes.EstNouveautesAAfficher(Application.version))
+                            modaleNouveautesOuverte = true;
+                    }
+                    break;
                 case EtatJeu.Pause: RemplirPause(); FocaliserPourManette(ecranPause); break;
                 case EtatJeu.Defis: RemplirDefis(); FocaliserPourManette(ecranDefis); break;
                 case EtatJeu.Fin: RemplirFin(); FocaliserPourManette(ecranFin); break;
             }
+            RafraichirModaleMenu();
             entree = false;
         }
 
@@ -212,7 +326,7 @@ namespace PCArchitecte
                 pictoSig.style.marginRight = 10;
                 signature.Add(pictoSig);
             }
-            var studio = Ui.Texte(Tr.T("ÉDITION ULTIME 5.0"), 13, Palette.Accent, true);
+            var studio = Ui.Texte(Tr.T("ÉDITION ULTIME {0}", Application.version), 13, Palette.Accent, true);
             studio.style.letterSpacing = 3f;
             studio.style.marginRight = 12;
             signature.Add(studio);
@@ -221,6 +335,44 @@ namespace PCArchitecte
             var piluleRang = Ui.Pilule(rang.titre + " · " + Tr.T("{0} XP", Sauvegardes.XpCarriere), Palette.OrAccent, "couronne");
             signature.Add(piluleRang);
             volet.Add(signature);
+
+            // Salutation contextuelle personnalisee + specialite du joueur
+            var accueilPerso = Ui.Ligne();
+            accueilPerso.style.flexWrap = Wrap.Wrap;
+            accueilPerso.style.marginTop = 10;
+            int heure = DateTime.Now.Hour;
+            string salut = heure >= 18 || heure < 5
+                ? Tr.T("Bonsoir, {0}", NomProfil(Sauvegardes.Profil))
+                : Tr.T("Bonjour, {0}", NomProfil(Sauvegardes.Profil));
+            var txtSalut = Ui.Texte(salut, 14, Palette.Texte, true);
+            txtSalut.style.marginRight = 10;
+            accueilPerso.Add(txtSalut);
+            accueilPerso.Add(Ui.Puce(Tr.T(Sauvegardes.Specialite(Sauvegardes.Profil)), Sauvegardes.CouleurProfil(Sauvegardes.Profil)));
+            accueilPerso.Add(Ui.Puce(Sauvegardes.TempsJeuFormate(atelier.SecondesSessionEnCours), Palette.TexteDoux));
+            volet.Add(accueilPerso);
+
+            // Banniere discrete de mise a jour disponible (si nouvelle release GitHub detectee et non ignoree)
+            if (atelier.MiseAJour != null && atelier.MiseAJour.MajDisponibleNonIgnoree)
+            {
+                var infoMaj = atelier.MiseAJour.Info;
+                var banniereMaj = Ui.CarteVitree(Palette.Accent);
+                banniereMaj.style.flexDirection = FlexDirection.Row;
+                banniereMaj.style.alignItems = Align.Center;
+                banniereMaj.style.marginTop = 10;
+                Ui.Remplissage(banniereMaj, 12, 8);
+                var pMaj = Pictos.Creer("telecharger", 18, Palette.Accent);
+                pMaj.style.marginRight = 10;
+                banniereMaj.Add(pMaj);
+                var txtMaj = Ui.Colonne();
+                txtMaj.style.flexGrow = 1;
+                txtMaj.style.flexBasis = 0;
+                txtMaj.Add(Ui.Texte(Tr.T("Mise à jour v{0} disponible", infoMaj.version), 13, Palette.Accent, true));
+                txtMaj.Add(Ui.Texte(Tr.T("Téléchargement vérifié et redémarrage automatique."), 11, Palette.TexteDoux));
+                banniereMaj.Add(txtMaj);
+                banniereMaj.Add(Ui.PetitBouton(Tr.T("Mettre à jour"), OuvrirModaleMaj, true));
+                volet.Add(banniereMaj);
+            }
+
             volet.Add(Ui.Ressort());
 
             // Logotype
@@ -310,6 +462,15 @@ namespace PCArchitecte
                 utilitaires.Add(bouton);
             }
             if (!premiereFois) Option("livre", Tr.T("Guide"), () => atelier.CommencerTutoriel());
+            Option("info", Tr.T("Nouveautés"), OuvrirModaleNouveautes);
+            bool majPrete = atelier.MiseAJour != null && atelier.MiseAJour.MajDisponible;
+            var btnMaj = Ui.BoutonPicto("telecharger", majPrete ? Tr.T("MàJ v{0}", atelier.MiseAJour.Info.version) : Tr.T("Mises à jour"),
+                () => { if (majPrete) OuvrirModaleMaj(); else { ongletPause = 6; depuisTitre = true; atelier.AllerA(EtatJeu.Pause); } },
+                majPrete, 16);
+            Ui.Remplissage(btnMaj, 12, 7);
+            btnMaj.style.marginRight = 8;
+            btnMaj.style.marginBottom = 4;
+            utilitaires.Add(btnMaj);
             Option("reglages", Tr.T("Réglages"), () => { ongletPause = 1; depuisTitre = true; atelier.AllerA(EtatJeu.Pause); });
             Option("allumer", Tr.T("Quitter"), Application.Quit);
             volet.Add(utilitaires);
@@ -571,12 +732,22 @@ namespace PCArchitecte
             var rang = Carriere.RangPourXp(Sauvegardes.XpCarriere);
             textes.Add(Ui.TitreSection(rang.titre, Palette.OrAccent));
             textes.Add(Ui.Texte(NomProfil(Sauvegardes.Profil), 22, Palette.Texte, true));
+            var metaProfil = Ui.SansTroncature(Ui.Paragraphe(
+                Tr.T("{0}  ·  {1} à l'atelier  ·  Depuis {2}",
+                    Tr.T(Sauvegardes.Specialite(Sauvegardes.Profil)),
+                    Sauvegardes.TempsJeuFormate(atelier.SecondesSessionEnCours),
+                    Sauvegardes.DateCreation(Sauvegardes.Profil)),
+                11, Palette.TexteDoux));
+            metaProfil.style.marginTop = 2;
+            textes.Add(metaProfil);
             ligne.Add(textes);
             ligne.Add(Ui.BoutonPicto(profilsOuverts ? "fermer" : "profil", profilsOuverts ? Tr.T("Fermer") : Tr.T("Profils"), () =>
             {
                 profilsOuverts = !profilsOuverts;
                 messageProfil = null;
+                messageEditionProfil = null;
                 profilASupprimer = null;
+                nouveauNomEdition = NomProfil(Sauvegardes.Profil);
                 RemplirTitre();
             }, profilsOuverts, 15));
             carte.Add(ligne);
@@ -663,9 +834,49 @@ namespace PCArchitecte
             if (profilASupprimer != null)
                 liste.Add(Ui.Avertissement(Tr.T("Supprimer « {0} » efface ses montages, ses étoiles et ses réglages, sans retour possible.", profilASupprimer), Palette.Attention));
 
-            var apparence = Ui.TitreSection(Tr.T("Emblème et couleur de « {0} »", NomProfil(Sauvegardes.Profil)));
+            var apparence = Ui.TitreSection(Tr.T("Passeport & apparence de « {0} »", NomProfil(Sauvegardes.Profil)));
             Ui.Marges(apparence, 10, 0, 6, 2);
             liste.Add(apparence);
+
+            // Renommer le profil actif
+            var ligneRenom = Ui.Ligne();
+            ligneRenom.style.flexShrink = 0;
+            ligneRenom.style.marginBottom = 6;
+            var champRenom = ChampTexte(string.IsNullOrEmpty(nouveauNomEdition) ? NomProfil(Sauvegardes.Profil) : nouveauNomEdition);
+            champRenom.maxLength = 24;
+            champRenom.style.flexBasis = 140;
+            champRenom.RegisterValueChangedCallback(evt => nouveauNomEdition = evt.newValue);
+            ligneRenom.Add(champRenom);
+            ligneRenom.Add(Ui.PetitBouton(Tr.T("Renommer"), () =>
+            {
+                messageEditionProfil = Sauvegardes.RenommerProfil(Sauvegardes.Profil, champRenom.value);
+                if (messageEditionProfil == null)
+                {
+                    nouveauNomEdition = NomProfil(Sauvegardes.Profil);
+                    atelier.NotifierToast(Tr.T("Profil mis à jour"), Tr.T("Ton passeport porte désormais le nom « {0} ».", nouveauNomEdition), "profil", Palette.Accent);
+                }
+                RemplirTitre();
+            }));
+            liste.Add(ligneRenom);
+            if (!string.IsNullOrEmpty(messageEditionProfil))
+                liste.Add(Ui.Avertissement(messageEditionProfil, Palette.Attention));
+
+            // Changer de specialite
+            string specActuelle = Sauvegardes.Specialite(Sauvegardes.Profil);
+            var grilleSpecs = Ui.Ligne();
+            grilleSpecs.style.flexWrap = Wrap.Wrap;
+            grilleSpecs.style.marginBottom = 4;
+            foreach (var sp in Sauvegardes.Specialites)
+            {
+                string spec = sp;
+                bool active = spec == specActuelle;
+                var bs = Ui.PetitBouton(Tr.T(spec), () => { Sauvegardes.DefinirSpecialite(Sauvegardes.Profil, spec); RemplirTitre(); }, active);
+                bs.style.marginRight = 5;
+                bs.style.marginBottom = 5;
+                grilleSpecs.Add(bs);
+            }
+            liste.Add(grilleSpecs);
+
             liste.Add(ChoixEmbleme(Sauvegardes.Embleme(Sauvegardes.Profil), Sauvegardes.CouleurProfil(Sauvegardes.Profil), e =>
             {
                 Sauvegardes.DefinirApparence(Sauvegardes.Profil, e, Sauvegardes.IndiceCouleurProfil(Sauvegardes.Profil));
@@ -677,9 +888,18 @@ namespace PCArchitecte
                 RemplirTitre();
             }));
 
-            var nouveau = Ui.TitreSection(Tr.T("Nouveau profil"));
-            Ui.Marges(nouveau, 12, 0, 6, 2);
-            liste.Add(nouveau);
+            var teteNouveau = Ui.Ligne();
+            teteNouveau.style.justifyContent = Justify.SpaceBetween;
+            teteNouveau.style.marginTop = 12;
+            teteNouveau.style.marginBottom = 6;
+            teteNouveau.Add(Ui.TitreSection(Tr.T("Nouveau profil")));
+            teteNouveau.Add(Ui.PetitBouton(Tr.T("Assistant complet"), () =>
+            {
+                profilsOuverts = false;
+                bibliothequeOuverte = false;
+                atelier.OuvrirAssistantCompte(nouveauProfil: true);
+            }, true));
+            liste.Add(teteNouveau);
             var creation = Ui.Ligne();
             creation.style.flexShrink = 0;
             var apercu = Ui.Pastille(emblemeNouveau, 38, Palette.Alpha(Sauvegardes.CouleursProfil[couleurNouvelle], 0.2f), Sauvegardes.CouleursProfil[couleurNouvelle]);
@@ -856,9 +1076,10 @@ namespace PCArchitecte
             titre.style.marginBottom = 16;
             titre.style.marginLeft = 8;
             nav.Add(titre);
-            string[] noms = { Tr.T("Partie"), Tr.T("Son"), Tr.T("Image & Thème"), Tr.T("Confort"), Tr.T("Commandes"), Tr.T("Prix") };
-            string[] pictos = { "enregistrer", "son", "theme", "reglages", "clavier", "prix" };
+            string[] noms = { Tr.T("Partie"), Tr.T("Son"), Tr.T("Image & Thème"), Tr.T("Confort"), Tr.T("Commandes"), Tr.T("Prix"), Tr.T("Système & MàJ") };
+            string[] pictos = { "enregistrer", "son", "theme", "reglages", "clavier", "prix", "telecharger" };
             if (depuisTitre && ongletPause == 0) ongletPause = 1;
+            ongletPause = Mathf.Clamp(ongletPause, depuisTitre ? 1 : 0, noms.Length - 1);
             for (int i = depuisTitre ? 1 : 0; i < noms.Length; i++)
             {
                 int index = i;
@@ -903,6 +1124,7 @@ namespace PCArchitecte
             zone.Add(defilement);
             var contenu = defilement.contentContainer;
 
+            if (ongletPause == 6) { VueMiseAJour.RemplirOngletReglages(contenu, atelier, () => RemplirPause(), OuvrirModaleMaj, OuvrirModaleNouveautes); return; }
             if (ongletPause == 5) { OngletPrix(contenu); return; }
             if (ongletPause != 0) { VueReglages.Ajouter(contenu, atelier, () => RemplirPause(), ongletPause); return; }
 

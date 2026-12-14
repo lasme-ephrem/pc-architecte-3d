@@ -6,8 +6,19 @@ using UnityEngine.InputSystem;
 
 namespace PCArchitecte
 {
+    public struct ToastMessage
+    {
+        public string titre;
+        public string detail;
+        public string picto;
+        public Color accent;
+        public Action action;
+        public string libelleAction;
+    }
+
     // Chef d'orchestre : garde la configuration, construit le decor et les pieces 3D,
-    // coordonne les modes V5 (Vision Thermique, Studio Esthetique RGB, Carriere, Overclock, Presets)
+    // coordonne les modes V5 (Vision Thermique, Studio Esthetique RGB, Carriere, Overclock, Presets),
+    // le cycle de vie shell (Intro cinematique, Creation de compte, Mises a jour auto, Notifications Toast)
     // et gere les gestes de la souris dans la vue 3D (choisir, glisser une piece, faire une finition).
     public class Atelier : MonoBehaviour
     {
@@ -28,6 +39,7 @@ namespace PCArchitecte
         public Reconnaissance Reconnaissance { get; private set; }
         public VisionThermique Thermique { get; private set; }
         public StudioEsthetique StudioRgb { get; private set; }
+        public MiseAJour MiseAJour { get; private set; }
         public SessionOverclock SessionOC { get; } = new SessionOverclock();
         public CameraOrbite Orbite => orbite;
         public Sons Sons => sons;
@@ -39,6 +51,8 @@ namespace PCArchitecte
         public EtatJeu Etat { get; private set; } = EtatJeu.Titre;
         public event Action EtatChange;
         public event Action<string, Niveau> Message;   // phrase courte a montrer au joueur
+        public event Action<ToastMessage> ToastEmis;   // notification flottante globale (succes, rang, maj, compte)
+        public bool AssistantNouveauCompte { get; private set; }
         public Piece PieceGlissee { get; private set; }
         public Defi DefiCourant { get; private set; }
         public CommandeClient CommandeCourante { get; private set; }
@@ -46,6 +60,10 @@ namespace PCArchitecte
         public event Action CommandeChange;
         int prixDepartDefi;
         bool testReussiDefi;
+        float derniereSauvegardeTemps;
+
+        public static bool EstVitrine(EtatJeu e) => e == EtatJeu.Titre || e == EtatJeu.Intro || e == EtatJeu.AccueilCompte;
+        public int SecondesSessionEnCours => Mathf.Max(0, Mathf.FloorToInt(Time.unscaledTime - derniereSauvegardeTemps));
 
         // L'ecran de l'atelier, utilise tant que le joueur n'en a pas choisi un.
         public static readonly Piece EcranPrete = new Piece { id = "ecran-atelier", nom = "Vieil écran de l'atelier", emplacement = Emplacement.Ecran,
@@ -88,6 +106,7 @@ namespace PCArchitecte
             Reconnaissance = gameObject.AddComponent<Reconnaissance>();
             StudioRgb = gameObject.AddComponent<StudioEsthetique>();
             Thermique = gameObject.AddComponent<VisionThermique>();
+            MiseAJour = gameObject.AddComponent<MiseAJour>();
             gameObject.AddComponent<Vignettes>();
             Salle = gameObject.AddComponent<PieceSetup>();
             gameObject.AddComponent<Pointeur>();
@@ -110,14 +129,34 @@ namespace PCArchitecte
             EtatChange += ReconstruireReperes;
             cam = Camera.main;
             orbite = cam != null ? cam.GetComponent<CameraOrbite>() : null;
+            // Etat d'ouverture : introduction cinematique (sauf si desactivee ou mode capture automatisee)
+            if (controle) Etat = EtatJeu.Titre;
+            else if (!Sauvegardes.Reglages.sansIntro) Etat = EtatJeu.Intro;
+            else if (Sauvegardes.CompteACreer) Etat = EtatJeu.AccueilCompte;
+            else Etat = EtatJeu.Titre;
+
             if (orbite)
             {
-                orbite.cible = new Vector3(0.38f, 1.15f, 0f);
-                orbite.orbiteAuto = true;
-                orbite.Viser(29, 9, 11.2f);
-                orbite.Sauter();
+                if (Etat == EtatJeu.Intro)
+                {
+                    orbite.DemarrerIntro();
+                }
+                else
+                {
+                    orbite.cible = new Vector3(0.38f, 1.15f, 0f);
+                    orbite.orbiteAuto = true;
+                    orbite.Viser(29, 9, 11.2f);
+                    orbite.Sauter();
+                }
             }
             if (sons) sons.AppliquerVolumes();
+            derniereSauvegardeTemps = Time.unscaledTime;
+            if (!controle)
+            {
+                Sauvegardes.EnregistrerSession(0, nouvelleSession: true);
+                if (!Sauvegardes.Reglages.sansVerifMajAuto && !Application.isBatchMode)
+                    MiseAJour.Verifier(silencieuse: true);
+            }
             // Le dernier montage sert de decor a l'ecran titre. Rien n'est enregistre pendant sa relecture :
             // sinon le montage, encore vide a ce moment, ecraserait celui du disque (defaut de la version 2.0).
             chargement = true;
@@ -178,12 +217,12 @@ namespace PCArchitecte
                 else Reinitialiser();
                 CommandeChange?.Invoke();
             }
-            bool changeVitrine = Etat == EtatJeu.Titre || etat == EtatJeu.Titre;
+            bool changeVitrine = EstVitrine(Etat) != EstVitrine(etat);
             Etat = etat;
             if (changeVitrine) Reconstruire(null);
             Time.timeScale = etat == EtatJeu.Pause ? 0f : 1f;
             // Les menus se montrent devant un atelier au repos.
-            if (etat == EtatJeu.Titre || etat == EtatJeu.Defis)
+            if (EstVitrine(etat) || etat == EtatJeu.Defis)
             {
                 Comprendre.Activer(false);
                 Banc.Eteindre();
@@ -193,14 +232,70 @@ namespace PCArchitecte
             }
             if (orbite)
             {
-                if (orbite.orbiteAuto && etat != EtatJeu.Titre) orbite.VueDeFace();
-                orbite.orbiteAuto = etat == EtatJeu.Titre;
+                if (etat == EtatJeu.Intro)
+                {
+                    orbite.DemarrerIntro();
+                }
+                else
+                {
+                    bool etaitAuto = orbite.orbiteAuto || orbite.modeIntro;
+                    orbite.modeIntro = false;
+                    if (etaitAuto && !EstVitrine(etat)) orbite.VueDeFace();
+                    orbite.orbiteAuto = EstVitrine(etat);
+                }
             }
-            if (sons) sons.Jouer(Sons.Type.Selection);
+            EnregistrerTempsEcoule();
+            if (sons && etat != EtatJeu.Intro) sons.Jouer(Sons.Type.Selection);
             EtatChange?.Invoke();
         }
 
-        void OnDestroy() => Time.timeScale = 1f;
+        public void TerminerIntro()
+        {
+            AssistantNouveauCompte = false;
+            AllerA(Sauvegardes.CompteACreer ? EtatJeu.AccueilCompte : EtatJeu.Titre);
+        }
+
+        public void RejouerIntro() => AllerA(EtatJeu.Intro);
+
+        public void OuvrirAssistantCompte(bool nouveauProfil = false)
+        {
+            AssistantNouveauCompte = nouveauProfil;
+            AllerA(EtatJeu.AccueilCompte);
+        }
+
+        public void NotifierToast(string titre, string detail, string picto, Color accent, Action action = null, string libelleAction = null)
+        {
+            if (controle) return;
+            ToastEmis?.Invoke(new ToastMessage
+            {
+                titre = titre,
+                detail = detail,
+                picto = picto,
+                accent = accent,
+                action = action,
+                libelleAction = libelleAction
+            });
+            if (sons != null) sons.Jouer(Sons.Type.SuccesToast);
+        }
+
+        void EnregistrerTempsEcoule()
+        {
+            if (controle) return;
+            int sec = Mathf.FloorToInt(Time.unscaledTime - derniereSauvegardeTemps);
+            if (sec >= 15)
+            {
+                derniereSauvegardeTemps = Time.unscaledTime;
+                Sauvegardes.EnregistrerSession(sec);
+            }
+        }
+
+        void OnApplicationQuit() => EnregistrerTempsEcoule();
+
+        void OnDestroy()
+        {
+            EnregistrerTempsEcoule();
+            Time.timeScale = 1f;
+        }
 
         // ------------------------------------------------------------ outils et activites
 
@@ -326,7 +421,13 @@ namespace PCArchitecte
             DernierBilanCommande = bilan;
             if (bilan.reussie)
             {
+                int rangAvant = Carriere.RangPourXp(Sauvegardes.XpCarriere).niveau;
                 Sauvegardes.NoterCommande(CommandeCourante.id, bilan.etoiles, bilan.noteClient, bilan.xpGagne);
+                var rangApres = Carriere.RangPourXp(Sauvegardes.XpCarriere);
+                if (rangApres.niveau > rangAvant)
+                    NotifierToast(Tr.T("Nouveau rang · {0}", rangApres.titre),
+                        Tr.T("{0} XP cumulés — {1}", Sauvegardes.XpCarriere, rangApres.titreDebloque),
+                        "couronne", Palette.OrAccent);
                 Succes.VerifierCarriere(Sauvegardes.XpCarriere, Sauvegardes.CommandesReussies, bilan.etoiles, this);
                 if (sons) sons.Jouer(Sons.Type.CarriereFanfare);
             }
@@ -710,7 +811,7 @@ namespace PCArchitecte
         {
             IndexVitrine = ((index % NombreVitrines) + NombreVitrines) % NombreVitrines;
             vitrine = AssemblerVitrine(IndexVitrine);
-            if (StudioRgb != null && Etat == EtatJeu.Titre) StudioRgb.AppliquerPreset(PresetRgbVitrine(IndexVitrine));
+            if (StudioRgb != null && EstVitrine(Etat)) StudioRgb.AppliquerPreset(PresetRgbVitrine(IndexVitrine));
             Reconstruire(null);
         }
 
@@ -727,7 +828,7 @@ namespace PCArchitecte
 
         void Reconstruire(Emplacement? pose)
         {
-            var montage = Etat == EtatJeu.Titre ? Vitrine : Config;
+            var montage = EstVitrine(Etat) ? Vitrine : Config;
             foreach (Transform enfant in racinePieces) Destroy(enfant.gameObject);
             foreach (Emplacement e in Enum.GetValues(typeof(Emplacement)))
             {
@@ -758,7 +859,7 @@ namespace PCArchitecte
                         etalement.depart = ModelesFinitions.PateNoisette;
                         etalement.arrivee = ModelesFinitions.PateEtalee;
                     }
-            if (Etat == EtatJeu.Titre)
+            if (EstVitrine(Etat))
                 foreach (var rotor in racinePieces.GetComponentsInChildren<Rotor>()) rotor.presentation = true;
             ReconstruireVitre(pose, montage);
             Ambiance.Rafraichir();

@@ -15,7 +15,8 @@ namespace PCArchitecte
         {
             Selection, Pose, Retrait, Erreur, Reussite, Etoile, Demarrage, Bip, Clic,
             Onglet, Ouvrir, Fermer, Saisir, Lacher, Visser, Clip, Brancher, Pate, Levier, Ajout, Photo,
-            Thermique, OverclockBoost, OverclockAlerte, OverclockCrash, CarriereFanfare, RgbClic
+            Thermique, OverclockBoost, OverclockAlerte, OverclockCrash, CarriereFanfare, RgbClic,
+            IntroSignature, SuccesToast
         }
 
         // Les palettes, dans l'ordre du reglage. Le code est garde dans les reglages ; les noms sont traduits a l'affichage.
@@ -358,7 +359,7 @@ namespace PCArchitecte
         // ------------------------------------------------------------ les effets d'une palette
 
         // Notes utiles (en hertz).
-        const float Sol4 = 392f, Do5 = 523.25f, Mi5 = 659.25f, Sol5 = 783.99f, Si5 = 987.77f, Do6 = 1046.5f, Mi6 = 1318.5f, Sol6 = 1567.98f, Do7 = 2093f;
+        const float Sol4 = 392f, Do5 = 523.25f, Mi5 = 659.25f, Sol5 = 783.99f, Si5 = 987.77f, Do6 = 1046.5f, Re6 = 1174.66f, Mi6 = 1318.5f, Sol6 = 1567.98f, Do7 = 2093f;
 
         static AudioClip[] CreerEffets(int palette)
         {
@@ -530,6 +531,23 @@ namespace PCArchitecte
             // RgbClic : interrupteur tactile lumineux + micro-etincelle cristalline.
             c[(int)Type.RgbClic] = Creer("RgbClic", 0.13f, t =>
                 Choc(t, 3400f, 0.004f) * 0.12f + Verre(Mi6, t - 0.005f, 0.045f) * 0.12f);
+
+            // IntroSignature : ouverture cinematique d'atelier (nappe harmonique chaude + arpege cristallin de 4 notes).
+            c[(int)Type.IntroSignature] = Creer("IntroSignature", 2.15f, t =>
+            {
+                float nappe = (SynthAnalogue(130.81f, t, 1.05f) * 0.45f
+                             + SynthAnalogue(196.00f, t - 0.06f, 0.98f) * 0.35f
+                             + SynthAnalogue(261.63f, t - 0.14f, 0.95f) * 0.30f) * Note(t, 0.18f, 1.15f);
+                float arpege = Verre(Do5, t - 0.12f, 0.42f) * 0.38f
+                             + Verre(Sol5, t - 0.34f, 0.48f) * 0.42f
+                             + Verre(Si5, t - 0.56f, 0.52f) * 0.40f
+                             + Verre(Do6, t - 0.78f, 0.85f) * 0.52f;
+                return (nappe + arpege) * 0.145f;
+            });
+
+            // SuccesToast : double tintement cristallin chaleureux pour les notifications de succes, rang ou mise a jour.
+            c[(int)Type.SuccesToast] = Creer("SuccesToast", 0.78f, t =>
+                (Verre(Sol5, t, 0.18f) * 0.52f + Verre(Si5, t - 0.09f, 0.24f) * 0.52f + Verre(Re6, t - 0.18f, 0.44f) * 0.58f) * 0.14f);
 
             return c;
         }
