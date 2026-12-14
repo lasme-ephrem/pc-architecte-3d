@@ -3,12 +3,12 @@
 ![Unity](https://img.shields.io/badge/Unity-6.7%20LTS%20(6000.7.0f1)-000000?logo=unity)
 ![URP](https://img.shields.io/badge/URP-17.7%20%7C%20Direct3D%2011-0EA5E9)
 ![Catalog](https://img.shields.io/badge/Catalogue%202026-216%20produits%20r%C3%A9els-63F5D0)
-![Tests](https://img.shields.io/badge/EditMode%20Tests-156%2F156-22C55E)
-![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20639%20entr%C3%A9es)-A855F7)
+![Tests](https://img.shields.io/badge/EditMode%20Tests-157%2F157-22C55E)
+![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20653%20entr%C3%A9es)-A855F7)
 
 Un atelier 3D complet et pédagogique pour **concevoir, assembler, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026** — pour le jeu 4K/esport, la création 3D/vidéo ou l'IA locale — avec **216 références commerciales réelles**, leurs caractéristiques techniques exactes et leurs prix relevés en France.
 
-Intégralement bilingue **français et anglais** (`3 639` traductions vérifiées), avec **mises à jour automatiques via GitHub Releases** (vérification SHA-256 et redémarrage automatique).  
+Intégralement bilingue **français et anglais** (`3 653` traductions vérifiées), avec **mises à jour automatiques via GitHub Releases** (vérification SHA-256 et redémarrage automatique).  
 Voir aussi : [Notes de version](NOTES_DE_VERSION.md) · [Rapport de validation](VALIDATION.md) · [Architecture & Design System V5](docs/DESIGN_V5.md)
 
 ---
@@ -32,7 +32,7 @@ unity build . --target StandaloneWindows64 `
 # 2. Fabriquer l'installateur autonome Windows
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
 
-# 3. Lancer la suite complète des 156 tests automatisés
+# 3. Lancer la suite complète des 157 tests automatisés
 unity test . --mode EditMode --output TestResults.xml
 ```
 
@@ -58,7 +58,7 @@ unity test . --mode EditMode --output TestResults.xml
 | **Académie & Comprendre** | Encyclopédie recherchable de **65 termes**, **Examen de Certification d'Architecte** (15 questions, Bronze à Maître), **16 scénarios 3D animés** (Ray Tracing, DLSS/Frame Gen, DirectStorage, Watercooling, Overclocking/VRM…), vue intérieure de 6 composants et quiz dédiés. |
 | **Défis, Succès & Mini-jeux** | **30 défis** filtrables (90 étoiles), **46 succès** catégorisés, **Panne mystère** (y compris Dual-GPU), **Reconnais la pièce** et **Trois ans plus tard**. |
 | **Mon Setup** | Pièce 3D autour de votre PC avec **102 articles réels** (écran ultralarge, Stream Deck, bras micro XLR, hexagones LED, interface audio…), **5 ambiances lumineuses**, score d'ergonomie sur 100 et mode photo. |
-| **Thèmes, Audio & Confort** | **4 thèmes d'interface** en direct (*Atelier Sombre*, *Studio Clair*, *Carbone Néon*, *Blueprint*), **10 palettes sonores & musicales procédurales**, taille du texte jusqu'à 125 %, mode daltonien (formes de flux) et support manette complet. |
+| **Thèmes, Audio & Confort** | **4 thèmes d'interface** en direct (*Atelier Sombre*, *Studio Clair*, *Carbone Néon*, *Blueprint*), **14 palettes sonores & musicales douces procédurales** (thème par défaut *Atelier* refondu en piano feutré & guitare douce + *Aurore Boréale*, *Brise d'Été*, *Nébuleuse Douce*, *Bibliothèque & Bois*), taille du texte jusqu'à 125 %, mode daltonien (formes de flux) et support manette complet. |
 
 ---
 
@@ -94,9 +94,9 @@ unity test . --mode EditMode --output TestResults.xml
 | `Assets/Resources/Visuels/` | **6 visuels studio HD** (4 fonds d'écran OS 2.0, affiche technique encadrée, emblème Architecte). |
 | `Assets/Resources/Polices/` | Polices open-source embarquées **Inter** (SIL OFL 1.1) et **Roboto Mono** (Apache 2.0) + `FontAsset` SDF natifs Unity 6.7 ATG (`2048×2048`, générés par `Assets/Editor/GenerateurPolices.cs`). |
 | `Assets/Resources/Donnees/` | Table compilée `references.txt` des 216 références (`python Outils/prix/assembler.py`). |
-| `Assets/Editor/Tests/` | **156 tests EditMode** automatisés couvrant catalogue, compatibilité, simulations, Guide, Carrière, Overclock, Auto-Updater, shell 5.1, rendu Windows, polices et traductions. |
+| `Assets/Editor/Tests/` | **157 tests EditMode** automatisés couvrant catalogue, compatibilité, simulations, Guide, Carrière, Overclock, Auto-Updater, shell 5.1, direction musicale 14 palettes, rendu Windows, polices et traductions. |
 | `Outils/prix/` | Relevés TSV sources (`releves/*.tsv`) et script d'assemblage Python. |
-| `Outils/traductions/` | `anglais.tsv` + `Outils/generer_anglais.py` (3 639 entrées) + `extraire_textes.py`. |
+| `Outils/traductions/` | `anglais.tsv` + `Outils/generer_anglais.py` (3 653 entrées) + `extraire_textes.py`. |
 | `Outils/installateur/` | Installateur autonome Windows en C# et désinstalleur sécurisé PowerShell. |
 | `docs/` | Spécification visuelle & Design System ([DESIGN_V5.md](docs/DESIGN_V5.md)). |
 

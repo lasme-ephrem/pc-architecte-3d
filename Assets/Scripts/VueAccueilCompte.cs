@@ -25,8 +25,8 @@ namespace PCArchitecte
         int paletteSonsChoisie;
         string messageErreur;
 
-        // Palettes mises en avant lors de l'accueil (Atelier, Lo-fi, Studio Synth, Pluie Nocturne)
-        static readonly int[] PalettesVedettes = { 0, 2, 8, 9 };
+        // Palettes mises en avant lors de l'accueil (Atelier refondu par defaut, Aurore Boreale, Brise d'Ete, Bibliotheque & Bois)
+        static readonly int[] PalettesVedettes = { 0, 10, 11, 13 };
 
         public void Lier(Atelier a, VisualElement conteneur)
         {
@@ -265,7 +265,7 @@ namespace PCArchitecte
             var blocSon = Ui.Carte(Color.clear);
             var teteSon = Ui.Ligne();
             teteSon.style.marginBottom = 8;
-            teteSon.Add(Ui.Texte(Tr.T("Ambiance musicale (10 palettes dans Réglages)"), 15, Palette.Texte, true));
+            teteSon.Add(Ui.Texte(Tr.T("Ambiance musicale ({0} palettes dans Réglages)", Sons.Palettes.Length), 15, Palette.Texte, true));
             blocSon.Add(teteSon);
             var ligneSons = Ui.Ligne();
             ligneSons.style.flexWrap = Wrap.Wrap;

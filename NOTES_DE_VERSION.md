@@ -1,5 +1,17 @@
 # Notes de version
 
+## 5.1.1 · Direction Musicale Douce & 14 Ambiances (14 décembre 2026)
+
+Refonte complète de la direction artistique sonore pour une atmosphère douce, chaleureuse et reposante dès l'ouverture :
+
+- **Nouvelle musique par défaut « Atelier » (`Musique.cs`, `Sons.cs`)** : l'ancien thème marimba/claquements est entièrement remplacé par une composition sereine en **Fa majeur (68 BPM, boucle sans couture de 56,5 s)** mêlant **piano feutré, arpèges de guitare douce, nappes velours, Rhodes chaleureux et cloches cristallines en écho**, accompagnée d'une voix d'effets Rhodes douce et d'un clic studio feutré.
+- **4 nouvelles ambiances originales calmes (14 palettes au total)** :
+  - **Aurore Boréale** : piano nordique feutré, violoncelle doux et éclats de verre, sans batterie (`60 s`).
+  - **Brise d'Été** : guitare acoustique arpégée, Rhodes chaleureux, flûte boisée et tambour cadre feutré (`52 s`).
+  - **Nébuleuse Douce** : nappes spatiales velours et harpe céleste en apesanteur stéréo, sans percussions (`68,6 s`).
+  - **Bibliothèque & Bois** : piano jazz feutré, contrebasse ronde, balais doux et vibraphone soyeux (`53,3 s`).
+- **Interface & Qualité** : sélecteur d'onboarding mis à jour sur les nouvelles ambiances douces, badges *Par défaut* et *Nouveau* dans *Réglages > Son*, **157 / 157 tests EditMode** (contrôle des 14 boucles stéréo sans couture ni saturation) et **3 653 entrées FR/EN**.
+
 ## 5.1.0 · Expérience Studio & Mises à jour automatiques (14 décembre 2026)
 
 Une mise à jour dédiée à l'expérience autour du jeu, à l'accueil des joueurs et à la pérennité de l'application desktop :

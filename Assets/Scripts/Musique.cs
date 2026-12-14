@@ -4,7 +4,7 @@ using UnityEngine;
 namespace PCArchitecte
 {
     // Les musiques du jeu, une par palette de sons, fabriquees par le code : aucun fichier audio.
-    // Atelier est gai et entrainant ; les autres sont des ambiances calmes, pour monter son PC sans se presser.
+    // Direction artistique douce, chaleureuse et apaisante, pensee pour concevoir et monter un PC en toute serenite.
     // Chaque musique est une boucle qui se referme sans couture : la fin de chaque note, et l'echo de la salle, debordent sur le debut.
     // Composer() ne touche a aucun objet de Unity : on peut l'appeler hors du fil principal.
     public static class Musique
@@ -28,11 +28,20 @@ namespace PCArchitecte
                 case "veillee": b = Veillee(); break;
                 case "synth": b = StudioSynth(); break;
                 case "pluie": b = PluieNocturne(); break;
+                case "aurore": b = AuroreBoreale(); break;
+                case "brise": b = BriseEte(); break;
+                case "cosmos": b = NebuleuseDouce(); break;
+                case "bibliotheque": b = BibliothequeBois(); break;
                 default: b = Atelier(); break;
             }
-            // Nuage et Studio Synth resonnent dans une belle salle ; Atelier et Detente n'ont pas d'echo.
+            // Reverberation adaptee a l'espace de chaque ambiance (toutes bouclees sans couture sur deux passes).
             if (code == "nuage") b.Reverberer(0.88f, 0.25f);
+            else if (code == "cosmos") b.Reverberer(0.90f, 0.26f, 0.68f);
+            else if (code == "aurore") b.Reverberer(0.89f, 0.28f, 0.64f);
             else if (code == "synth") b.Reverberer(0.86f, 0.28f, 0.64f);
+            else if (code == "atelier") b.Reverberer(0.84f, 0.36f, 0.56f);
+            else if (code == "brise") b.Reverberer(0.82f, 0.35f, 0.48f);
+            else if (code == "bibliotheque") b.Reverberer(0.81f, 0.40f, 0.46f);
             else if (code == "pluie") b.Reverberer(0.82f, 0.42f, 0.50f);
             else b.Reverberer();
             Niveler(b.donnees);
@@ -341,56 +350,147 @@ namespace PCArchitecte
                        + paume(t) * 0.35f;
         }
 
-        // ------------------------------------------------------------ Atelier : marimba, basse qui rebondit, claquements de doigts
+        // Rhodes feutre chaleureux avec tremolo lent tres doux (zero brillance agressive).
+        static Func<float, float> RhodesDoux(float h, float extinction, float tremoloHz = 2.4f)
+        {
+            float w = Tau * h;
+            return t =>
+            {
+                float env = Attaque(t, 0.008f) * Mathf.Exp(-t / extinction);
+                float trem = 0.88f + 0.12f * Mathf.Sin(Tau * tremoloHz * t);
+                float mod = 0.42f * Mathf.Exp(-t / 0.22f);
+                return (Mathf.Sin(w * t + mod * Mathf.Sin(w * t)) * 0.84f
+                      + Mathf.Sin(w * 2f * t) * 0.14f * Mathf.Exp(-t / (extinction * 0.45f))
+                      + Mathf.Sin(w * 3f * t) * 0.03f * Mathf.Exp(-t / 0.06f)) * env * trem;
+            };
+        }
 
-        static readonly int[] Do = { 60, 64, 67 }, Fa = { 60, 65, 69 }, Sol = { 59, 62, 67 }, Lam = { 60, 64, 69 };
+        // Vibraphone doux : presque une sinusoide pure avec un battement chaleureux lent.
+        static Func<float, float> Vibraphone(float h, float extinction)
+        {
+            float w = Tau * h;
+            return t =>
+            {
+                float trem = 0.84f + 0.16f * Mathf.Sin(Tau * 4.2f * t);
+                return (Mathf.Sin(w * t) * Mathf.Exp(-t / extinction)
+                      + Mathf.Sin(w * 4f * t) * 0.09f * Mathf.Exp(-t / 0.045f)) * Attaque(t, 0.005f) * trem;
+            };
+        }
+
+        // Nappe velours ultra-douce : trois sinus legerement desaccordes sans harmoniques dures.
+        static Func<float, float> NappeVelours(float h, float duree, float montee = 1.2f, float descente = 1.4f)
+        {
+            var a = Tenue(h * 0.9975f, duree, montee, descente, 0.22f, h * 0.0018f / 5.4f);
+            var b = Tenue(h, duree, montee * 1.1f, descente, 0.18f);
+            var c = Tenue(h * 1.0025f, duree, montee * 0.95f, descente, 0.22f, h * 0.0020f / 5.4f);
+            return t => (a(t) + b(t) + c(t)) / 3f;
+        }
+
+        // Basse velours : fondamentale ronde et enveloppante, sans attaque metallique.
+        static Func<float, float> BasseVelours(float h, float extinction)
+        {
+            float w = Tau * h;
+            return t => (Mathf.Sin(w * t) * 0.86f + Mathf.Sin(w * 2f * t) * 0.14f * Mathf.Exp(-t / 0.18f))
+                       * Attaque(t, 0.018f) * Mathf.Exp(-t / extinction);
+        }
+
+        // ------------------------------------------------------------ Atelier (defaut) : DA douce, lumineuse et sereine (fa majeur, 68 BPM)
+        // Piano feutre chaleureux, arpeges de guitare nylon douce, nappes velours et cloches cristallines en echo.
 
         static Bande Atelier()
         {
-            double pas = 60.0 / 112.0 / 2.0;   // une croche
-            int[][] accords = { Do, Fa, Sol, Fa, Do, Fa, Sol, Sol, Lam, Fa, Do, Sol, Do, Fa, Sol, Do };
-            int[] basses = { 48, 41, 43, 41, 48, 41, 43, 43, 45, 41, 48, 43, 48, 41, 43, 48 };
-            int[][] melodie =
+            double pas = 60.0 / 68.0 / 2.0;   // une croche lente a 68 BPM (~56.5 s pour 16 mesures)
+            int[] FaM9 = { 53, 57, 60, 64, 67 };
+            int[] Rem9 = { 50, 53, 57, 60, 64 };
+            int[] SibM9 = { 50, 53, 57, 60, 62 };
+            int[] Do69 = { 52, 55, 57, 62, 64 };
+            int[] Lam7 = { 52, 55, 60, 64, 67 };
+            int[] Solm9 = { 50, 53, 58, 62, 65 };
+            int[] Do9sus = { 53, 55, 58, 62, 65 };
+
+            int[][] accords =
             {
-                new[] { 76, 0, 79, 0, 81, 79, 76, 0 }, new[] { 77, 0, 81, 0, 84, 81, 77, 0 }, new[] { 79, 0, 83, 0, 86, 83, 79, 0 }, new[] { 81, 79, 77, 0, 76, 0, 74, 0 },
-                new[] { 76, 0, 79, 0, 81, 79, 76, 0 }, new[] { 77, 0, 81, 0, 84, 81, 77, 0 }, new[] { 79, 0, 83, 0, 86, 83, 79, 0 }, new[] { 79, 0, 83, 86, 0, 83, 79, 74 },
-                new[] { 72, 0, 76, 0, 81, 0, 76, 0 }, new[] { 72, 0, 77, 0, 81, 0, 77, 0 }, new[] { 76, 0, 79, 0, 84, 0, 79, 0 }, new[] { 74, 0, 79, 0, 83, 79, 74, 0 },
-                new[] { 76, 0, 79, 0, 81, 79, 76, 0 }, new[] { 77, 0, 81, 0, 84, 81, 77, 0 }, new[] { 79, 0, 83, 0, 86, 83, 79, 0 }, new[] { 84, 0, 79, 0, 76, 0, 72, 0 },
+                FaM9, Rem9, SibM9, Do69, FaM9, Lam7, Solm9, Do9sus,
+                SibM9, Lam7, Solm9, FaM9, SibM9, Do9sus, Rem9, Do69,
             };
+            int[] basses = { 41, 38, 46, 48, 41, 45, 43, 48, 46, 45, 43, 41, 46, 48, 38, 48 };
+            int[] arpege = { 0, 2, 3, 4, 2, 3, 4, 2 };
+
+            // Melodie calme, aerienne et chantante : (depart en croches, note MIDI), laisse toujours de l'espace pour respirer.
+            int[][][] melodie =
+            {
+                new[] { new[] { 2, 76 }, new[] { 5, 79 }, new[] { 7, 77 } },
+                new[] { new[] { 0, 76 }, new[] { 4, 72 } },
+                new[] { new[] { 2, 74 }, new[] { 5, 77 }, new[] { 7, 76 } },
+                new[] { new[] { 0, 74 }, new[] { 4, 72 } },
+                new[] { new[] { 2, 76 }, new[] { 5, 81 }, new[] { 7, 79 } },
+                new[] { new[] { 0, 76 }, new[] { 4, 74 } },
+                new[] { new[] { 2, 74 }, new[] { 5, 77 }, new[] { 7, 74 } },
+                new[] { new[] { 0, 72 } },
+
+                new[] { new[] { 0, 77 }, new[] { 3, 81 }, new[] { 6, 79 } },
+                new[] { new[] { 0, 76 }, new[] { 4, 72 } },
+                new[] { new[] { 0, 74 }, new[] { 3, 77 }, new[] { 6, 76 } },
+                new[] { new[] { 0, 72 }, new[] { 4, 69 } },
+                new[] { new[] { 0, 74 }, new[] { 3, 77 }, new[] { 6, 81 } },
+                new[] { new[] { 0, 79 }, new[] { 4, 77 } },
+                new[] { new[] { 0, 76 }, new[] { 4, 74 } },
+                new[] { new[] { 0, 72 } },
+            };
+
             var b = new Bande(accords.Length * 8 * pas);
             for (int m = 0; m < accords.Length; m++)
             {
                 double t0 = m * 8 * pas;
-                bool fin = m % 4 == 3;
-                // Rythme : grosse caisse sur 1 et 3, claquement de doigts sur 2 et 4, maracas en croches.
-                b.Note(t0, 0.5f, GrosseCaisse(), 0.34f);
-                b.Note(t0 + 4 * pas, 0.5f, GrosseCaisse(), 0.31f);
-                if (m % 2 == 1) b.Note(t0 + 7 * pas, 0.4f, GrosseCaisse(0.09f), 0.2f);
-                b.Note(t0 + 2 * pas, 0.3f, Claquement(m * 7 + 1), 0.2f, 0.2f);
-                b.Note(t0 + 6 * pas, 0.3f, Claquement(m * 7 + 2), 0.2f, 0.2f);
-                if (fin) b.Note(t0 + 7 * pas, 0.3f, Claquement(m * 7 + 3), 0.13f, -0.2f);
-                for (int s = 0; s < 8; s++)
-                    b.Note(t0 + s * pas, 0.12f, Bruit(m * 16 + s, 0.9f, 0.45f, 0.028f, 0.004f), s % 2 == 1 ? 0.075f : 0.045f, s % 2 == 1 ? 0.4f : -0.4f);
-                // Basse : fondamentale, octave, quinte, comme un pas de danse.
+                int[] a = accords[m];
+                float dureeMesure = (float)(8 * pas + 1.15);
+
+                // Basse velours douce sur le 1er temps et reponse discrete sur le 3e temps
                 float grave = Hz(basses[m]);
-                b.Note(t0, (float)(1.6 * pas), Basse(grave, 0.3f), 0.22f);
-                b.Note(t0 + 3 * pas, (float)pas, Basse(grave * 2f, 0.16f), 0.16f);
-                b.Note(t0 + 4 * pas, (float)(1.4 * pas), Basse(grave * 1.5f, 0.25f), 0.19f);
-                b.Note(t0 + 6 * pas, (float)pas, Basse(grave * 2f, 0.16f), 0.16f);
-                b.Note(t0 + 7 * pas, (float)pas, Basse(grave, 0.14f), 0.16f);
-                // Accords de marimba sur les contretemps, et une nappe tres discrete pour lier le tout.
-                foreach (int n in accords[m])
+                b.Note(t0, (float)(4.6 * pas), BasseVelours(grave, 1.45f), 0.155f, 0f, 0.12f);
+                b.Note(t0 + 4 * pas, (float)(3.8 * pas), BasseVelours(grave * 1.5f, 1.1f), 0.085f, 0f, 0.14f);
+
+                // Nappe velours chaude en fond pour envelopper tout l'atelier
+                for (int i = 0; i < 4; i++)
+                    b.Note(t0, dureeMesure, NappeVelours(Hz(a[i]), dureeMesure, 1.1f, 1.3f), 0.025f, i % 2 == 0 ? -0.48f : 0.48f, 0.55f);
+
+                // Accords de piano feutre egrene tres doucement sur le temps 1 (et reprise feutree sur la seconde moitie)
+                for (int i = 0; i < a.Length; i++)
                 {
-                    for (int s = 1; s < 8; s += 2) b.Note(t0 + s * pas, 0.5f, Marimba(Hz(n), 0.14f), 0.075f, -0.3f);
-                    b.Note(t0, (float)(8.6 * pas), Tenue(Hz(n), (float)(8.6 * pas), 0.5f, 0.6f, 0.5f), 0.018f, 0.1f);
+                    double egrene = i * 0.026;
+                    float pan = -0.26f + i * 0.12f;
+                    b.Note(t0 + egrene, (float)(6.2 * pas), PianoFeutre(Hz(a[i]), 2.1f), 0.058f, pan, 0.42f);
+                    if (m % 2 == 1)
+                        b.Note(t0 + 5 * pas + egrene, (float)(2.8 * pas), RhodesDoux(Hz(a[i]), 1.25f), 0.028f, -pan, 0.42f);
                 }
-                // Melodie, doublee a l'octave dans la derniere phrase.
+
+                // Arpege delicat a la guitare nylon douce en croches panoramisees
                 for (int s = 0; s < 8; s++)
                 {
-                    int n = melodie[m][s];
-                    if (n == 0) continue;
-                    b.Note(t0 + s * pas, 1.1f, Marimba(Hz(n), 0.3f), 0.23f, 0.12f);
-                    if (m >= 12) b.Note(t0 + s * pas, 0.8f, Marimba(Hz(n + 12), 0.2f), 0.06f, -0.15f);
+                    int note = a[arpege[s]];
+                    float pan = -0.38f + (s % 4) * 0.25f;
+                    b.Note(t0 + s * pas, 1.85f, Corde(Hz(note), 1.05f, 0.28f, 1.75f, 6), s % 2 == 0 ? 0.044f : 0.032f, pan, 0.36f);
+                }
+
+                // Pulsation organique ultra-discrete seulement sur la seconde moitie (souffle leger, jamais intrusif)
+                if (m >= 8)
+                {
+                    b.Note(t0, 0.45f, GrosseCaisse(0.18f), 0.085f, 0f, 0.12f);
+                    b.Note(t0 + 4 * pas, 0.45f, GrosseCaisse(0.16f), 0.065f, 0f, 0.12f);
+                    for (int s = 0; s < 8; s++)
+                        b.Note(t0 + s * pas, 0.11f, Bruit(m * 17 + s, 0.55f, 0.5f, 0.022f, 0.008f), s % 2 == 1 ? 0.018f : 0.011f, s % 2 == 1 ? 0.32f : -0.32f, 0.2f);
+                }
+
+                // Melodie lumineuse : Rhodes doux dans la premiere phrase, double d'une cloche de verre cristalline dans la seconde
+                foreach (var n in melodie[m])
+                {
+                    double instant = t0 + n[0] * pas;
+                    float freq = Hz(n[1]);
+                    b.Note(instant, 2.7f, RhodesDoux(freq, 1.45f), 0.115f, 0.16f, 0.48f);
+                    if (m >= 8)
+                        b.Note(instant + 0.02, 2.4f, Verre(freq, 1.25f), 0.038f, -0.32f, 0.65f);
+                    else
+                        b.Note(instant + 3 * pas, 1.8f, RhodesDoux(freq, 0.9f), 0.024f, -0.45f, 0.55f);
                 }
             }
             return b;
@@ -955,6 +1055,289 @@ namespace PCArchitecte
                         b.Note(t0 + s * pas, 2.3f, PianoElectrique(Hz(n), 1.05f), 0.115f, 0.2f, 0.48f);
                         b.Note(t0 + (s + 3) * pas, 1.8f, Verre(Hz(n + 12), 0.7f), 0.022f, -0.45f, 0.65f);
                     }
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Aurore Boreale : piano nordique feutre, violoncelle doux et eclats de verre (mi bemol majeur, 64 BPM)
+
+        static Bande AuroreBoreale()
+        {
+            double pas = 60.0 / 64.0 / 2.0;   // croche tres calme a 64 BPM (~60 s pour 16 mesures)
+            int[] MibM9 = { 51, 55, 58, 62, 65 };
+            int[] Dom9 = { 48, 51, 55, 58, 62 };
+            int[] LabM9 = { 48, 51, 56, 60, 63 };
+            int[] Sib69 = { 50, 53, 55, 58, 62 };
+            int[] Fam9 = { 48, 53, 56, 60, 63 };
+            int[] Solm7 = { 50, 55, 58, 62, 65 };
+
+            int[][] accords =
+            {
+                MibM9, Dom9, LabM9, Sib69, MibM9, Solm7, LabM9, Sib69,
+                LabM9, Sib69, Dom9, Solm7, Fam9, Sib69, MibM9, Sib69,
+            };
+            int[] basses = { 39, 36, 44, 46, 39, 43, 44, 46, 44, 46, 36, 43, 41, 46, 39, 46 };
+            // Chant lent du violoncelle (mesures 8 a 15) : (depart en croches, longueur, note MIDI)
+            int[][][] violoncelle =
+            {
+                new[] { new[] { 0, 5, 63 }, new[] { 5, 3, 67 } },
+                new[] { new[] { 0, 6, 65 }, new[] { 6, 2, 62 } },
+                new[] { new[] { 0, 5, 63 }, new[] { 5, 3, 60 } },
+                new[] { new[] { 0, 8, 62 } },
+                new[] { new[] { 0, 4, 60 }, new[] { 4, 4, 63 } },
+                new[] { new[] { 0, 6, 65 }, new[] { 6, 2, 62 } },
+                new[] { new[] { 0, 8, 63 } },
+                new[] { new[] { 0, 6, 62 } },
+            };
+            // Notes aigues de piano nordique minimaliste
+            int[][][] motifPiano =
+            {
+                new[] { new[] { 0, 75 }, new[] { 4, 79 }, new[] { 6, 77 } },
+                new[] { new[] { 2, 74 }, new[] { 6, 70 } },
+                new[] { new[] { 0, 72 }, new[] { 3, 75 }, new[] { 6, 79 } },
+                new[] { new[] { 0, 77 }, new[] { 4, 74 } },
+                new[] { new[] { 0, 75 }, new[] { 3, 79 }, new[] { 6, 82 } },
+                new[] { new[] { 0, 79 }, new[] { 4, 77 } },
+                new[] { new[] { 0, 75 }, new[] { 4, 72 } },
+                new[] { new[] { 0, 74 } },
+            };
+
+            var b = new Bande(accords.Length * 8 * pas);
+            for (int m = 0; m < accords.Length; m++)
+            {
+                double t0 = m * 8 * pas;
+                int[] a = accords[m];
+                float duree = (float)(8 * pas + 1.45);
+
+                // Respiration grave + nappe polaire aerienne
+                b.Note(t0, duree, NappeVelours(Hz(basses[m]), duree, 1.35f, 1.5f), 0.075f, 0f, 0.35f);
+                for (int i = 1; i < a.Length; i++)
+                    b.Note(t0, duree, NappeVelours(Hz(a[i]), duree, 1.45f, 1.6f), 0.024f, i % 2 == 0 ? -0.55f : 0.55f, 0.65f);
+
+                // Piano feutre nordique : accords poses lentement, main gauche puis main droite
+                for (int i = 0; i < a.Length; i++)
+                {
+                    b.Note(t0 + i * 0.045, (float)(7.5 * pas), PianoFeutre(Hz(a[i]), 2.6f), 0.068f, -0.22f + i * 0.11f, 0.55f);
+                }
+
+                // Motif cristallin du piano dans l'aigu
+                foreach (var n in motifPiano[m % 8])
+                {
+                    double debut = t0 + n[0] * pas;
+                    b.Note(debut, 3.2f, PianoFeutre(Hz(n[1]), 1.85f), 0.105f, 0.24f, 0.58f);
+                    if (m >= 8)
+                        b.Note(debut + 2 * pas, 2.8f, Verre(Hz(n[1] + 12), 1.3f), 0.022f, -0.52f, 0.78f);
+                }
+
+                // Violoncelle chaud et expressif sur la seconde moitie
+                if (m >= 8)
+                {
+                    foreach (var n in violoncelle[m - 8])
+                    {
+                        float d = (float)(n[1] * pas);
+                        b.Note(t0 + n[0] * pas, d + 0.55f, Violoncelle(Hz(n[2]), d + 0.5f), 0.088f, -0.18f, 0.52f);
+                    }
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Brise d'Ete : guitare acoustique arpegee, Rhodes doux et flute boisee (sol majeur, 74 BPM)
+
+        static Bande BriseEte()
+        {
+            double pas = 60.0 / 74.0 / 2.0;   // croche douce a 74 BPM (~51.9 s pour 16 mesures)
+            int[] SolM9 = { 55, 59, 62, 66, 69 };
+            int[] Mim9 = { 52, 55, 59, 62, 66 };
+            int[] DoM9 = { 48, 55, 59, 62, 64 };
+            int[] Re6 = { 50, 54, 57, 59, 62 };
+            int[] Sim7 = { 50, 54, 57, 59, 66 };
+            int[] Lam9 = { 48, 52, 55, 59, 64 };
+
+            int[][] accords =
+            {
+                SolM9, DoM9, Mim9, Re6, SolM9, DoM9, Lam9, Re6,
+                DoM9, Re6, Sim7, Mim9, DoM9, Re6, SolM9, SolM9,
+            };
+            int[] basses = { 43, 48, 40, 50, 43, 48, 45, 50, 48, 50, 47, 40, 48, 50, 43, 43 };
+            int[] motifGuitare = { 0, 2, 1, 3, 2, 4, 3, 2 };
+
+            // Melodie lumineuse a la flute douce
+            int[][][] flute =
+            {
+                new[] { new[] { 2, 4, 74 }, new[] { 6, 2, 76 } },
+                new[] { new[] { 0, 6, 79 }, new[] { 6, 2, 76 } },
+                new[] { new[] { 0, 4, 74 }, new[] { 4, 4, 71 } },
+                new[] { new[] { 0, 6, 74 } },
+                new[] { new[] { 2, 4, 76 }, new[] { 6, 2, 79 } },
+                new[] { new[] { 0, 4, 83 }, new[] { 4, 4, 81 } },
+                new[] { new[] { 0, 4, 79 }, new[] { 4, 4, 76 } },
+                new[] { new[] { 0, 6, 74 } },
+
+                new[] { new[] { 0, 4, 76 }, new[] { 4, 4, 79 } },
+                new[] { new[] { 0, 6, 78 }, new[] { 6, 2, 74 } },
+                new[] { new[] { 0, 4, 74 }, new[] { 4, 4, 71 } },
+                new[] { new[] { 0, 6, 76 } },
+                new[] { new[] { 0, 4, 79 }, new[] { 4, 4, 76 } },
+                new[] { new[] { 0, 4, 78 }, new[] { 4, 4, 74 } },
+                new[] { new[] { 0, 8, 71 } },
+                new int[0][],
+            };
+
+            var b = new Bande(accords.Length * 8 * pas);
+            for (int m = 0; m < accords.Length; m++)
+            {
+                double t0 = m * 8 * pas;
+                int[] a = accords[m];
+
+                // Basse acoustique ronde et douce
+                float grave = Hz(basses[m]);
+                b.Note(t0, (float)(4.2 * pas), BasseVelours(grave, 1.15f), 0.145f, -0.05f, 0.15f);
+                b.Note(t0 + 4 * pas, (float)(3.6 * pas), BasseVelours(grave * 1.5f, 0.9f), 0.095f, -0.05f, 0.15f);
+
+                // Tambour cadre feutre tres leger
+                b.Note(t0, 0.5f, Tambour(88f, 0.22f, m * 5 + 1), 0.11f, -0.1f, 0.18f);
+                b.Note(t0 + 5 * pas, 0.38f, Tambour(176f, 0.10f, m * 5 + 2), 0.045f, 0.22f, 0.2f);
+
+                // Guitare acoustique en fingerpicking chaleureux (alternance gauche/droite)
+                for (int s = 0; s < 8; s++)
+                {
+                    int note = a[motifGuitare[s]];
+                    float pan = -0.32f + (s % 2) * 0.28f;
+                    b.Note(t0 + s * pas, 1.9f, Corde(Hz(note), 1.1f, 0.22f, 1.55f, 7), s % 4 == 0 ? 0.072f : 0.052f, pan, 0.34f);
+                }
+
+                // Tierces tenues au Rhodes doux pour la chaleur d'ete
+                for (int i = 1; i <= 3; i++)
+                    b.Note(t0 + i * 0.02, (float)(7.5 * pas), RhodesDoux(Hz(a[i]), 2.1f, 2.0f), 0.042f, 0.25f - i * 0.1f, 0.42f);
+
+                // Melodie boisee a la flute douce
+                foreach (var n in flute[m])
+                {
+                    float d = (float)(n[1] * pas);
+                    b.Note(t0 + n[0] * pas, d + 0.35f, Flute(Hz(n[2]), d + 0.3f, m * 7 + n[0]), 0.085f, 0.18f, 0.45f);
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Nebuleuse Douce : nappes spatiales velours et harpe celeste sans batterie (la majeur, 56 BPM)
+
+        static Bande NebuleuseDouce()
+        {
+            double pas = 60.0 / 56.0 / 2.0;   // croche tres lente a 56 BPM (~68.6 s pour 16 mesures)
+            int[] LaM9 = { 45, 52, 56, 59, 61, 64 };
+            int[] Fadm9 = { 42, 49, 52, 56, 57, 61 };
+            int[] ReM9 = { 38, 45, 52, 54, 57, 61 };
+            int[] Mi69 = { 40, 47, 52, 54, 56, 61 };
+            int[] Sim9 = { 47, 54, 57, 59, 61, 66 };
+            int[] Dodm7 = { 49, 56, 59, 61, 64, 68 };
+
+            int[][] accords =
+            {
+                LaM9, Fadm9, ReM9, Mi69, LaM9, Dodm7, ReM9, Mi69,
+                ReM9, Mi69, Fadm9, Dodm7, Sim9, Mi69, LaM9, Mi69,
+            };
+            int[] ordreHarpe = { 1, 2, 3, 4, 5, 4, 3, 2 };
+
+            var b = new Bande(accords.Length * 8 * pas);
+            for (int m = 0; m < accords.Length; m++)
+            {
+                double t0 = m * 8 * pas;
+                int[] a = accords[m];
+                float duree = (float)(8 * pas + 1.85);
+
+                // Sous-basse profonde et respirante
+                b.Note(t0, duree, NappeVelours(Hz(a[0]), duree, 1.5f, 1.8f), 0.082f, 0f, 0.25f);
+
+                // Grande nappe cosmique tres douce en stereo large
+                for (int i = 1; i < a.Length; i++)
+                {
+                    float h = Hz(a[i]);
+                    float pan = (i % 2 == 0 ? -0.62f : 0.62f);
+                    b.Note(t0, duree, NappeVelours(h, duree, 1.6f, 1.8f), 0.022f, pan, 0.72f);
+                }
+
+                // Gouttes de harpe & verre en orbite lente gauche <-> droite
+                for (int s = 0; s < 8; s++)
+                {
+                    int note = a[ordreHarpe[s]] + 12;
+                    float pan = Mathf.Sin((m * 8 + s) * 0.45f) * 0.68f;
+                    b.Note(t0 + s * pas, 3.4f, Corde(Hz(note), 1.9f, 0.30f, 1.85f, 6), s % 2 == 0 ? 0.056f : 0.036f, pan, 0.62f);
+                    if (s % 4 == 0)
+                        b.Note(t0 + s * pas + 0.04, 3.8f, Verre(Hz(note + (m >= 8 ? 12 : 0)), 1.8f), 0.042f, -pan, 0.78f);
+                }
+            }
+            return b;
+        }
+
+        // ------------------------------------------------------------ Bibliotheque & Bois : jazz de salon feutre, piano chaud, contrebasse et vibraphone (si bemol majeur, 72 BPM)
+
+        static Bande BibliothequeBois()
+        {
+            double pas = 60.0 / 72.0 / 2.0;   // croche swing tres douce a 72 BPM (~53.3 s pour 16 mesures)
+            double balance = 0.20 * pas;
+            int[] SibM9 = { 50, 53, 57, 60 };
+            int[] Solm9 = { 50, 53, 57, 58 };
+            int[] Dom9 = { 50, 51, 55, 58 };
+            int[] Fa13 = { 51, 57, 62, 65 };
+            int[] MibM9 = { 51, 55, 58, 62 };
+            int[] Rem7 = { 50, 53, 57, 60 };
+
+            int[][] accords =
+            {
+                SibM9, Solm9, Dom9, Fa13, SibM9, Solm9, Dom9, Fa13,
+                MibM9, Fa13, Rem7, Solm9, Dom9, Fa13, SibM9, Fa13,
+            };
+            int[] basses = { 46, 43, 48, 41, 46, 43, 48, 41, 39, 41, 38, 43, 48, 41, 46, 41 };
+            // Melodie soyeuse au vibraphone
+            int[][] melodie =
+            {
+                new[] { 0, 0, 74, 0, 77, 0, 74, 0 }, new[] { 72, 0, 0, 70, 0, 0, 0, 0 },
+                new[] { 0, 0, 72, 0, 75, 0, 74, 0 }, new[] { 70, 0, 0, 69, 0, 0, 0, 0 },
+                new[] { 0, 0, 74, 0, 77, 0, 81, 0 }, new[] { 79, 0, 0, 77, 0, 0, 74, 0 },
+                new[] { 0, 0, 75, 0, 74, 0, 72, 0 }, new[] { 70, 0, 0, 0, 0, 0, 0, 0 },
+            };
+
+            var b = new Bande(accords.Length * 8 * pas);
+            Func<int, double> instant = s => s * pas + (s % 2 == 1 ? balance : 0.0);
+            for (int m = 0; m < accords.Length; m++)
+            {
+                double t0 = m * 8 * pas;
+                int[] a = accords[m];
+
+                // Balais jazz ultra-doux : frottement leger et petite pulsation ronde
+                b.Note(t0, 0.4f, GrosseCaisse(0.14f), 0.11f, 0f, 0.1f);
+                b.Note(t0 + 2 * pas, 0.35f, CaisseDouce(m * 7 + 1, 0.065f), 0.065f, 0.18f, 0.22f);
+                b.Note(t0 + 6 * pas, 0.35f, CaisseDouce(m * 7 + 2, 0.065f), 0.065f, -0.18f, 0.22f);
+                for (int s = 0; s < 8; s++)
+                    b.Note(t0 + instant(s), 0.11f, Bruit(m * 23 + s, 0.65f, 0.52f, 0.025f, 0.008f), s % 2 == 1 ? 0.024f : 0.015f, 0.28f);
+
+                // Contrebasse chaleureuse qui marche doucement sur les temps
+                float grave = Hz(basses[m]);
+                float suivant = Hz(basses[(m + 1) % basses.Length]);
+                b.Note(t0, (float)(2.4 * pas), BasseVelours(grave, 0.72f), 0.165f, -0.08f, 0.14f);
+                b.Note(t0 + 4 * pas, (float)(2.2 * pas), BasseVelours(grave * 1.5f, 0.62f), 0.125f, -0.08f, 0.14f);
+                b.Note(t0 + 6 * pas, (float)(1.8 * pas), BasseVelours((grave + suivant) * 0.5f, 0.52f), 0.105f, -0.08f, 0.14f);
+
+                // Accords de piano feutre boises
+                for (int i = 0; i < a.Length; i++)
+                {
+                    double egrene = i * 0.02;
+                    b.Note(t0 + egrene, (float)(4.8 * pas), PianoFeutre(Hz(a[i]), 1.75f), 0.068f, -0.22f + i * 0.1f, 0.36f);
+                    b.Note(t0 + instant(5) + egrene, (float)(2.6 * pas), PianoFeutre(Hz(a[i]), 1.0f), 0.036f, -0.18f + i * 0.1f, 0.36f);
+                }
+
+                // Melodie au vibraphone chaud (une octave plus calme sur la premiere moitie, reponse en echo sur la seconde)
+                int[] phrase = melodie[m % 8];
+                for (int s = 0; s < 8; s++)
+                {
+                    int n = phrase[s];
+                    if (n == 0) continue;
+                    b.Note(t0 + instant(s), 2.5f, Vibraphone(Hz(n), 1.4f), 0.115f, 0.22f, 0.45f);
+                    if (m >= 8)
+                        b.Note(t0 + instant(s) + 3 * pas, 1.8f, Vibraphone(Hz(n), 0.95f), 0.03f, -0.42f, 0.52f);
                 }
             }
             return b;

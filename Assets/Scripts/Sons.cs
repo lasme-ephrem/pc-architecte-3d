@@ -20,12 +20,20 @@ namespace PCArchitecte
         }
 
         // Les palettes, dans l'ordre du reglage. Le code est garde dans les reglages ; les noms sont traduits a l'affichage.
-        // Atelier est la seule palette entrainante ; les autres sont des ambiances calmes ou studio.
-        public static readonly string[] Codes = { "atelier", "detente", "lofi", "cafe", "nuage", "jardin", "lagon", "veillee", "synth", "pluie" };
-        public static readonly string[] Palettes = { "Atelier", "Détente", "Lo-fi", "Café", "Nuage", "Jardin zen", "Lagon", "Veillée", "Studio Synth", "Pluie Nocturne" };
+        // Direction artistique douce, chaleureuse et tranquille sur l'ensemble des 14 ambiances (Atelier refondu par defaut).
+        public static readonly string[] Codes =
+        {
+            "atelier", "detente", "lofi", "cafe", "nuage", "jardin", "lagon", "veillee", "synth", "pluie",
+            "aurore", "brise", "cosmos", "bibliotheque"
+        };
+        public static readonly string[] Palettes =
+        {
+            "Atelier", "Détente", "Lo-fi", "Café", "Nuage", "Jardin zen", "Lagon", "Veillée", "Studio Synth", "Pluie Nocturne",
+            "Aurore Boréale", "Brise d'Été", "Nébuleuse Douce", "Bibliothèque & Bois"
+        };
         public static readonly string[] Descriptions =
         {
-            "Marimba, basse qui rebondit et claquements de doigts : gai et entraînant.",
+            "Piano feutré, arpèges de guitare douce, nappes velours et basse chaude : calme et lumineux.",
             "Piano électrique sur un rythme tranquille : posé et chaleureux.",
             "Piano feutré, batterie douce et basse ronde : idéal pour se concentrer.",
             "Guitare nylon, contrebasse et flûte, façon bossa-nova : léger et ensoleillé.",
@@ -35,6 +43,10 @@ namespace PCArchitecte
             "Harpe et cordes en valse lente : doux comme une fin de soirée.",
             "Synthétiseur analogique chaleureux, arpèges doux et basse profonde : moderne et inspirant.",
             "Pluie fine sur la vitre, Rhodes feutré et accords de jazz doux : cocon nocturne.",
+            "Piano nordique feutré, violoncelle doux et éclats de verre, sans batterie : paisible et pur.",
+            "Guitare acoustique arpégée, Rhodes chaleureux et flûte boisée : solaire et tranquille.",
+            "Nappes spatiales velours et harpe céleste en apesanteur, sans percussions : profond et serein.",
+            "Piano jazz feutré, contrebasse ronde, balais doux et vibraphone : chaleur d'un salon d'étude.",
         };
 
         // La palette choisie. Jusqu'a la version 3.1, le reglage etait un numero (Atelier, Arcade, Detente, Neon) :
@@ -358,6 +370,16 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ les effets d'une palette
 
+        // Vibraphone soyeux : onde pure avec leger tremolo doux, pour la palette Bibliotheque & Bois.
+        static float VibraphoneVoix(float h, float t, float e)
+        {
+            if (t < 0f) return 0f;
+            float w = Tau * h * t;
+            float trem = 0.86f + 0.14f * Mathf.Sin(Tau * 4.2f * t);
+            return (Mathf.Sin(w) * Mathf.Exp(-t / e) + Mathf.Sin(w * 4f) * 0.08f * Mathf.Exp(-t / 0.04f))
+                 * (1f - Mathf.Exp(-t / 0.004f)) * trem;
+        }
+
         // Notes utiles (en hertz).
         const float Sol4 = 392f, Do5 = 523.25f, Mi5 = 659.25f, Sol5 = 783.99f, Si5 = 987.77f, Do6 = 1046.5f, Re6 = 1174.66f, Mi6 = 1318.5f, Sol6 = 1567.98f, Do7 = 2093f;
 
@@ -376,7 +398,11 @@ namespace PCArchitecte
                 case "veillee": v = Harpe; break;
                 case "synth": v = SynthAnalogue; break;
                 case "pluie": v = RhodesPluie; break;
-                default: v = Marimba; break;
+                case "aurore": v = Feutre; break;
+                case "brise": v = Guitare; break;
+                case "cosmos": v = Verre; break;
+                case "bibliotheque": v = VibraphoneVoix; break;
+                default: v = RhodesPluie; break;   // Atelier 5.1.1 : voix Rhodes feutree douce et lumineuse
             }
             var c = new AudioClip[System.Enum.GetValues(typeof(Type)).Length];
 
@@ -417,9 +443,27 @@ namespace PCArchitecte
                     c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
                         (Mathf.Sin(Tau * (620f * t + 3200f * t * t)) * Note(t, 0.001f, 0.02f) * 0.18f + RhodesPluie(Do6, t, 0.03f) * 0.07f));
                     break;
-                default:          // une bulle qui eclate, et la lame de marimba qui lui repond
+                case "aurore":    // touche de piano feutre nordique tres douce
+                    c[(int)Type.Clic] = Creer("Clic", 0.11f, t =>
+                        Feutre(Sol5, t, 0.042f) * 0.17f + Souffle(0.25f) * Note(t, 0.001f, 0.006f) * 0.08f);
+                    break;
+                case "brise":     // petit toc boise sur la caisse d'une guitare
+                    c[(int)Type.Clic] = Creer("Clic", 0.09f, t =>
+                        (Mathf.Sin(Tau * (440f + 90f * Mathf.Exp(-t / 0.008f)) * t) * Note(t, 0.001f, 0.018f) * 0.2f + Guitare(Do6, t - 0.003f, 0.028f) * 0.07f));
+                    break;
+                case "cosmos":    // souffle cristallin aerien
+                    c[(int)Type.Clic] = Creer("Clic", 0.12f, t =>
+                        Verre(Re6, t, 0.045f) * 0.14f + Souffle(0.2f) * Note(t, 0.0015f, 0.008f) * 0.06f);
+                    break;
+                case "bibliotheque": // maillet feutre sur vibraphone
+                    c[(int)Type.Clic] = Creer("Clic", 0.11f, t =>
+                        VibraphoneVoix(Sol5, t, 0.045f) * 0.18f + Souffle(0.28f) * Note(t, 0.0008f, 0.005f) * 0.07f);
+                    break;
+                default:          // Atelier (defaut) : touche studio feutree, ronde et chaleureuse
                     c[(int)Type.Clic] = Creer("Clic", 0.1f, t =>
-                        Mathf.Sin(Tau * (520f * t + 9000f * t * t)) * Note(t, 0.001f, 0.02f) * 0.26f + Marimba(Do6, t - 0.004f, 0.035f) * 0.1f);
+                        Mathf.Sin(Tau * (540f + 60f * Mathf.Exp(-t / 0.008f)) * t) * Note(t, 0.0012f, 0.018f) * 0.17f
+                        + RhodesPluie(Do6, t - 0.003f, 0.032f) * 0.085f
+                        + Souffle(0.25f) * Note(t, 0.0008f, 0.005f) * 0.06f);
                     break;
             }
 

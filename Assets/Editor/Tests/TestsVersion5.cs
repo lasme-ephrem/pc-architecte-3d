@@ -588,7 +588,25 @@ namespace PCArchitecte.Tests
 
             Assert.GreaterOrEqual(Setup.Catalogue.Count, 90);
             Assert.AreEqual(5, Setup.Ambiances.Length);
-            Assert.AreEqual(10, Sons.Palettes.Length);
+            Assert.AreEqual(14, Sons.Palettes.Length);
+            Assert.AreEqual(Sons.Palettes.Length, Sons.Codes.Length);
+            Assert.AreEqual(Sons.Palettes.Length, Sons.Descriptions.Length);
+        }
+
+        [Test]
+        public void V5_DirectionMusicaleDouce_DefautEtQuatreNouvellesAmbiances()
+        {
+            string[] codesDoux = { "atelier", "aurore", "brise", "cosmos", "bibliotheque" };
+            foreach (var code in codesDoux)
+            {
+                int idx = Array.IndexOf(Sons.Codes, code);
+                Assert.GreaterOrEqual(idx, 0, "Palette musicale manquante : " + code);
+                var donnees = Musique.Composer(idx, out int images);
+                float duree = images / (float)Musique.Frequence;
+                Assert.GreaterOrEqual(duree, 50f, code + " doit boucler sur au moins 50 secondes pour ne jamais lasser");
+                Assert.Less(Mathf.Abs(donnees[0] - donnees[donnees.Length - 2]), 0.03f, code + " : raccord boucle gauche");
+                Assert.Less(Mathf.Abs(donnees[1] - donnees[donnees.Length - 1]), 0.03f, code + " : raccord boucle droite");
+            }
         }
 
         [TestCase(ThemeUi.AtelierSombre)]

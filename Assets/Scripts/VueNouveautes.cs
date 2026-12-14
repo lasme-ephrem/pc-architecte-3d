@@ -41,9 +41,9 @@ namespace PCArchitecte
             },
             new PointFort
             {
-                picto = "livre",
-                titre = Tr.T("Guide Masterclass 20 étapes & Notifications"),
-                detail = Tr.T("Parcours complet sur de vrais composants 2026, notifications toast globales pour tes succès et rangs Carrière, et polices haute netteté embarquées."),
+                picto = "son",
+                titre = Tr.T("Nouvelle direction musicale douce & 14 ambiances"),
+                detail = Tr.T("Musique par défaut « Atelier » entièrement recomposée (piano feutré, guitare douce, nappes velours) + 4 nouvelles ambiances calmes : Aurore Boréale, Brise d'Été, Nébuleuse Douce et Bibliothèque & Bois."),
                 couleur = Palette.AccentIA
             }
         };

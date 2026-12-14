@@ -224,9 +224,15 @@ namespace PCArchitecte
                     marque.pickingMode = PickingMode.Ignore;
                     tete.Add(marque);
                 }
-                else if (i >= 8)
+                else if (i == 0)
                 {
-                    var nouv = Ui.Badge("V5", Palette.AccentIA);
+                    var def = Ui.Badge(Tr.T("Par défaut"), Palette.Valide);
+                    def.pickingMode = PickingMode.Ignore;
+                    tete.Add(def);
+                }
+                else if (i >= 10)
+                {
+                    var nouv = Ui.Badge(Tr.T("Nouveau"), Palette.AccentIA);
                     nouv.pickingMode = PickingMode.Ignore;
                     tete.Add(nouv);
                 }
