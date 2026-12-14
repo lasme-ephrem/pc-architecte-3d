@@ -36,6 +36,7 @@ namespace PCArchitecte
             Formes.CouleurEclairage = CouleursEclairage[Mathf.Clamp(r.couleurEclairage, 0, CouleursEclairage.Length - 1)];
             AppliquerTexte();
             AppliquerQualite();
+            AppliquerAffichage();
         }
 
         public static void ChoisirTheme(ThemeUi theme)
@@ -98,17 +99,35 @@ namespace PCArchitecte
             atelier?.RafraichirModeles();
         }
 
+        // Applique le vrai plein ecran exclusif (ExclusiveFullScreen) ou le mode fenetre 1600x900.
+        // Force aussi le mode au demarrage pour ecraser un eventuel mode fenetre sans bordure memorise par une version precedente.
+        public static void AppliquerAffichage()
+        {
+            if (Application.isEditor || Application.isBatchMode || ControleVisuel.Demande) return;
+            var r = Sauvegardes.Reglages;
+            if (r.pleinEcran)
+            {
+                var info = Screen.mainWindowDisplayInfo;
+                int w = info.width > 0 ? info.width : Screen.currentResolution.width;
+                int h = info.height > 0 ? info.height : Screen.currentResolution.height;
+                if (w <= 0 || h <= 0) { w = 1920; h = 1080; }
+                if (info.refreshRate.denominator > 0)
+                    Screen.SetResolution(w, h, FullScreenMode.ExclusiveFullScreen, info.refreshRate);
+                else
+                    Screen.SetResolution(w, h, FullScreenMode.ExclusiveFullScreen);
+            }
+            else
+            {
+                Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            }
+        }
+
         public static void BasculerPleinEcran()
         {
             var r = Sauvegardes.Reglages;
             r.pleinEcran = !r.pleinEcran;
             Sauvegardes.EnregistrerReglages();
-            if (r.pleinEcran)
-            {
-                var ecran = Screen.currentResolution;
-                Screen.SetResolution(ecran.width, ecran.height, FullScreenMode.FullScreenWindow);
-            }
-            else Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            AppliquerAffichage();
         }
     }
 }

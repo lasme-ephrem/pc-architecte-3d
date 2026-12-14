@@ -103,6 +103,11 @@ namespace PCArchitecte
 
             if (Visite)
             {
+                // 4b. Vue arriere Cables (F5) : verifie que le mur arriere est masque et le plateau eclaire (jamais noir)
+                if (a.Orbite != null) a.Orbite.AllerPreset(AngleCamera.ArriereCables, instantane: true);
+                yield return Photo("cables-arriere", 0.9f);
+                if (a.Orbite != null) a.Orbite.AllerPreset(AngleCamera.TroisQuarts, instantane: true);
+
                 // 5. Vision Thermique Infrarouge 3D
                 if (a.Thermique != null) a.Thermique.Activer(true);
                 yield return Photo("thermique", 1.1f);
@@ -197,6 +202,16 @@ namespace PCArchitecte
                 a.AllerA(EtatJeu.Titre);
                 a.CommencerTutoriel();
                 yield return Photo("guide", 1.2f);
+                a.Tutoriel.Arreter();
+
+                // 20b. Gestes verts en montage partiel (pate thermique, levier, clips, vis, cables verts cliquables)
+                a.AllerA(EtatJeu.Atelier);
+                a.Config.Vider();
+                foreach (var id in "boitier-pano-noir alim-1000-atx31 cm-x870e cpu-9800x3d ram-32-7200 ssd-2-wd gpu-5070ti".Split(' '))
+                    a.Config.Installer(Catalogue.Trouver(id));
+                a.Selectionner(Emplacement.Refroidissement);
+                if (a.Orbite != null) a.Orbite.AllerPreset(AngleCamera.FaceVitre, instantane: true);
+                yield return Photo("gestes", 1.0f);
 
                 // 21. Introduction cinematique 5.1 (instant heroique t = 3.8 s)
                 a.AllerA(EtatJeu.Intro);

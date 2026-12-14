@@ -927,6 +927,105 @@ namespace PCArchitecte.Tests
 
             string script = System.IO.File.ReadAllText("Outils/installateur/creer_installateur.ps1");
             Assert.IsTrue(script.Contains(".sha256"), "creer_installateur.ps1 doit produire un fichier .sha256");
+            Assert.IsTrue(script.Contains("/win32manifest:"), "creer_installateur.ps1 doit embarquer un manifeste Windows 10/11");
+
+            string manifeste = System.IO.File.ReadAllText("Outils/installateur/installateur.manifest");
+            Assert.IsTrue(manifeste.Contains("{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}"), "Le manifeste doit declarer Windows 10/11 pour desactiver PCA");
+            Assert.IsTrue(manifeste.Contains("asInvoker"), "Le manifeste doit declarer asInvoker");
+        }
+
+        [Test]
+        public void V5_PleinEcranExclusif_ActifDansProjetEtReglages()
+        {
+            Assert.AreEqual(FullScreenMode.ExclusiveFullScreen, UnityEditor.PlayerSettings.fullScreenMode,
+                "PC Architecte doit utiliser le vrai plein ecran exclusif (ExclusiveFullScreen)");
+            string reglages = System.IO.File.ReadAllText("Assets/Scripts/Reglages.cs");
+            Assert.IsTrue(reglages.Contains("FullScreenMode.ExclusiveFullScreen"), "Reglages.cs doit appliquer ExclusiveFullScreen");
+            Assert.IsFalse(reglages.Contains("FullScreenMode.FullScreenWindow"), "Reglages.cs ne doit plus utiliser FullScreenWindow");
+        }
+
+        static Material InitialiserFormesPourTest()
+        {
+            var baseRel = Resources.Load<Material>("BaseRelief");
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard") ?? (baseRel != null ? baseRel.shader : null);
+            var mat = baseRel != null ? new Material(baseRel) : new Material(shader);
+            Formes.Initialiser(mat, mat);
+            return mat;
+        }
+
+        [Test]
+        public void V5_Finitions_ReperesPrecisLibellesCourtsEtVisuelRangerCables()
+        {
+            var c = TestsRegles.Monter(PcGamerV5);
+            // Pate thermique : le repere doit etre centre sur le socket (et non decale de 60 cm)
+            float distPate = Vector3.Distance(ModelesFinitions.PositionRepere(Finition.PateThermique, c), ModelesPieces.PositionSocket);
+            Assert.LessOrEqual(distPate, 0.25f, "PositionRepere(PateThermique) trop eloignee du CPU : " + distPate);
+
+            // Vis carte graphique : le repere doit etre pres des vis d'equerre (-2.2, 2.39, 0.22)
+            float distVisGpu = Vector3.Distance(ModelesFinitions.PositionRepere(Finition.VisCarteGraphique, c), new Vector3(-2.2f, 2.39f, 0.22f));
+            Assert.LessOrEqual(distVisGpu, 0.35f, "PositionRepere(VisCarteGraphique) trop eloignee des vis : " + distVisGpu);
+
+            // RangerCables doit construire une geometrie 3D cliquable (goulottes & sangles velcro)
+            var mat = InitialiserFormesPourTest();
+            var racine = new GameObject("TestRangerCables");
+            try
+            {
+                ModelesFinitions.Construire(Finition.RangerCables, c, racine.transform);
+                var rendus = racine.GetComponentsInChildren<Renderer>();
+                Assert.GreaterOrEqual(rendus.Length, 4, "Finition.RangerCables doit construire des sangles/goulottes 3D visibles");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(racine);
+                UnityEngine.Object.DestroyImmediate(mat);
+            }
+
+            // Chaque finition doit avoir un libelle court distinct et traduit en anglais
+            Tr.Choisir("en");
+            var francais = new Regex("[éèêàùçœ]");
+            var nonTraduits = new List<string>();
+            foreach (var f in Finitions.Toutes)
+            {
+                string lib = ModelesFinitions.LibelleCourt(f);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(lib), "LibelleCourt vide pour " + f);
+                if (francais.IsMatch(lib)) nonTraduits.Add(f + ":" + lib);
+            }
+            Tr.Choisir("fr");
+            Assert.IsEmpty(nonTraduits, "LibelleCourt non traduits en EN : " + string.Join(" | ", nonTraduits));
+        }
+
+        [Test]
+        public void V5_DecorArriere_SepareMurEtMasqueEnVueCables()
+        {
+            var mat = InitialiserFormesPourTest();
+            var racine = new GameObject("TestDecorArriere");
+            try
+            {
+                Decor.Construire(racine.transform);
+                Assert.GreaterOrEqual(Decor.NombreMursArriere, 1, "Le mur arriere doit etre separe de l'etabli pour la vue ArriereCables");
+
+                // Camera devant le PC : mur arriere visible
+                Decor.AdapterPourCamera(new Vector3(0f, 2.2f, -10f));
+                Assert.IsTrue(Decor.MurArriereVisible, "Le mur arriere doit etre visible depuis l'avant");
+
+                // Camera derriere le PC (preset ArriereCables / F5) : mur arriere masque, etabli conserve
+                Decor.AdapterPourCamera(new Vector3(-4.5f, 4.4f, 7.3f));
+                Assert.IsFalse(Decor.MurArriereVisible, "Le mur arriere doit se masquer quand la camera passe derriere le PC");
+
+                int rendusActifs = 0;
+                foreach (var r in racine.GetComponentsInChildren<MeshRenderer>(false))
+                    if (r.gameObject.activeInHierarchy) rendusActifs++;
+                Assert.GreaterOrEqual(rendusActifs, 1, "L'etabli doit rester visible quand le mur arriere est masque");
+
+                // Retour a l'avant : le mur reapparait
+                Decor.AdapterPourCamera(new Vector3(0f, 2.2f, -10f));
+                Assert.IsTrue(Decor.MurArriereVisible);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(racine);
+                UnityEngine.Object.DestroyImmediate(mat);
+            }
         }
     }
 }

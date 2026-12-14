@@ -275,7 +275,7 @@ namespace PCArchitecte
 
             P(PhaseGuide.CoeurSilicium, "valide",
                 Tr.T("Verrouiller le levier du socket"),
-                Tr.T("Le processeur est posé mais pas encore en contact électrique : clique l'étiquette verte « Fermer » sur le socket 3D, ou la ligne verte sous Processeur à gauche."),
+                Tr.T("Le processeur est posé mais pas encore en contact électrique : clique l'étiquette verte « Levier socket » sur le socket 3D, ou la ligne verte sous Processeur à gauche."),
                 Tr.T("En vrai montage, on aligne le triangle doré du CPU avec le repère du socket sans jamais forcer, puis le levier ZIF assure la pression uniforme sur les broches."),
                 null, null, AngleCamera.ZoomCpuRam,
                 () => c != null && c.Faite(Finition.LevierSocket));

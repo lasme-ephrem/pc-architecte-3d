@@ -612,10 +612,19 @@ namespace PCArchitecte
 
         public void Faire(Finition f)
         {
+            if (Config.Faite(f))
+            {
+                Dire(Finitions.Role(f), Niveau.Conseil);
+                return;
+            }
             if (!Config.Faire(f))
             {
                 if (f == Finition.PateThermique && Config.PateOubliee)
                     Dire(Tr.T("Trop tard pour la pâte : le refroidisseur est déjà posé. Retire-le d'abord."), Niveau.Attention);
+                else if (f == Finition.RangerCables)
+                    Dire(Tr.T("Branche d'abord tous les câbles verts avant de les ranger derrière le plateau."), Niveau.Attention);
+                else
+                    Dire(Tr.T("Ce geste n'est pas encore disponible à cette étape."), Niveau.Attention);
                 return;
             }
             if (sons) sons.Geste(f);
@@ -931,7 +940,7 @@ namespace PCArchitecte
                     foreach (var c in silhouette.GetComponentsInChildren<Collider>()) Destroy(c);
                     foreach (var l in silhouette.GetComponentsInChildren<Light>()) Destroy(l.gameObject);
                     foreach (var r in silhouette.GetComponentsInChildren<Rotor>()) Destroy(r);
-                    var matiere = Formes.Silhouette(Palette.Accent);
+                    var matiere = Formes.Silhouette(PieceGlissee != null ? Palette.Valide : Palette.Accent, PieceGlissee != null ? 0.36f : 0.25f);
                     foreach (var r in silhouette.GetComponentsInChildren<Renderer>())
                     {
                         var liste = new Material[r.sharedMaterials.Length];
@@ -943,15 +952,17 @@ namespace PCArchitecte
                     silhouette.AddComponent<Pulsation>().matiere = matiere;
                 }
             }
-            // Geste a faire : ce qui sera pose (cable, vis, levier...) apparait en vert transparent, a sa place.
-            // On clique sur cette forme ou sur son etiquette.
-            var vert = Formes.Silhouette(Palette.Valide, 0.42f);
+            // Geste a faire : ce qui sera pose (cable, vis, levier, pate, sangles...) apparait en vert transparent, a sa place.
+            // Chaque forme recoit ses propres MeshColliders + zones spheriques genereuses afin que le clic fonctionne partout.
+            var vert = Formes.Silhouette(Palette.Valide, 0.48f);
             foreach (var f in Finitions.Toutes)
             {
                 // Pendant une panne mystere, aucun geste a faire n'est montre : ce serait donner la reponse.
                 if (!Config.Disponible(f) || Panne.Actif) continue;
                 var geste = Formes.Groupe(racineReperes, "Geste " + Finitions.Nom(f), Vector3.zero);
                 ModelesFinitions.Construire(f, Config, geste.transform);
+                var bornes = new Bounds();
+                bool aBornes = false;
                 foreach (var r in geste.GetComponentsInChildren<Renderer>())
                 {
                     var liste = new Material[r.sharedMaterials.Length];
@@ -959,19 +970,40 @@ namespace PCArchitecte
                     r.sharedMaterials = liste;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     r.receiveShadows = false;
+                    if (aBornes) bornes.Encapsulate(r.bounds);
+                    else { bornes = r.bounds; aBornes = true; }
+
+                    // Assure un collider exact sur chaque maillage vert (pate thermique, cables, vis, clips, sangles).
+                    // Note : Formes.Sphere/Cylindre et Cable mettent Object.Destroy(collider) en file de fin de frame,
+                    // donc GetComponent<Collider>() est encore non-null ici : on ajoute toujours un MeshCollider neuf !
+                    var mf = r.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null && mf.sharedMesh.vertexCount > 0)
+                    {
+                        var mc = r.gameObject.AddComponent<MeshCollider>();
+                        mc.sharedMesh = mf.sharedMesh;
+                    }
                 }
-                // Zone de clic autour du repere, pour les formes trop fines (cables, vis).
+                // Zone de clic genereuse au repere (et au centre visuel s'il differe), pour les formes fines (cables, vis, pate).
+                Vector3 repere = ModelesFinitions.PositionRepere(f, Config);
                 var zone = geste.AddComponent<SphereCollider>();
-                zone.center = ModelesFinitions.PositionRepere(f, Config);
-                zone.radius = 0.2f;
+                zone.center = repere;
+                zone.radius = f == Finition.PateThermique ? 0.34f : 0.36f;
+                if (aBornes && (bornes.center - repere).sqrMagnitude > 0.04f)
+                {
+                    var zoneCentre = geste.AddComponent<SphereCollider>();
+                    zoneCentre.center = geste.transform.InverseTransformPoint(bornes.center);
+                    zoneCentre.radius = Mathf.Clamp(bornes.extents.magnitude * 0.65f, 0.28f, 0.55f);
+                }
                 geste.AddComponent<CibleFinition>().finition = f;
                 var pulsation = geste.AddComponent<Pulsation>();
                 pulsation.matiere = vert;
-                pulsation.fond = 0.4f;
+                pulsation.fond = 0.44f;
             }
         }
 
         // ------------------------------------------------------------ glisser une piece
+
+        Vector2 departGlisser;
 
         // Appele par le catalogue quand on attrape une carte de piece.
         public void CommencerGlisser(Piece p)
@@ -979,6 +1011,9 @@ namespace PCArchitecte
             if (Etat != EtatJeu.Atelier || Comprendre.Actif || p == null) return;
             AnnulerGlisser();
             PieceGlissee = p;
+            var souris = Mouse.current;
+            departGlisser = souris != null ? souris.position.ReadValue() : Vector2.zero;
+            if (Orbite != null) Orbite.verrou = true;
             fantome = ModelesPieces.Construire(p, Config, racineFantome);
             foreach (var c in fantome.GetComponentsInChildren<Collider>()) Destroy(c);
             foreach (var l in fantome.GetComponentsInChildren<Light>()) Destroy(l.gameObject);
@@ -995,7 +1030,7 @@ namespace PCArchitecte
             fantome.transform.localScale = Vector3.one * echelle;
             if (Selection != Vise(p)) Selectionner(p.emplacement);
             if (sons) sons.Jouer(Sons.Type.Saisir);
-            ReconstruireReperes();   // la silhouette prend la forme de la piece glissee
+            ReconstruireReperes();   // la silhouette s'allume en vert pour indiquer la zone de depot
             SuivreSouris();
         }
 
@@ -1004,32 +1039,44 @@ namespace PCArchitecte
             if (fantome) Destroy(fantome);
             fantome = null;
             PieceGlissee = null;
+            if (Orbite != null && Etat == EtatJeu.Atelier) Orbite.verrou = false;
         }
 
         void SuivreSouris()
         {
             var souris = Mouse.current;
             if (fantome == null || souris == null || cam == null) return;
-            // La piece suit le pointeur dans un plan situe juste devant l'ouverture du boitier.
+            // La piece suit le pointeur dans un plan face a la camera passant par la zone cible (marche sous tous les angles, dont vue arriere).
             var rayon = cam.ScreenPointToRay(souris.position.ReadValue());
-            var plan = new Plane(Vector3.back, new Vector3(0, 0, -1.6f));
-            if (!plan.Raycast(rayon, out float d)) return;
+            Vector3 ancre = PieceGlissee != null
+                ? ModelesPieces.PositionRepere(Vise(PieceGlissee), Config)
+                : new Vector3(0f, 2.2f, 0f);
+            var plan = new Plane(-cam.transform.forward, ancre);
+            if (!plan.Raycast(rayon, out float d) || d < 0.5f) return;
             Vector3 point = rayon.GetPoint(d);
             fantome.transform.position = point - centreFantome * fantome.transform.localScale.x;
         }
 
-        // Fin du glisser : la piece est montee si elle est lachee sur la vue 3D.
+        // Fin du glisser : la piece est montee si elle est lachee sur la vue 3D ou sur une etiquette de zone verte/libre.
         public void Deposer(Vector2 pos)
         {
             var piece = PieceGlissee;
+            float distancePx = (pos - departGlisser).magnitude;
             AnnulerGlisser();
-            // Relachee sur un panneau : on la repose dans le catalogue, sans rien dire.
-            if (piece == null || InterfaceAtelier.PointeurSurInterface(pos))
+            if (piece == null) return;
+            // Relachee sur un panneau d'interface (catalogue, menu, diagnostic) : on repose dans le catalogue.
+            if (InterfaceAtelier.PointeurSurPanneau(pos, out var etiquetteVisee))
             {
-                if (sons && piece != null) sons.Jouer(Sons.Type.Lacher);
+                if (sons) sons.Jouer(Sons.Type.Lacher);
+                if (distancePx < 14f)
+                    Dire(Tr.T("Maintiens le clic sur « Glisser » et relâche au-dessus du PC 3D (ou clique « Installer »)."), Niveau.Conseil);
                 ReconstruireReperes();
                 return;
             }
+            // Si le joueur lache directement sur l'etiquette d'un emplacement compatible (ex. 2e carte graphique), on vise cet emplacement.
+            if (etiquetteVisee.HasValue && (etiquetteVisee.Value == piece.emplacement
+                || (etiquetteVisee.Value == Emplacement.CarteGraphique2 && piece.emplacement == Emplacement.CarteGraphique)))
+                Selection = etiquetteVisee.Value;
             if (!Installer(piece)) ReconstruireReperes();
         }
 
@@ -1074,20 +1121,32 @@ namespace PCArchitecte
                 Cliquer(pos);
         }
 
-        // Agit sur ce qui se trouve sous ce point de l'ecran.
+        // Agit sur ce qui se trouve sous ce point de l'ecran :
+        // on traverse tous les colliders pour donner priorite absolue aux gestes verts (pate, cables, vis, levier, clips)
+        // meme s'ils se trouvent derriere un montant de boitier, un radiateur ou une carte graphique.
         public void Cliquer(Vector2 pos)
         {
-            if (!Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 100f)) return;
-            var geste = touche.collider.GetComponentInParent<CibleFinition>();
-            if (geste != null)
+            var touches = Physics.RaycastAll(cam.ScreenPointToRay(pos), 100f);
+            if (touches == null || touches.Length == 0) return;
+            Array.Sort(touches, (a, b) => a.distance.CompareTo(b.distance));
+
+            for (int i = 0; i < touches.Length; i++)
             {
-                Faire(geste.finition);
+                var geste = touches[i].collider.GetComponentInParent<CibleFinition>();
+                if (geste != null)
+                {
+                    Faire(geste.finition);
+                    return;
+                }
+            }
+            for (int i = 0; i < touches.Length; i++)
+            {
+                var cible = touches[i].collider.GetComponentInParent<CibleEmplacement>();
+                if (cible == null) continue;
+                if (Comprendre.Actif) Comprendre.OuvrirInterieur(cible.emplacement);
+                else Selectionner(cible.emplacement);
                 return;
             }
-            var cible = touche.collider.GetComponentInParent<CibleEmplacement>();
-            if (cible == null) return;
-            if (Comprendre.Actif) Comprendre.OuvrirInterieur(cible.emplacement);
-            else Selectionner(cible.emplacement);
         }
     }
 }

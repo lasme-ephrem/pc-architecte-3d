@@ -3651,3 +3651,27 @@ Par défaut	Default
 Nouveau	New
 Nouvelle direction musicale douce & 14 ambiances	New gentle musical direction & 14 atmospheres
 Musique par défaut « Atelier » entièrement recomposée (piano feutré, guitare douce, nappes velours) + 4 nouvelles ambiances calmes : Aurore Boréale, Brise d'Été, Nébuleuse Douce et Bibliothèque & Bois.	Completely recomposed default "Workshop" soundtrack (felt piano, soft guitar, velvet pads) plus 4 new calm atmospheres: Northern Lights, Summer Breeze, Soft Nebula, and Wood & Study.
+Levier socket	Socket lever
+Clips RAM	RAM clips
+Vis SSD	SSD screw
+Vis GPU	GPU screws
+Câble 24 br.	24-pin cable
+Câble CPU	CPU cable
+Câble GPU	GPU cable
+Câble GPU 2	GPU 2 cable
+Câble ventilos	Fan cable
+Câble disque	Drive cable
+Câble écran	Display cable
+Ranger câbles	Tidy cables
+Branche d'abord tous les câbles verts avant de les ranger derrière le plateau.	Plug in all green cables first before routing them behind the tray.
+Ce geste n'est pas encore disponible à cette étape.	This step is not available yet.
+Maintiens le clic sur « Glisser » et relâche au-dessus du PC 3D (ou clique « Installer »).	Hold click on 'Drag' and release over the 3D PC (or click 'Install').
+Relâche ici : {0}	Drop here: {0}
+Le processeur est posé mais pas encore en contact électrique : clique l'étiquette verte « Levier socket » sur le socket 3D, ou la ligne verte sous Processeur à gauche.	The CPU is seated but not yet locked in: click the green 'Socket lever' label on the 3D socket, or the green line under Processor on the left.
+Plein écran exclusif natif (recommandé) ou fenêtre 1600×900.	Native exclusive fullscreen (recommended) or 1600×900 window.
+Vue Câbles éclairée, clics verts & glisser-déposer corrigés	Lit Cable View, green clicks & drag-and-drop fixed
+L'arrière du boîtier (F5) efface automatiquement le mur avec un éclairage studio dédié, tous les gestes verts 3D (pâte thermique, vis, câbles, rangement) répondent au clic partout, et le glisser-déposer fonctionne directement sur les zones vertes.	The rear view (F5) automatically hides the back wall with dedicated studio lighting, all 3D green gestures (thermal paste, screws, cables, routing) respond to clicks everywhere, and drag-and-drop works directly onto green slots.
+Vrai plein écran exclusif & installateur Windows 11	True Exclusive Fullscreen & Windows 11 installer
+Mode plein écran exclusif natif (au lieu du fenêtré sans bordure) et manifeste Windows 10/11 signé sur l'installateur pour supprimer définitivement l'alerte de compatibilité.	Native exclusive fullscreen mode (instead of borderless window) and Windows 10/11 compatibility manifest on the installer to permanently eliminate the compatibility assistant prompt.
+Intro cinématique, Passeport d'Architecte & MàJ auto	Cinematic intro, Architect Passport & Auto-Update
+Introduction studio 3D, assistant de création de compte, suivi du temps d'atelier et mises à jour automatiques vérifiées SHA-256 via GitHub.	3D studio introduction, account creation wizard, workshop session tracking and SHA-256 verified automatic updates via GitHub.

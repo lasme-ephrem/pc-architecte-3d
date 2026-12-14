@@ -107,9 +107,9 @@ namespace PCArchitecte
                     break;
                 case AngleCamera.ArriereCables:
                     lacetMaxPreset = 175f;
-                    cible = new Vector3(-0.25f, 2.1f, 0.3f);
+                    cible = new Vector3(-0.15f, 1.65f, 0.45f);
                     lacetVise = 148f;
-                    tangageVise = 14f;
+                    tangageVise = 15f;
                     distanceVisee = 10.6f;
                     break;
                 case AngleCamera.Dessus:
@@ -294,6 +294,7 @@ namespace PCArchitecte
             float recul = distance * (1f - 0.42f * partRegard);
             transform.position = visee - rotation * Vector3.forward * recul;
             transform.rotation = rotation;
+            Decor.AdapterPourCamera(transform.position);
         }
     }
 }

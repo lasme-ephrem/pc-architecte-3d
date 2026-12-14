@@ -75,7 +75,7 @@ namespace PCArchitecte
                         Reglages.AppliquerQualite();
                         rafraichir();
                     }));
-                Rangee(contenu, Tr.T("Affichage"), null, Ui.Onglets(new[] { Tr.T("Plein écran"), Tr.T("Fenêtre") }, r.pleinEcran ? 0 : 1, i =>
+                Rangee(contenu, Tr.T("Affichage"), Tr.T("Plein écran exclusif natif (recommandé) ou fenêtre 1600×900."), Ui.Onglets(new[] { Tr.T("Plein écran"), Tr.T("Fenêtre") }, r.pleinEcran ? 0 : 1, i =>
                 {
                     if ((i == 0) != r.pleinEcran) Reglages.BasculerPleinEcran();
                     rafraichir();

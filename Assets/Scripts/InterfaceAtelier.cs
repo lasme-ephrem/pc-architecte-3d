@@ -26,7 +26,7 @@ namespace PCArchitecte
 
         UIDocument document;
         Camera cam;
-        VisualElement bandeauHaut, zoneMilieu, blocObjectif, blocTelemetrie, coucheEtiquettes, coucheReperes, coucheEclatee, coucheThermique, panneauGuide, coucheModale, corpsBas, barreCamera, legendeThermique;
+        VisualElement bandeauHaut, zoneMilieu, panneauGauche, panneauDroite, panneauBas, blocObjectif, blocTelemetrie, coucheEtiquettes, coucheReperes, coucheEclatee, coucheThermique, panneauGuide, coucheModale, corpsBas, barreCamera, legendeThermique;
         Label texteBudget, bulle, labelWatts, labelScoreTel, labelPerfTel;
         Button boutonMonter, boutonComprendre, boutonAcademie, boutonGamer, boutonIA, boutonAllumer, boutonEcran, boutonConfig, boutonReplier;
         readonly Dictionary<Noeud, Label> etiquettes = new Dictionary<Noeud, Label>();
@@ -102,6 +102,47 @@ namespace PCArchitecte
             var p = RuntimePanelUtils.ScreenToPanel(racine.panel, new Vector2(positionEcran.x, Screen.height - positionEcran.y));
             var dessous = racine.panel.Pick(p);
             return dessous != null && dessous != racine;
+        }
+
+        // Vrai uniquement si le pointeur est au-dessus d'un panneau HUD bloquant (catalogue, etapes, bandeau, diagnostic, modale).
+        // Lacher une piece glissee sur une etiquette flottante de la couche 3D (coucheReperes : zone libre / verte) est un depot 3D valide !
+        public static bool PointeurSurPanneau(Vector2 positionEcran, out Emplacement? etiquetteVisee)
+        {
+            etiquetteVisee = null;
+            if (instance == null || instance.document == null) return false;
+            var racine = instance.document.rootVisualElement;
+            if (racine?.panel == null) return false;
+            var p = RuntimePanelUtils.ScreenToPanel(racine.panel, new Vector2(positionEcran.x, Screen.height - positionEcran.y));
+            var dessous = racine.panel.Pick(p);
+            if (dessous == null || dessous == racine) return false;
+
+            // Verifie si on lache directement sur une etiquette flottante de la vue 3D (emplacement libre ou geste vert).
+            for (var e = dessous; e != null && e != racine; e = e.parent)
+            {
+                if (e == instance.coucheReperes)
+                {
+                    foreach (var paire in instance.etiquettesLibres)
+                    {
+                        if (dessous == paire.Value || EstDescendant(dessous, paire.Value))
+                        {
+                            etiquetteVisee = paire.Key;
+                            break;
+                        }
+                    }
+                    return false;
+                }
+                if (e == instance.coucheEtiquettes || e == instance.coucheEclatee || e == instance.coucheThermique
+                    || e == instance.bulle || e == instance.aide || e == instance.indicePhoto)
+                    return false;
+            }
+            return true;
+        }
+
+        static bool EstDescendant(VisualElement enfant, VisualElement ancetre)
+        {
+            for (var x = enfant; x != null; x = x.parent)
+                if (x == ancetre) return true;
+            return false;
         }
 
         public static void ToutReconstruire()
@@ -191,6 +232,8 @@ namespace PCArchitecte
                 Ui.Remplissage(b, 9, 3);
                 Ui.Border(b, 1, Palette.OrAccent);
                 Ui.Arrondir(b, 12);
+                b.RegisterCallback<MouseEnterEvent>(_ => b.userData = true);
+                b.RegisterCallback<MouseLeaveEvent>(_ => b.userData = false);
                 b.style.display = DisplayStyle.None;
                 coucheReperes.Add(b);
                 etiquettesLibres[e] = b;
@@ -204,11 +247,16 @@ namespace PCArchitecte
                 b.style.position = Position.Absolute;
                 b.style.fontSize = 12;
                 b.style.unityFontStyleAndWeight = FontStyle.Bold;
-                Ui.Remplissage(b, 9, 3);
-                Ui.Border(b, 1, Palette.Valide);
-                b.style.backgroundColor = Palette.Alpha(Color.Lerp(Palette.Valide, Ui.Encre, 0.82f), 0.96f);
+                Ui.Remplissage(b, 10, 4);
+                Ui.Border(b, 1.5f, Palette.Valide);
+                Color fondRepos = Palette.Alpha(Color.Lerp(Palette.Valide, Ui.Encre, 0.78f), 0.96f);
+                Color fondSurvol = Palette.Valide;
+                b.style.backgroundColor = fondRepos;
                 b.style.color = Palette.Valide;
-                Ui.Arrondir(b, 12);
+                Ui.Arrondir(b, 13);
+                Ui.Douceur(b, 0.1f);
+                b.RegisterCallback<MouseEnterEvent>(_ => { b.userData = true; b.style.backgroundColor = fondSurvol; b.style.color = Ui.TexteSurAccent; });
+                b.RegisterCallback<MouseLeaveEvent>(_ => { b.userData = false; b.style.backgroundColor = fondRepos; b.style.color = Palette.Valide; });
                 b.style.display = DisplayStyle.None;
                 coucheReperes.Add(b);
                 etiquettesGestes[f] = b;
@@ -402,6 +450,7 @@ namespace PCArchitecte
 
             // Gauche : etapes du montage (ou scenarios Comprendre)
             var gauche = Ui.Panneau();
+            panneauGauche = gauche;
             Ui.Remplissage(gauche, 12, 12);
             gauche.style.width = 320;
             gauche.style.flexShrink = 0;
@@ -493,6 +542,7 @@ namespace PCArchitecte
             basCentre.Add(aide);
 
             var bas = Ui.Panneau();
+            panneauBas = bas;
             Ui.Remplissage(bas, 14, 10);
             basCentre.Add(bas);
             var enTete = Ui.Ligne();
@@ -534,6 +584,7 @@ namespace PCArchitecte
 
             // Droite : catalogue de la famille selectionnee
             var droite = Ui.Panneau();
+            panneauDroite = droite;
             Ui.Remplissage(droite, 12, 12);
             droite.style.width = 418;
             droite.style.flexShrink = 0;
@@ -898,6 +949,69 @@ namespace PCArchitecte
             }
         }
 
+        Rect ZoneLibre3D()
+        {
+            var rootBounds = document.rootVisualElement.worldBound;
+            float xMin = panneauGauche != null && panneauGauche.worldBound.width > 10f ? panneauGauche.worldBound.xMax + 10f : 340f;
+            float xMax = panneauDroite != null && panneauDroite.worldBound.width > 10f ? panneauDroite.worldBound.xMin - 10f : Mathf.Max(xMin + 240f, rootBounds.width - 440f);
+            float yMin = bandeauHaut != null && bandeauHaut.worldBound.height > 10f ? bandeauHaut.worldBound.yMax + 8f : 74f;
+            if (barreCamera != null && barreCamera.style.display != DisplayStyle.None && barreCamera.worldBound.height > 4f)
+                yMin = Mathf.Max(yMin, barreCamera.worldBound.yMax + 8f);
+            if (panneauGuide != null && panneauGuide.style.display != DisplayStyle.None && panneauGuide.worldBound.height > 4f)
+                yMin = Mathf.Max(yMin, panneauGuide.worldBound.yMax + 8f);
+            float yMax = rootBounds.height > 100f ? rootBounds.height - 20f : 900f;
+            if (panneauBas != null && panneauBas.worldBound.height > 10f)
+                yMax = Mathf.Min(yMax, panneauBas.worldBound.yMin - 8f);
+            if (barreOutils != null && barreOutils.style.display != DisplayStyle.None && barreOutils.worldBound.height > 4f)
+                yMax = Mathf.Min(yMax, barreOutils.worldBound.yMin - 8f);
+            if (aide != null && aide.style.display != DisplayStyle.None && !string.IsNullOrEmpty(aide.text) && aide.worldBound.height > 4f)
+                yMax = Mathf.Min(yMax, aide.worldBound.yMin - 6f);
+            if (yMax < yMin + 40f) yMax = yMin + 40f;
+            if (xMax < xMin + 120f) xMax = xMin + 120f;
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        static bool PlacerEtiquetteDansZone(Button b, Vector2 p, Rect zone, List<Rect> posees)
+        {
+            float largeur = float.IsNaN(b.resolvedStyle.width) || b.resolvedStyle.width < 20f ? 132f : b.resolvedStyle.width;
+            float hauteur = float.IsNaN(b.resolvedStyle.height) || b.resolvedStyle.height < 16f ? 26f : b.resolvedStyle.height;
+
+            // Si le joueur survole deja cette etiquette, on fige sa position dans la zone libre pour qu'elle ne glisse jamais sous son clic.
+            if (b.userData is bool survole && survole && !float.IsNaN(b.resolvedStyle.left) && !float.IsNaN(b.resolvedStyle.top))
+            {
+                float fx = Mathf.Clamp(b.resolvedStyle.left, zone.xMin, Mathf.Max(zone.xMin, zone.xMax - largeur));
+                float fy = Mathf.Clamp(b.resolvedStyle.top, zone.yMin, Mathf.Max(zone.yMin, zone.yMax - hauteur));
+                posees.Add(new Rect(fx, fy, largeur, hauteur));
+                b.style.left = Mathf.Round(fx);
+                b.style.top = Mathf.Round(fy);
+                return true;
+            }
+
+            float x = Mathf.Clamp(p.x - largeur * 0.5f, zone.xMin, Mathf.Max(zone.xMin, zone.xMax - largeur));
+            float y = Mathf.Clamp(p.y - hauteur * 0.5f, zone.yMin, Mathf.Max(zone.yMin, zone.yMax - hauteur));
+            var place = new Rect(x, y, largeur, hauteur);
+
+            // Evite les chevauchements entre etiquettes en essayant en dessous puis au-dessus, toujours dans la zone libre 3D.
+            int[] decalages = { 0, 1, -1, 2, -2, 3, -3, 4, -4 };
+            bool trouve = false;
+            foreach (int d in decalages)
+            {
+                float cy = Mathf.Clamp(y + d * (hauteur + 4f), zone.yMin, Mathf.Max(zone.yMin, zone.yMax - hauteur));
+                var essai = new Rect(x, cy, largeur, hauteur);
+                if (!posees.Exists(r => r.Overlaps(essai)))
+                {
+                    place = essai;
+                    trouve = true;
+                    break;
+                }
+            }
+            if (!trouve) place.y = Mathf.Clamp(place.y, zone.yMin, Mathf.Max(zone.yMin, zone.yMax - hauteur));
+            posees.Add(place);
+            b.style.left = Mathf.Round(place.x);
+            b.style.top = Mathf.Round(place.y);
+            return true;
+        }
+
         void PlacerReperes()
         {
             PlacerEclatee();
@@ -906,50 +1020,57 @@ namespace PCArchitecte
             bool visibles = atelier.ReperesVisibles && panneauFlottant.style.display == DisplayStyle.None && coucheModale.style.display == DisplayStyle.None;
             coucheReperes.style.display = visibles ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visibles || cam == null || coucheReperes.panel == null) return;
+            var zone = ZoneLibre3D();
             var posees = new List<Rect>();
-            if (panneauGuide.style.display == DisplayStyle.Flex) posees.Add(panneauGuide.worldBound);
+            bool enGlisser = atelier.PieceGlissee != null;
             foreach (var paire in etiquettesLibres)
             {
                 var b = paire.Value;
-                bool libre = (paire.Key == atelier.Selection || Catalogue.Indispensable(paire.Key) ||
-                    atelier.PieceGlissee?.emplacement == paire.Key) && atelier.EstLibre(paire.Key);
-                b.style.display = libre ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!libre) continue;
+                bool cibleGlisser = enGlisser && (atelier.PieceGlissee.emplacement == paire.Key
+                    || (paire.Key == Emplacement.CarteGraphique2 && atelier.PieceGlissee.emplacement == Emplacement.CarteGraphique));
+                bool libre = (paire.Key == atelier.Selection || Catalogue.Indispensable(paire.Key) || cibleGlisser)
+                    && atelier.EstLibre(paire.Key);
+                if (!libre) { b.style.display = DisplayStyle.None; continue; }
+
+                Vector3 monde = ModelesPieces.PositionRepere(paire.Key, atelier.Config);
+                Vector3 vp = cam.WorldToViewportPoint(monde);
+                if (vp.z <= 0.08f || vp.x < -0.25f || vp.x > 1.25f || vp.y < -0.25f || vp.y > 1.25f)
+                {
+                    b.style.display = DisplayStyle.None;
+                    continue;
+                }
+                b.style.display = DisplayStyle.Flex;
                 bool choisi = paire.Key == atelier.Selection;
-                string texte = choisi ? Tr.T("{0} : pose une pièce ici", Catalogue.Nom(paire.Key)) : "+ " + Catalogue.Nom(paire.Key);
+                string texte = cibleGlisser
+                    ? Tr.T("Relâche ici : {0}", Catalogue.Nom(paire.Key))
+                    : choisi ? Tr.T("{0} : pose une pièce ici", Catalogue.Nom(paire.Key)) : "+ " + Catalogue.Nom(paire.Key);
                 if (b.text != texte) b.text = texte;
-                Color bord = choisi ? Palette.Accent : Palette.OrAccent;
-                b.style.color = choisi ? Ui.TexteSurAccent : Palette.OrAccent;
-                b.style.backgroundColor = choisi ? Palette.Accent : Ui.Fond;
-                Ui.Border(b, 1, bord);
-                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesPieces.PositionRepere(paire.Key, atelier.Config), cam);
-                float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
-                var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
-                for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
-                if (panneauGuide.style.display == DisplayStyle.Flex && panneauGuide.worldBound.Overlaps(place)) { b.style.display = DisplayStyle.None; continue; }
-                posees.Add(place);
-                b.style.left = place.x;
-                b.style.top = place.y;
+                Color bord = cibleGlisser ? Palette.Valide : choisi ? Palette.Accent : Palette.OrAccent;
+                b.style.color = cibleGlisser || choisi ? Ui.TexteSurAccent : Palette.OrAccent;
+                b.style.backgroundColor = cibleGlisser ? Palette.Valide : choisi ? Palette.Accent : Ui.Fond;
+                Ui.Border(b, cibleGlisser ? 1.5f : 1f, bord);
+                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, monde, cam);
+                PlacerEtiquetteDansZone(b, p, zone, posees);
             }
             foreach (var paire in etiquettesGestes)
             {
                 var b = paire.Value;
                 bool aFaire = atelier.Config.Disponible(paire.Key);
-                b.style.display = aFaire ? DisplayStyle.Flex : DisplayStyle.None;
-                if (!aFaire) continue;
-                string nom = Finitions.Nom(paire.Key);
-                int espace = nom.IndexOf(' ');
-                string texte = espace > 0 ? nom.Substring(0, espace) : nom;
+                if (!aFaire) { b.style.display = DisplayStyle.None; continue; }
+
+                Vector3 monde = ModelesFinitions.PositionRepere(paire.Key, atelier.Config);
+                Vector3 vp = cam.WorldToViewportPoint(monde);
+                if (vp.z <= 0.08f || vp.x < -0.25f || vp.x > 1.25f || vp.y < -0.25f || vp.y > 1.25f)
+                {
+                    b.style.display = DisplayStyle.None;
+                    continue;
+                }
+                b.style.display = DisplayStyle.Flex;
+                string texte = ModelesFinitions.LibelleCourt(paire.Key);
                 if (b.text != texte) b.text = texte;
-                b.tooltip = nom;
-                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, ModelesFinitions.PositionRepere(paire.Key, atelier.Config), cam);
-                float largeur = float.IsNaN(b.resolvedStyle.width) ? 0 : b.resolvedStyle.width;
-                var place = new Rect(p.x - largeur * 0.5f, p.y - 12, largeur, 24);
-                for (int essai = 0; essai < 4 && posees.Exists(r => r.Overlaps(place)); essai++) place.y += 26;
-                if (panneauGuide.style.display == DisplayStyle.Flex && panneauGuide.worldBound.Overlaps(place)) { b.style.display = DisplayStyle.None; continue; }
-                posees.Add(place);
-                b.style.left = place.x;
-                b.style.top = place.y;
+                b.tooltip = Finitions.Nom(paire.Key);
+                Vector2 p = RuntimePanelUtils.CameraTransformWorldToPanel(coucheReperes.panel, monde, cam);
+                PlacerEtiquetteDansZone(b, p, zone, posees);
             }
         }
 

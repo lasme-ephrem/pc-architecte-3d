@@ -1,5 +1,24 @@
 # Notes de version
 
+## 5.1.2 · Correctifs Montage 3D, Vue Câbles, Plein Écran Exclusif & Windows 11 (14 décembre 2026)
+
+Passe complète de fiabilité sur les interactions 3D de montage, l'affichage plein écran et l'installateur Windows :
+
+- **Vue arrière « Câbles » (`F5`) & Rangement des câbles corrigés (`Decor.cs`, `CameraOrbite.cs`, `ModelesFinitions.cs`)** :
+  - Séparation automatique du mur arrière de l'atelier (`MurArriere`) : lorsque la caméra passe derrière le PC (`z > 3,4`), le mur s'efface sans masquer l'établi ni le boîtier — **plus aucun écran noir**.
+  - Ajout d'un **éclairage studio arrière dédié** (plateau arrière + panneau I/O) qui s'intensifie automatiquement en vue arrière.
+  - Ajout d'une véritable géométrie 3D (goulottes, sangles velcro et passe-câbles) pour le geste **Ranger les câbles derrière le plateau**.
+- **Tous les gestes verts 3D & étiquettes vertes cliquables partout (`Atelier.cs`, `ModelesFinitions.cs`, `InterfaceAtelier.cs`, `Pointeur.cs`, `Tutoriel.cs`)** :
+  - Ajout systématique de `MeshCollider` + zones sphériques généreuses sur **les 13 gestes verts 3D** (dont la **pâte thermique**, les **7 câbles** et les **vis SSD/GPU** dont les colliders étaient absents ou décalés de 60 à 140 cm).
+  - Passage au `Physics.RaycastAll` avec priorité absolue sur `CibleFinition` pour qu'aucun montant de boîtier, radiateur ou GPU ne bloque le clic.
+  - Étiquettes vertes 2D nommées explicitement (*Pâte thermique*, *Levier socket*, *Clips RAM*, *Vis SSD*, *Vis GPU*, *Câble 24 br.*, *Câble CPU*, *Câble GPU*…), contraintes dans la zone 3D libre sans chevauchement, masquées si derrière la caméra et stabilisées sous le curseur au survol.
+- **Glisser-déposer (« Glisser ») dans les zones vertes corrigé (`InterfaceAtelier.cs`, `Atelier.cs`, `VueMontage.cs`)** :
+  - Relâcher une pièce sur la vue 3D **ou directement sur l'étiquette flottante / zone verte** (`Relâche ici : …`) installe désormais la pièce immédiatement (l'étiquette de zone n'annule plus le dépôt).
+  - Plan de suivi du fantôme orienté face caméra (fonctionne sous tous les angles), verrouillage de l'orbite caméra pendant le glisser et arrêt de propagation propre sur le `ScrollView` du catalogue.
+- **Vrai plein écran exclusif (`ProjectSettings.asset`, `Reglages.cs`, `VueReglages.cs`)** : passage de `FullScreenWindow` (fenêtré sans bordure) à **`FullScreenMode.ExclusiveFullScreen`** natif appliqué dès le démarrage et au basculement dans les Réglages.
+- **Suppression définitive de l'Assistant Compatibilité des programmes Windows (`Outils/installateur/installateur.manifest`, `creer_installateur.ps1`, `Installateur.cs`)** : embarquement d'un manifeste Windows 10/11 officiel (`supportedOS {8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}`, `asInvoker`, `PerMonitorV2`) et des métadonnées `AssemblyInfo` dans `Installer PC Architecte.exe`, plus lancement détaché `UseShellExecute = true`.
+- **Qualité** : **160 / 160 tests EditMode**, **3 677 entrées FR/EN**, **27 captures visuelles Direct3D 11** (`v5-cables-arriere.png` et `v5-gestes.png` inspectées, `0` erreur).
+
 ## 5.1.1 · Direction Musicale Douce & 14 Ambiances (14 décembre 2026)
 
 Refonte complète de la direction artistique sonore pour une atmosphère douce, chaleureuse et reposante dès l'ouverture :

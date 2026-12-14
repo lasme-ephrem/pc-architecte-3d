@@ -118,13 +118,13 @@ static class Installateur
 
             if (modeMaj || relancer)
             {
-                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = cible });
+                LancerJeu(exe, cible);
                 return 0;
             }
 
             if (MessageBox.Show(Nom + " " + version + " est installé.\n\nUn raccourci est sur le bureau et dans le menu Démarrer.\n\nLancer le jeu maintenant ?",
                     Nom, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = cible });
+                LancerJeu(exe, cible);
             return 0;
         }
         catch (Exception e)
@@ -133,6 +133,11 @@ static class Installateur
             Dire(essai, "L'installation n'a pas abouti : " + e.Message, MessageBoxIcon.Error);
             return 1;
         }
+    }
+
+    static void LancerJeu(string exe, string dossier)
+    {
+        Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = dossier, UseShellExecute = true });
     }
 
     static void AttendreFermetureJeu(int pid, int maxMs)

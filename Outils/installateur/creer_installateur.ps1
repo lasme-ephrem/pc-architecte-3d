@@ -39,15 +39,35 @@ $ico.Write($octets)
 $ico.Close(); $petite.Dispose(); $png.Dispose()
 
 if (Test-Path $sortie) { Remove-Item -Force $sortie }
+$version4 = if ($version -match '^\d+\.\d+\.\d+$') { "$version.0" } else { "5.0.0.0" }
+$manifesteSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installateur.manifest") -Raw -Encoding UTF8
+$manifesteMaj = $manifesteSource -replace 'assemblyIdentity version="[^"]+"', "assemblyIdentity version=`"$version4`""
+$manifesteChemin = Join-Path $atelier "installateur.manifest"
+[System.IO.File]::WriteAllText($manifesteChemin, $manifesteMaj, (New-Object System.Text.UTF8Encoding($false)))
+
+$infosChemin = Join-Path $atelier "AssemblyInfo.cs"
+$infosCode = @"
+using System.Reflection;
+[assembly: AssemblyTitle("Installateur PC Architecte")]
+[assembly: AssemblyDescription("Installateur et mise a jour automatique de PC Architecte")]
+[assembly: AssemblyCompany("PC Architecte")]
+[assembly: AssemblyProduct("PC Architecte")]
+[assembly: AssemblyVersion("$version4")]
+[assembly: AssemblyFileVersion("$version4")]
+"@
+[System.IO.File]::WriteAllText($infosChemin, $infosCode, (New-Object System.Text.UTF8Encoding($false)))
+
 $arguments = @(
     "/nologo", "/target:winexe", "/optimize+", "/platform:anycpu",
     "/out:$sortie",
     "/win32icon:$(Join-Path $atelier 'icone.ico')",
+    "/win32manifest:$manifesteChemin",
     "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
     "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
     "/resource:$(Join-Path $atelier 'jeu.zip'),jeu.zip",
     "/resource:$(Join-Path $atelier 'version.txt'),version.txt",
     "/resource:$(Join-Path $PSScriptRoot 'desinstaller.ps1'),desinstaller.ps1",
+    $infosChemin,
     (Join-Path $PSScriptRoot "Installateur.cs")
 )
 & $csc $arguments

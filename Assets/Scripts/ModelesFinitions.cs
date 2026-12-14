@@ -14,25 +14,47 @@ namespace PCArchitecte
 
         static Vector3 SurCarte(float dx, float dy, float z) => new Vector3(-0.85f + dx, 4.1f + dy, z);
 
-        // Ou cliquer pour faire le geste.
+        // Libelle court et explicite pour l'etiquette verte 2D au-dessus du PC (jamais ambigu entre 6 cables).
+        public static string LibelleCourt(Finition f)
+        {
+            switch (f)
+            {
+                case Finition.LevierSocket: return Tr.T("Levier socket");
+                case Finition.PateThermique: return Tr.T("Pâte thermique");
+                case Finition.ClipsMemoire: return Tr.T("Clips RAM");
+                case Finition.VisStockage: return Tr.T("Vis SSD");
+                case Finition.VisCarteGraphique: return Tr.T("Vis GPU");
+                case Finition.Cable24Broches: return Tr.T("Câble 24 br.");
+                case Finition.CableProcesseur: return Tr.T("Câble CPU");
+                case Finition.CableCarteGraphique: return Tr.T("Câble GPU");
+                case Finition.CableCarteGraphique2: return Tr.T("Câble GPU 2");
+                case Finition.CableVentilateurs: return Tr.T("Câble ventilos");
+                case Finition.CableDisque: return Tr.T("Câble disque");
+                case Finition.CableEcran: return Tr.T("Câble écran");
+                case Finition.RangerCables: return Tr.T("Ranger câbles");
+            }
+            return Finitions.Nom(f);
+        }
+
+        // Ou cliquer pour faire le geste (centre exactement sur la forme 3D correspondante).
         public static Vector3 PositionRepere(Finition f, Configuration c)
         {
             var s = ModelesPieces.PositionSocket;
             switch (f)
             {
-                case Finition.LevierSocket: return s + new Vector3(0.5f, 0.1f, -0.25f);
-                case Finition.PateThermique: return s + new Vector3(-0.45f, 0.4f, -0.3f);
-                case Finition.ClipsMemoire: return SurCarte(0.73f, -0.15f, 0.45f);
-                case Finition.VisStockage: return SurCarte(0.25f, -1.55f, 0.6f);
-                case Finition.VisCarteGraphique: return new Vector3(-1.6f, 2.55f, -0.75f);
-                case Finition.Cable24Broches: return new Vector3(0.6f, 3.1f, 0.5f);
-                case Finition.CableProcesseur: return new Vector3(-1.6f, 4.25f, 0.45f);
-                case Finition.CableCarteGraphique: return new Vector3(PriseCarteGraphique(c), 2.45f, -0.75f);
-                case Finition.CableVentilateurs: return new Vector3(1.7f, 1.55f, 0.45f);
-                case Finition.CableDisque: return new Vector3(0.75f, 1.0f, 0.3f);
-                case Finition.CableEcran: return new Vector3(-2.75f, 2.3f, 0.3f);
-                case Finition.RangerCables: return new Vector3(1.15f, 2.25f, 0.55f);
-                case Finition.CableCarteGraphique2: return new Vector3(PriseCarteGraphique(c, Emplacement.CarteGraphique2), 2.45f - ModelesPieces.EcartSecondeCarte, -0.75f);
+                case Finition.LevierSocket: return s + new Vector3(0.42f, 0.04f, -0.22f);
+                case Finition.PateThermique: return s + new Vector3(0f, 0.04f, -0.20f);
+                case Finition.ClipsMemoire: return SurCarte(0.73f, -0.20f, 0.48f);
+                case Finition.VisStockage: return SurCarte(0.12f, -1.55f, 0.68f);
+                case Finition.VisCarteGraphique: return new Vector3(-2.16f, 2.42f, 0.22f);
+                case Finition.Cable24Broches: return new Vector3(0.62f, 3.05f, 0.68f);
+                case Finition.CableProcesseur: return new Vector3(-1.60f, 4.18f, 0.65f);
+                case Finition.CableCarteGraphique: return new Vector3(PriseCarteGraphique(c), 2.22f, -0.62f);
+                case Finition.CableVentilateurs: return new Vector3(1.55f, 1.32f, 0.68f);
+                case Finition.CableDisque: return new Vector3(0.65f, 1.35f, 0.68f);
+                case Finition.CableEcran: return new Vector3(-2.68f, 2.08f, 0.48f);
+                case Finition.RangerCables: return new Vector3(0.68f, 2.35f, 1.15f);
+                case Finition.CableCarteGraphique2: return new Vector3(PriseCarteGraphique(c, Emplacement.CarteGraphique2), 2.22f - ModelesPieces.EcartSecondeCarte, -0.62f);
             }
             return Vector3.zero;
         }
@@ -128,6 +150,24 @@ namespace PCArchitecte
                     Cable(t, noir, or, 0.04f,
                         new Vector3(2.0f, 1.0f, 0.55f), new Vector3(0.95f, 1.0f, 0.94f), new Vector3(0.45f, 1.25f, 0.9f), new Vector3(0.3f, 1.25f, 0.84f));
                     break;
+
+                case Finition.RangerCables:
+                {
+                    // Sangles velcro et goulottes de cable management derriere le plateau (visibles en vue F5 + passe-cables a l'avant).
+                    var sangle = Formes.Mat(Color.Lerp(Palette.Graphite, Palette.Accent, 0.35f), 0.45f);
+                    var goulotte = Formes.Mat(Palette.Graphite, 0.38f, 0.25f);
+                    Formes.Bloc(t, "Goulotte principale", new Vector3(0.68f, 2.15f, DerrierePlateau + 0.01f), new Vector3(0.24f, 2.45f, 0.09f), goulotte);
+                    Formes.Bloc(t, "Goulotte CPU", new Vector3(-1.60f, 2.75f, DerrierePlateau + 0.01f), new Vector3(0.18f, 2.95f, 0.08f), goulotte);
+                    Formes.Bloc(t, "Goulotte basse", new Vector3(-0.46f, 0.68f, DerrierePlateau + 0.01f), new Vector3(2.35f, 0.20f, 0.09f), goulotte);
+                    foreach (float y in new[] { 1.45f, 2.35f, 3.15f })
+                    {
+                        Formes.Bloc(t, "Sangle arriere", new Vector3(0.68f, y, DerrierePlateau + 0.055f), new Vector3(0.34f, 0.14f, 0.05f), sangle);
+                        Formes.Bloc(t, "Passe-cable avant", new Vector3(0.68f, y, 0.93f), new Vector3(0.22f, 0.42f, 0.05f), sangle);
+                    }
+                    foreach (float y in new[] { 2.05f, 3.55f })
+                        Formes.Bloc(t, "Sangle CPU", new Vector3(-1.60f, y, DerrierePlateau + 0.055f), new Vector3(0.28f, 0.14f, 0.05f), sangle);
+                    break;
+                }
             }
         }
 

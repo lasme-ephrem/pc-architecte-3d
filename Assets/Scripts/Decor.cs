@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PCArchitecte
@@ -9,15 +10,22 @@ namespace PCArchitecte
         // Centre de la dalle de l'ecran en place : la que finissent les flux d'image.
         public static Vector3 CentreEcran { get; private set; } = new Vector3(-4.5f, 1.65f, 2.6f);
         public static Transform Racine { get; private set; }
+        public static bool MurArriereVisible { get; private set; } = true;
+        public static int NombreMursArriere => mursArriere.Count;
+
         static Renderer dalle;
         static int indiceDalle;
         static bool allume;
         static Vector2 tailleDalle = new Vector2(3.2f, 1.8f);
         static Light lampePrincipale;
         static Light refletEtabli;
+        static Light lumiereArriere;
+        static Light lumiereArriereGauche;
+        static readonly List<GameObject> mursArriere = new List<GameObject>();
         static float intensiteLampeBase = 58f;
         static float intensiteRefletBase = 5.2f;
         static float facteurAttenuation = 1f;
+        static float partVueArriere;
 
         // Attenue doucement l'eclairage du decor (ex. mode Vision Thermique IR pour faire ressortir le PC).
         public static void Attenuer(float facteur01)
@@ -25,6 +33,31 @@ namespace PCArchitecte
             facteurAttenuation = Mathf.Clamp(facteur01, 0.05f, 1.2f);
             if (lampePrincipale != null) lampePrincipale.intensity = intensiteLampeBase * facteurAttenuation;
             if (refletEtabli != null) refletEtabli.intensity = intensiteRefletBase * facteurAttenuation;
+            AppliquerLumieresArriere();
+        }
+
+        // Adapte automatiquement le mur arriere et l'eclairage studio arriere selon la position de la camera.
+        // Quand la camera passe derriere le PC (vue ArriereCables / F5 ou rotation 360), le mur arriere
+        // s'efface proprement pour ne jamais boucher la vue en noir, tout en gardant l'etabli visible.
+        public static void AdapterPourCamera(Vector3 positionCamera)
+        {
+            bool afficherMur = positionCamera.z < 3.4f;
+            MurArriereVisible = afficherMur;
+            for (int i = mursArriere.Count - 1; i >= 0; i--)
+            {
+                if (mursArriere[i] == null) { mursArriere.RemoveAt(i); continue; }
+                if (mursArriere[i].activeSelf != afficherMur) mursArriere[i].SetActive(afficherMur);
+            }
+            partVueArriere = Mathf.InverseLerp(0.6f, 3.6f, positionCamera.z);
+            AppliquerLumieresArriere();
+        }
+
+        static void AppliquerLumieresArriere()
+        {
+            if (lumiereArriere != null)
+                lumiereArriere.intensity = Mathf.Lerp(2.4f, 22f, partVueArriere) * facteurAttenuation;
+            if (lumiereArriereGauche != null)
+                lumiereArriereGauche.intensity = Mathf.Lerp(1.8f, 17f, partVueArriere) * facteurAttenuation;
         }
 
         // Teinte subtile du reflet studio sur l'etabli selon l'ambiance RGB choisie.
@@ -58,6 +91,9 @@ namespace PCArchitecte
         public static void Construire(Transform parent)
         {
             allume = false;
+            mursArriere.Clear();
+            MurArriereVisible = true;
+            partVueArriere = 0f;
             var modele = Resources.Load<GameObject>("Modeles/decor");
             if (modele == null)
             {
@@ -75,6 +111,7 @@ namespace PCArchitecte
                     materiaux[i] = Matiere(materiaux[i] != null ? materiaux[i].name : "");
                 rendu.sharedMaterials = materiaux;
             }
+            SeparerMurArriere(decor);
 
             // Lampe d'etabli : la source de lumiere chaude de la scene (memes cotes que le modele).
             var tete = new Vector3(4.6f, 5.6f, 1.2f);
@@ -100,7 +137,115 @@ namespace PCArchitecte
             refletEtabli.intensity = intensiteRefletBase;
             refletEtabli.range = 13f;
             refletEtabli.shadows = LightShadows.None;
+
+            // Eclairage studio arriere : eclaire proprement le plateau arriere, les passe-cables et le panneau I/O en vue Cables (F5).
+            lumiereArriere = new GameObject("Lumiere arriere cables").AddComponent<Light>();
+            lumiereArriere.transform.SetParent(decor.transform, false);
+            lumiereArriere.transform.position = new Vector3(0.4f, 3.6f, 4.3f);
+            lumiereArriere.type = LightType.Point;
+            lumiereArriere.color = Color.Lerp(Palette.LumiereCle, Color.white, 0.55f);
+            lumiereArriere.range = 15f;
+            lumiereArriere.shadows = LightShadows.None;
+
+            lumiereArriereGauche = new GameObject("Lumiere arriere IO").AddComponent<Light>();
+            lumiereArriereGauche.transform.SetParent(decor.transform, false);
+            lumiereArriereGauche.transform.position = new Vector3(-4.2f, 2.8f, 3.4f);
+            lumiereArriereGauche.type = LightType.Point;
+            lumiereArriereGauche.color = Color.Lerp(Palette.CielAmbiant, Color.white, 0.55f);
+            lumiereArriereGauche.range = 14f;
+            lumiereArriereGauche.shadows = LightShadows.None;
+
             facteurAttenuation = 1f;
+            AppliquerLumieresArriere();
+        }
+
+        // Separe les triangles du mur arriere et des elements muraux (z > 3.95, hors plateau de l'etabli)
+        // dans un objet enfant « MurArriere » que l'on peut masquer sans toucher a l'etabli ni au PC.
+        static void SeparerMurArriere(GameObject decor)
+        {
+            var filtres = decor.GetComponentsInChildren<MeshFilter>();
+            foreach (var filtre in filtres)
+            {
+                var source = filtre.sharedMesh;
+                var rendu = filtre.GetComponent<MeshRenderer>();
+                if (source == null || rendu == null || !source.isReadable) continue;
+
+                var sommets = source.vertices;
+                if (sommets == null || sommets.Length == 0) continue;
+
+                var tr = filtre.transform;
+                var racines = decor.transform;
+                var sommetsDecor = new Vector3[sommets.Length];
+                for (int i = 0; i < sommets.Length; i++)
+                    sommetsDecor[i] = racines.InverseTransformPoint(tr.TransformPoint(sommets[i]));
+
+                int nbSub = source.subMeshCount;
+                var matsSource = rendu.sharedMaterials;
+                var trisEtabli = new List<int[]>();
+                var matsEtabli = new List<Material>();
+                var trisMur = new List<int[]>();
+                var matsMur = new List<Material>();
+                bool contientMur = false;
+
+                for (int s = 0; s < nbSub; s++)
+                {
+                    var tris = source.GetTriangles(s);
+                    var listeEtabli = new List<int>(tris.Length);
+                    var listeMur = new List<int>(tris.Length / 4);
+                    for (int i = 0; i + 2 < tris.Length; i += 3)
+                    {
+                        int a = tris[i], b = tris[i + 1], c = tris[i + 2];
+                        Vector3 va = sommetsDecor[a], vb = sommetsDecor[b], vc = sommetsDecor[c];
+                        float minZ = Mathf.Min(va.z, Mathf.Min(vb.z, vc.z));
+                        float maxY = Mathf.Max(va.y, Mathf.Max(vb.y, vc.y));
+                        bool estMur = (minZ > 3.95f && maxY > 0.02f) || (minZ > 4.72f && maxY < -0.45f);
+                        if (estMur)
+                        {
+                            listeMur.Add(a); listeMur.Add(b); listeMur.Add(c);
+                            contientMur = true;
+                        }
+                        else
+                        {
+                            listeEtabli.Add(a); listeEtabli.Add(b); listeEtabli.Add(c);
+                        }
+                    }
+                    var mat = s < matsSource.Length ? matsSource[s] : null;
+                    if (listeEtabli.Count > 0) { trisEtabli.Add(listeEtabli.ToArray()); matsEtabli.Add(mat); }
+                    if (listeMur.Count > 0) { trisMur.Add(listeMur.ToArray()); matsMur.Add(mat); }
+                }
+
+                if (!contientMur) continue;
+
+                Mesh ConstruirePart(string nomMesh, List<int[]> sousMaillages)
+                {
+                    var m = new Mesh { name = nomMesh, indexFormat = source.indexFormat };
+                    m.vertices = sommets;
+                    if (source.normals != null && source.normals.Length == sommets.Length) m.normals = source.normals;
+                    if (source.uv != null && source.uv.Length == sommets.Length) m.uv = source.uv;
+                    if (source.tangents != null && source.tangents.Length == sommets.Length) m.tangents = source.tangents;
+                    if (source.colors != null && source.colors.Length == sommets.Length) m.colors = source.colors;
+                    m.subMeshCount = sousMaillages.Count;
+                    for (int s = 0; s < sousMaillages.Count; s++) m.SetTriangles(sousMaillages[s], s, false);
+                    m.RecalculateBounds();
+                    return m;
+                }
+
+                filtre.sharedMesh = ConstruirePart(source.name + "_Etabli", trisEtabli);
+                rendu.sharedMaterials = matsEtabli.ToArray();
+
+                var murGo = new GameObject("MurArriere");
+                murGo.transform.SetParent(tr.parent, false);
+                murGo.transform.localPosition = tr.localPosition;
+                murGo.transform.localRotation = tr.localRotation;
+                murGo.transform.localScale = tr.localScale;
+                var murFiltre = murGo.AddComponent<MeshFilter>();
+                murFiltre.sharedMesh = ConstruirePart(source.name + "_MurArriere", trisMur);
+                var murRendu = murGo.AddComponent<MeshRenderer>();
+                murRendu.sharedMaterials = matsMur.ToArray();
+                murRendu.shadowCastingMode = rendu.shadowCastingMode;
+                murRendu.receiveShadows = rendu.receiveShadows;
+                mursArriere.Add(murGo);
+            }
         }
 
         static Material Matiere(string role)

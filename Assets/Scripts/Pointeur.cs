@@ -128,9 +128,19 @@ namespace PCArchitecte
             if (!tient && !tourne && cam != null && !InterfaceAtelier.PointeurSurInterface(pos))
             {
                 if (atelier.Etat == EtatJeu.Setup) vue = atelier.Salle.Survol != null ? Forme.MainOuverte : Forme.Fleche;
-                else if (atelier.Etat == EtatJeu.Atelier && Physics.Raycast(cam.ScreenPointToRay(pos), out var touche, 100f)
-                    && (touche.collider.GetComponentInParent<CibleFinition>() != null || touche.collider.GetComponentInParent<CibleEmplacement>() != null))
-                    vue = Forme.Doigt;
+                else if (atelier.Etat == EtatJeu.Atelier)
+                {
+                    var touches = Physics.RaycastAll(cam.ScreenPointToRay(pos), 100f);
+                    for (int i = 0; i < touches.Length; i++)
+                    {
+                        if (touches[i].collider.GetComponentInParent<CibleFinition>() != null
+                            || touches[i].collider.GetComponentInParent<CibleEmplacement>() != null)
+                        {
+                            vue = Forme.Doigt;
+                            break;
+                        }
+                    }
+                }
             }
             if (tient == saisie && tourne == rotation && vue == forme3D) return;
             saisie = tient;

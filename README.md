@@ -3,12 +3,12 @@
 ![Unity](https://img.shields.io/badge/Unity-6.7%20LTS%20(6000.7.0f1)-000000?logo=unity)
 ![URP](https://img.shields.io/badge/URP-17.7%20%7C%20Direct3D%2011-0EA5E9)
 ![Catalog](https://img.shields.io/badge/Catalogue%202026-216%20produits%20r%C3%A9els-63F5D0)
-![Tests](https://img.shields.io/badge/EditMode%20Tests-157%2F157-22C55E)
-![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20653%20entr%C3%A9es)-A855F7)
+![Tests](https://img.shields.io/badge/EditMode%20Tests-160%2F160-22C55E)
+![Bilingual](https://img.shields.io/badge/Langues-FR%20%2F%20EN%20(3%20677%20entr%C3%A9es)-A855F7)
 
 Un atelier 3D complet et pédagogique pour **concevoir, assembler, overclocker, scanner en infrarouge et livrer des ordinateurs de 2026** — pour le jeu 4K/esport, la création 3D/vidéo ou l'IA locale — avec **216 références commerciales réelles**, leurs caractéristiques techniques exactes et leurs prix relevés en France.
 
-Intégralement bilingue **français et anglais** (`3 653` traductions vérifiées), avec **mises à jour automatiques via GitHub Releases** (vérification SHA-256 et redémarrage automatique).  
+Intégralement bilingue **français et anglais** (`3 677` traductions vérifiées), en **vrai plein écran exclusif** Direct3D 11, avec **mises à jour automatiques via GitHub Releases** (vérification SHA-256 et redémarrage automatique).  
 Voir aussi : [Notes de version](NOTES_DE_VERSION.md) · [Rapport de validation](VALIDATION.md) · [Architecture & Design System V5](docs/DESIGN_V5.md)
 
 ---
@@ -32,7 +32,7 @@ unity build . --target StandaloneWindows64 `
 # 2. Fabriquer l'installateur autonome Windows
 powershell -ExecutionPolicy Bypass -File Outils/installateur/creer_installateur.ps1
 
-# 3. Lancer la suite complète des 157 tests automatisés
+# 3. Lancer la suite complète des 160 tests automatisés
 unity test . --mode EditMode --output TestResults.xml
 ```
 

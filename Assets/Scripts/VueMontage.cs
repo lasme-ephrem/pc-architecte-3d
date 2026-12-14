@@ -421,6 +421,13 @@ namespace PCArchitecte
             return ligne;
         }
 
+        static bool EstDansBouton(VisualElement cible, VisualElement limite)
+        {
+            for (var x = cible; x != null && x != limite; x = x.parent)
+                if (x is Button) return true;
+            return false;
+        }
+
         // Fiche produit V5 : vignette, prix + badge Perf/€, pilules spec/style, et tiroir "Inspecter" avec apercu delta live !
         static VisualElement CartePiece(InterfaceAtelier ui, Piece piece, bool installee, bool conseilGuide = false)
         {
@@ -502,18 +509,19 @@ namespace PCArchitecte
                 var installer = Ui.PetitBouton(Tr.T("Installer"), () => atelier.Installer(piece), refus == null);
                 installer.SetEnabled(refus == null);
                 actions.Add(installer);
-                carte.AddToClassList(Ui.Saisissable);
                 if (refus == null)
                 {
+                    carte.AddToClassList(Ui.Saisissable);
                     var poignee = Ui.Poignee(Tr.T("Glisser"));
                     poignee.style.marginLeft = 7;
                     actions.Add(poignee);
+                    carte.RegisterCallback<PointerDownEvent>(evt =>
+                    {
+                        if (evt.button != 0 || EstDansBouton(evt.target as VisualElement, carte)) return;
+                        evt.StopPropagation();
+                        atelier.CommencerGlisser(piece);
+                    }, TrickleDown.TrickleDown);
                 }
-                carte.RegisterCallback<PointerDownEvent>(evt =>
-                {
-                    if (evt.button != 0 || evt.target is Button) return;
-                    atelier.CommencerGlisser(piece);
-                });
             }
             actions.Add(Ui.Ressort());
             var details = Lien(ouverte ? Tr.T("Réduire") : Tr.T("Inspecter"), () => { ficheOuverte = ouverte ? null : piece.id; ui.Rafraichir(); });

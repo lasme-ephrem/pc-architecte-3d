@@ -20,24 +20,17 @@ namespace PCArchitecte
         {
             new PointFort
             {
-                picto = "jouer",
-                titre = Tr.T("Introduction cinématique d'atelier"),
-                detail = Tr.T("Travelling 3D sur la machine vitrine, signature sonore et écran d'entrée digne d'un vrai studio (toujours passable en un clic)."),
-                couleur = Palette.Accent
-            },
-            new PointFort
-            {
-                picto = "profil",
-                titre = Tr.T("Création de compte & Passeport d'Architecte"),
-                detail = Tr.T("Accueil guidé à la première ouverture pour créer ton profil, choisir ta spécialité, ton thème et suivre ton temps passé à l'atelier."),
-                couleur = Palette.OrAccent
-            },
-            new PointFort
-            {
-                picto = "telecharger",
-                titre = Tr.T("Mises à jour automatiques intégrées"),
-                detail = Tr.T("Détection en arrière-plan des nouvelles versions sur GitHub, téléchargement vérifié SHA-256 et installation avec redémarrage automatique."),
+                picto = "outil",
+                titre = Tr.T("Vue Câbles éclairée, clics verts & glisser-déposer corrigés"),
+                detail = Tr.T("L'arrière du boîtier (F5) efface automatiquement le mur avec un éclairage studio dédié, tous les gestes verts 3D (pâte thermique, vis, câbles, rangement) répondent au clic partout, et le glisser-déposer fonctionne directement sur les zones vertes."),
                 couleur = Palette.Valide
+            },
+            new PointFort
+            {
+                picto = "ecran",
+                titre = Tr.T("Vrai plein écran exclusif & installateur Windows 11"),
+                detail = Tr.T("Mode plein écran exclusif natif (au lieu du fenêtré sans bordure) et manifeste Windows 10/11 signé sur l'installateur pour supprimer définitivement l'alerte de compatibilité."),
+                couleur = Palette.Accent
             },
             new PointFort
             {
@@ -45,6 +38,13 @@ namespace PCArchitecte
                 titre = Tr.T("Nouvelle direction musicale douce & 14 ambiances"),
                 detail = Tr.T("Musique par défaut « Atelier » entièrement recomposée (piano feutré, guitare douce, nappes velours) + 4 nouvelles ambiances calmes : Aurore Boréale, Brise d'Été, Nébuleuse Douce et Bibliothèque & Bois."),
                 couleur = Palette.AccentIA
+            },
+            new PointFort
+            {
+                picto = "profil",
+                titre = Tr.T("Intro cinématique, Passeport d'Architecte & MàJ auto"),
+                detail = Tr.T("Introduction studio 3D, assistant de création de compte, suivi du temps d'atelier et mises à jour automatiques vérifiées SHA-256 via GitHub."),
+                couleur = Palette.OrAccent
             }
         };
 
