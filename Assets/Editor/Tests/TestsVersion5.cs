@@ -516,10 +516,10 @@ namespace PCArchitecte.Tests
         // ------------------------------------------------------------ 7. Succes, Glossaire, Quiz Examen
 
         [Test]
-        public void V5_Succes_QuaranteCinqSuccesUniquesAvecPictogrammesValides()
+        public void V5_Succes_QuaranteSixSuccesUniquesAvecPictogrammesValides()
         {
-            Assert.AreEqual(45, Succes.Liste.Count);
-            Assert.AreEqual(45, Succes.Liste.Select(s => s.id).Distinct().Count());
+            Assert.AreEqual(46, Succes.Liste.Count);
+            Assert.AreEqual(46, Succes.Liste.Select(s => s.id).Distinct().Count());
             foreach (CategorieSucces cat in Enum.GetValues(typeof(CategorieSucces)))
                 Assert.IsNotEmpty(Succes.PourCategorie(cat), cat.ToString());
             foreach (var s in Succes.Liste)
@@ -683,25 +683,113 @@ namespace PCArchitecte.Tests
             var police = Ui.PoliceTexte;
             Assert.NotNull(police, "Ui.PoliceTexte ne doit pas etre null");
             string diag = $"family={police.faceInfo.familyName} pt={police.faceInfo.pointSize} mode={police.atlasPopulationMode} " +
-                $"size={police.atlasWidth}x{police.atlasHeight} pages={police.atlasTextureCount} multi={police.isMultiAtlasTexturesEnabled} " +
-                $"glyphs={police.glyphTable?.Count ?? -1} tex0={(police.atlasTextures != null && police.atlasTextures.Length > 0 && police.atlasTextures[0] != null ? police.atlasTextures[0].width + "x" + police.atlasTextures[0].height : "null")}";
-            Assert.AreEqual(1, police.atlasTextureCount, "La police doit tenir sur un seul atlas (page 0) sous D3D12 | " + diag);
+                $"source={police.sourceFontFile?.name ?? "null"} size={police.atlasWidth}x{police.atlasHeight} pages={police.atlasTextureCount} multi={police.isMultiAtlasTexturesEnabled}";
+            Assert.AreEqual(UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, police.atlasPopulationMode,
+                "Unity 6.7 ATG exige AtlasPopulationMode.Dynamic avec sourceFontFile | " + diag);
+            Assert.NotNull(police.sourceFontFile, "sourceFontFile (Inter-Regular.ttf) doit etre embarque | " + diag);
+            Assert.AreEqual(1, police.atlasTextureCount, "La police doit tenir sur un seul atlas (page 0) | " + diag);
             Assert.IsFalse(police.isMultiAtlasTexturesEnabled, "isMultiAtlasTexturesEnabled doit etre desactive | " + diag);
-            Assert.IsTrue(police.atlasPopulationMode == UnityEngine.TextCore.Text.AtlasPopulationMode.DynamicOS || police.sourceFontFile != null,
-                "FontAsset en mode Dynamic sans sourceFontFile echoue au rendu UI Toolkit ('FontAsset is invalid') | " + diag);
-            Assert.GreaterOrEqual(police.atlasWidth, 1024, diag);
-            Assert.GreaterOrEqual(police.atlasHeight, 1024, diag);
+            Assert.GreaterOrEqual(police.atlasWidth, 2048, diag);
+            Assert.GreaterOrEqual(police.atlasHeight, 2048, diag);
 
-            string echantillon = Ui.CaracteresPrecharges +
-                "PC Architecte 5.0 · Édition Ultime — 149 tests, 216 pièces, 4 436 €, 54 °C, 90/100, CO₂, Δ±≤≥≠≈•…«»“”‘’→←↑↓";
-            var manquants = new List<string>();
-            foreach (char ch in echantillon)
-                if (!police.HasCharacter(ch, false, true))
-                    manquants.Add($"U+{(int)ch:X4}('{ch}')");
-            Assert.IsEmpty(manquants, "Glyphes manquants (" + manquants.Count + ") : " + string.Join(", ", manquants.Take(10)) + " | " + diag);
-            Assert.AreEqual(1, police.atlasTextureCount, "L'atlas a deborde sur plusieurs pages apres prechargement | " + diag);
-            Assert.IsFalse(police.isMultiAtlasTexturesEnabled, diag);
-            Assert.GreaterOrEqual(police.glyphTable.Count, 140, diag);
+            // Verifier sur un clone en memoire que tous les caracteres FR/EN/techniques tiennent sur la seule page 0
+            var essai = UnityEngine.TextCore.Text.FontAsset.CreateFontAsset(police.sourceFontFile, 64, 6,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048,
+                UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, false);
+            try
+            {
+                string echantillon = Ui.CaracteresPrecharges +
+                    "PC Architecte 5.0 · Édition Ultime — 153 tests, 216 pièces, 4 436 €, 54 °C, 90/100, CO₂, Δ±≤≥≠≈•…«»“”‘’→←↑↓✓";
+                Assert.IsTrue(essai.TryAddCharacters(echantillon, out string manquants, false), "Echec TryAddCharacters : " + manquants);
+                Assert.IsEmpty(manquants ?? "", "Glyphes manquants dans Inter-Regular.ttf : " + manquants);
+                Assert.AreEqual(1, essai.atlasTextureCount, "L'atlas 2048x2048 ne doit jamais deborder");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(essai);
+            }
+        }
+
+        [Test]
+        public void V5_PoliceUefi_AtlasUniqueConsolas()
+        {
+            var police = Resources.Load<UnityEngine.TextCore.Text.FontAsset>("Polices/RobotoMono-SDF");
+            Assert.NotNull(police, "Police Polices/RobotoMono-SDF introuvable");
+            Assert.AreEqual(UnityEngine.TextCore.Text.AtlasPopulationMode.Dynamic, police.atlasPopulationMode);
+            Assert.NotNull(police.sourceFontFile, "sourceFontFile (RobotoMono-Regular.ttf) manquant");
+            Assert.AreEqual(1, police.atlasTextureCount, "La police UEFI doit tenir sur une seule page d'atlas");
+            Assert.IsFalse(police.isMultiAtlasTexturesEnabled);
+            Assert.GreaterOrEqual(police.atlasWidth, 2048);
+        }
+
+        [Test]
+        public void V5_GuideMasterclass_20EtapesAligneesCatalogueEtBilingue()
+        {
+            // 1. Toutes les pieces conseillees existent et forment un PC 2026 parfaitement valide (>= 85/100)
+            var c = new Configuration();
+            foreach (var id in Tutoriel.PiecesConseillees)
+            {
+                var piece = Catalogue.Trouver(id);
+                Assert.NotNull(piece, "Piece conseille par le Guide introuvable : " + id);
+                if (piece.emplacement == Emplacement.Refroidissement) c.FaireToutes();
+                Assert.IsNull(Diagnostic.RaisonRefus(c, piece), "Piece du Guide refusee : " + id);
+                c.Installer(piece);
+            }
+            c.FaireToutes();
+            var rapport = Diagnostic.Analyser(c);
+            Assert.IsTrue(rapport.Pret, "La configuration conseillee par le Guide doit demarrer sans erreur");
+            Assert.GreaterOrEqual(rapport.score, 80, "La configuration du Guide doit atteindre au moins 80/100");
+
+            // 2. Les 20 etapes couvrent les 4 phases, ne contiennent aucun libelle obsolete V2/V3/V4 et sont 100% traduites en EN
+            var go = new GameObject("TestTutoriel");
+            try
+            {
+                var tut = go.AddComponent<Tutoriel>();
+                var etapesFr = tut.ConstruireListe(c, null);
+                Assert.AreEqual(Tutoriel.TotalEtapes, etapesFr.Count);
+                foreach (PhaseGuide ph in Enum.GetValues(typeof(PhaseGuide)))
+                    Assert.IsTrue(etapesFr.Any(e => e.phase == ph), "Phase manquante dans le Guide : " + ph);
+
+                string[] obsoletes = { "Tour moyenne aérée", "« Allumer le PC »", "Ouvrir un code" };
+                foreach (var e in etapesFr)
+                {
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(e.titre));
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(e.texte));
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(e.astuce), "Astuce manquante : " + e.titre);
+                    Assert.IsTrue(Pictos.Existe(e.picto), "Picto Guide inconnu : " + e.picto);
+                    if (!string.IsNullOrEmpty(e.pieceConseilleeId))
+                        Assert.NotNull(Catalogue.Trouver(e.pieceConseilleeId), "ID piece Guide invalide : " + e.pieceConseilleeId);
+                    foreach (var obs in obsoletes)
+                        Assert.IsFalse((e.titre + " " + e.texte + " " + e.astuce).Contains(obs), "Texte obsolete dans le Guide : " + obs);
+                }
+
+                Tr.Choisir("en");
+                var etapesEn = tut.ConstruireListe(c, null);
+                var francais = new Regex("[éèêàùçœ]");
+                var restes = new List<string>();
+                foreach (var e in etapesEn)
+                {
+                    // Exclure les noms commerciaux francises (ex. « Gris ») qui viennent du catalogue produit
+                    string corps = e.titre + " " + e.astuce + " " + (e.libelleAction ?? "");
+                    if (francais.IsMatch(corps)) restes.Add(e.titre);
+                }
+                foreach (PhaseGuide ph in Enum.GetValues(typeof(PhaseGuide)))
+                    if (francais.IsMatch(Tutoriel.NomPhase(ph))) restes.Add("Phase:" + ph);
+                Assert.IsEmpty(restes, "Textes du Guide restes en francais en mode EN : " + string.Join(" | ", restes));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+                Tr.Choisir("fr");
+            }
+        }
+
+        [Test]
+        public void V5_PanneMystere_CompatibleDualGpu()
+        {
+            var dual = Atelier.AssemblerVitrine(1);
+            Assert.IsTrue(PanneMystere.Possible(dual), "La Panne mystere doit etre jouable sur une station Dual-GPU");
+            Assert.IsTrue(dual.Concerne(Finition.CableCarteGraphique2));
         }
 
         [Test]

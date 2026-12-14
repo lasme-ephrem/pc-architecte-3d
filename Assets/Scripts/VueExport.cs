@@ -35,7 +35,7 @@ namespace PCArchitecte
             Bouton(Tr.T("Copier le code de partage"), () =>
             {
                 GUIUtility.systemCopyBuffer = Export.Code(atelier.Config);
-                Dire(Tr.T("Code copié : colle-le dans un message. Sur l'écran titre, « Ouvrir un code » recrée ce montage."), false);
+                Dire(Tr.T("Code copié : colle-le dans un message. Sur l'écran titre, colle-le dans « Ouvrir un montage partagé » puis clique « Ouvrir »."), false);
                 rafraichir();
             });
             Bouton(Tr.T("Ouvrir le dossier des fiches"), () => Application.OpenURL("file:///" + Export.Dossier.Replace('\\', '/')));
@@ -122,6 +122,12 @@ namespace PCArchitecte
             pied.Add(Ui.Paragraphe(Tr.T("Bruit en charge") + " : " + Tr.T("{0} dB, {1}", Mathf.RoundToInt(mesures.bruitDb), Mesures.MotBruit(mesures.bruitDb))
                 + "  ·  " + Tr.T("Tiré à la prise") + " : " + Tr.T("{0} W", mesures.wattsPrise)
                 + "  ·  " + Tr.T("TCO 5 ans : {0}", Tr.Prix(Mathf.RoundToInt(mesures.energie.tco5Ans))), 15, Palette.Texte));
+            if (mesures.goulot != null && mesures.goulot.equilibrePct > 0)
+            {
+                string ligneEq = Tr.T("Équilibre CPU/GPU : {0} %", mesures.goulot.equilibrePct)
+                    + (c.Bios.EstOverclocke ? "  ·  " + Tr.T("Overclocking actif") : "");
+                pied.Add(Ui.Paragraphe(ligneEq, 14, Palette.Accent));
+            }
             pied.Add(Ui.Paragraphe(Tr.T("Code de partage : {0}", Export.Code(c)), 14, Palette.TexteDoux));
             pied.Add(Ui.Paragraphe(Tr.T("Prix et performances : ordres de grandeur, pas des relevés."), 13, Palette.TexteDoux));
             fiche.Add(pied);

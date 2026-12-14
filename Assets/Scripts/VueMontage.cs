@@ -18,6 +18,18 @@ namespace PCArchitecte
         static Emplacement famille;
         static bool roleOuvert;
 
+        // Reinitialise les filtres qui masqueraient la piece conseillee par le Guide.
+        public static void PreparerCataloguePourGuide(Emplacement e, string pieceId)
+        {
+            famille = e;
+            recherche = "";
+            FiltresCatalogue.ChoisirMarque(e, null);
+            if (!string.IsNullOrEmpty(FiltresCatalogue.ProfilFiltre))
+                FiltresCatalogue.BasculerProfil(FiltresCatalogue.ProfilFiltre);
+            if (!string.IsNullOrEmpty(pieceId))
+                ficheOuverte = pieceId;
+        }
+
         public static void Remplir(InterfaceAtelier ui, Rapport rapport)
         {
             var atelier = ui.atelier;
@@ -78,6 +90,17 @@ namespace PCArchitecte
             ui.outilsDroite.Add(barre);
 
             var pieces = FiltresCatalogue.Liste(choix, config, rapport.prixTotal, out int cachees);
+            string idGuide = atelier.Tutoriel.Actif && atelier.Tutoriel.EmplacementCourant == choix ? atelier.Tutoriel.PieceConseilleeId : null;
+            if (!string.IsNullOrEmpty(idGuide))
+            {
+                int idxGuide = pieces.FindIndex(p => p.id == idGuide);
+                if (idxGuide > 0)
+                {
+                    var recommandee = pieces[idxGuide];
+                    pieces.RemoveAt(idxGuide);
+                    pieces.Insert(0, recommandee);
+                }
+            }
             void Resultats()
             {
                 ui.listeDroite.Clear();
@@ -88,7 +111,7 @@ namespace PCArchitecte
                 foreach (var piece in pieces)
                 {
                     if (!Correspond(piece, mots)) continue;
-                    ui.listeDroite.Add(CartePiece(ui, piece, config.Obtenir(choix) == piece));
+                    ui.listeDroite.Add(CartePiece(ui, piece, config.Obtenir(choix) == piece, piece.id == idGuide));
                     ++trouves;
                 }
                 if (trouves == 0)
@@ -399,14 +422,16 @@ namespace PCArchitecte
         }
 
         // Fiche produit V5 : vignette, prix + badge Perf/€, pilules spec/style, et tiroir "Inspecter" avec apercu delta live !
-        static VisualElement CartePiece(InterfaceAtelier ui, Piece piece, bool installee)
+        static VisualElement CartePiece(InterfaceAtelier ui, Piece piece, bool installee, bool conseilGuide = false)
         {
             var atelier = ui.atelier;
             string refus = installee ? null : Diagnostic.RaisonRefus(atelier.Config, piece, atelier.Selection);
             bool ouverte = ficheOuverte == piece.id;
-            var carte = Ui.CarteVitree(installee ? Palette.Valide : (Color?)null, !installee && refus == null);
+            Color? bordHaut = installee ? Palette.Valide : conseilGuide ? Palette.OrAccent : (Color?)null;
+            var carte = Ui.CarteVitree(bordHaut, !installee && refus == null);
             carte.style.flexShrink = 0;
             carte.style.marginBottom = 8;
+            if (conseilGuide && !installee) Ui.Border(carte, 1, Palette.Alpha(Palette.OrAccent, 0.72f));
 
             var haut = new VisualElement();
             haut.style.flexDirection = FlexDirection.Row;
@@ -452,6 +477,7 @@ namespace PCArchitecte
             var puces = Ui.Ligne();
             puces.style.flexWrap = Wrap.Wrap;
             puces.style.marginTop = 4;
+            if (conseilGuide && !installee) puces.Add(Ui.Puce(Tr.T("Conseillé par le Guide"), Palette.OrAccent, true));
             if (installee) puces.Add(Ui.Puce(Tr.T("Installée"), Palette.Valide, true));
             foreach (var p in piece.Puces()) puces.Add(Ui.Puce(p, Palette.Accent));
             if (piece.atx31) puces.Add(Ui.Puce("ATX 3.1", Palette.Valide));

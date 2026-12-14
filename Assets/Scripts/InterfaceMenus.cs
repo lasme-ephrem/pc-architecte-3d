@@ -262,7 +262,7 @@ namespace PCArchitecte
             }
             if (premiereFois)
             {
-                tuile = Tuile("livre", Tr.T("Premier montage guidé"), Tr.T("16 étapes pour monter ton premier PC, pas à pas."), () => atelier.CommencerTutoriel(), true);
+                tuile = Tuile("livre", Tr.T("Premier montage guidé"), Tr.T("{0} étapes : montage 2026, thermique IR, overclocking et OS 2.0.", Tutoriel.TotalEtapes), () => atelier.CommencerTutoriel(), true);
                 volet.Add(tuile);
                 Entrer(tuile, retard); retard += 0.04f;
             }

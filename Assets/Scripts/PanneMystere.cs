@@ -19,6 +19,7 @@ namespace PCArchitecte
             (Finition.CableCarteGraphique, 3), (Finition.CableEcran, 3),
             (Finition.CableVentilateurs, 4),
             (Finition.CableDisque, 5),
+            (Finition.CableCarteGraphique2, 6),
         };
 
         public bool Actif { get; private set; }

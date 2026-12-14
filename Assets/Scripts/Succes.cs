@@ -5,7 +5,7 @@ namespace PCArchitecte
 {
     public enum CategorieSucces { Montage, Defis, Carriere, Ingenierie, Academie, Studio }
 
-    // Petites recompenses qui saluent une decouverte ou une reussite (25 historiques + 20 V5 = 45 succes).
+    // Petites recompenses qui saluent une decouverte ou une reussite (25 historiques + 21 V5 = 46 succes).
     public static class Succes
     {
         public struct Fiche
@@ -67,7 +67,7 @@ namespace PCArchitecte
             // ================= 25 SUCCES HISTORIQUES (V1-V4, 100 % CONSERVES) =================
             S("premier-demarrage", "Ça tourne !", "Un PC que tu as monté a démarré sur le banc d'essai.", CategorieSucces.Montage, "allumer");
             S("panne", "On apprend de ses erreurs", "Tu as vu une panne au démarrage, et ce qui la causait.", CategorieSucces.Montage, "attention");
-            S("complet", "Douze sur douze", "Un PC qui démarre avec ses douze emplacements remplis.", CategorieSucces.Montage, "boitier");
+            S("complet", "Douze emplacements remplis", "Un PC complet qui démarre avec au moins douze emplacements équipés.", CategorieSucces.Montage, "boitier");
             S("silencieux", "Chut", "Un PC qui démarre et reste sous 30 dB en charge.", CategorieSucces.Ingenierie, "son");
             S("monstre", "La bête", "Une aptitude de 95 ou plus.", CategorieSucces.Montage, "flamme");
             S("econome", "Malin", "Un PC qui démarre pour moins de 1 300 €.", CategorieSucces.Montage, "prix");
@@ -116,6 +116,7 @@ namespace PCArchitecte
             S("academie-glossaire", "Encyclopédie vivante", "Explore l'Académie Matériel et son glossaire technique illustré.", CategorieSucces.Academie, "livre");
             S("examen-certifie", "Architecte certifié", "Réussis l'Examen d'Architecte avec au moins 10 bonnes réponses sur 15.", CategorieSucces.Academie, "valide");
             S("examen-maitre", "Mention Maître", "Décroche la certification Maître (14 ou 15 sur 15) à l'Examen d'Architecte.", CategorieSucces.Academie, "couronne");
+            S("diplome-guide", "Premiers pas d'Architecte", "Le guide Masterclass terminé de bout en bout.", CategorieSucces.Academie, "diplome");
         }
 
         // Debloque un succes s'il ne l'etait pas, et l'annonce.

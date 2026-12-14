@@ -450,6 +450,16 @@ namespace PCArchitecte
             legendeThermique.style.display = DisplayStyle.None;
             hautCentre.Add(legendeThermique);
 
+            // Panneau guide / Mise a niveau : place proprement sous la barre camera pour ne jamais la masquer
+            panneauGuide = Ui.Panneau();
+            panneauGuide.style.width = Length.Percent(100);
+            panneauGuide.style.maxWidth = 760;
+            panneauGuide.style.marginTop = 6;
+            panneauGuide.style.borderLeftWidth = 4;
+            panneauGuide.style.borderLeftColor = Palette.OrAccent;
+            panneauGuide.style.display = DisplayStyle.None;
+            hautCentre.Add(panneauGuide);
+
             var basCentre = new VisualElement { pickingMode = PickingMode.Ignore };
             basCentre.style.flexShrink = 0;
             centre.Add(basCentre);
@@ -568,17 +578,6 @@ namespace PCArchitecte
             bulle.style.display = DisplayStyle.None;
             racine.Insert(6, bulle);
 
-            // Panneau guide / Mise a niveau
-            panneauGuide = Ui.Panneau();
-            panneauGuide.style.position = Position.Absolute;
-            panneauGuide.style.top = 84;
-            panneauGuide.style.left = 356;
-            panneauGuide.style.right = 454;
-            panneauGuide.style.borderLeftWidth = 5;
-            panneauGuide.style.borderLeftColor = Palette.OrAccent;
-            panneauGuide.style.display = DisplayStyle.None;
-            racine.Insert(7, panneauGuide);
-
             // Fenetre modale centrale V5
             coucheModale = Couche();
             coucheModale.pickingMode = PickingMode.Position;
@@ -593,7 +592,7 @@ namespace PCArchitecte
             modale.style.maxWidth = Length.Percent(93);
             modale.style.height = Length.Percent(86);
             coucheModale.Add(modale);
-            racine.Insert(8, coucheModale);
+            racine.Insert(7, coucheModale);
             prixAffiche = -1f;
         }
 
@@ -630,7 +629,7 @@ namespace PCArchitecte
             if (barreCamera == null) return;
             barreCamera.Clear();
             bool visible = !comprendre.Actif && atelier.Etat == EtatJeu.Atelier && !atelier.Photo.Actif && atelier.FichePhoto == null
-                && !atelier.Tutoriel.Actif && !atelier.Annees.Actif;
+                && !atelier.Annees.Actif;
             barreCamera.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             if (!visible) return;
 
@@ -699,7 +698,7 @@ namespace PCArchitecte
             indicePhoto.style.display = atelier.Photo.Actif && !atelier.Photo.Prise ? DisplayStyle.Flex : DisplayStyle.None;
             indicePhoto.text = Tr.T("Mode photo  ·  Glisser : tourner  ·  Molette : zoomer  ·  Entrée : enregistrer l'image  ·  Échap : quitter")
                 + (atelier.Photo.Message != null ? "\n" + atelier.Photo.Message : "");
-            bulle.style.top = guide ? 228 : 126;
+            bulle.style.top = guide ? 290 : 126;
 
             Ui.Activer(boutonMonter, !modeComprendre && atelier.OutilOuvert != Outil.Academie);
             Ui.Activer(boutonComprendre, modeComprendre);

@@ -424,7 +424,8 @@ namespace PCArchitecte
             return null;
         }
 
-        static FontAsset Creer(string famille, string style)
+        // Fabrique une police a atlas unique 2048x2048 en mode DynamicOS (utilisee pour Segoe UI et Consolas UEFI).
+        public static FontAsset CreerPolice(string famille, string style, params string[] fichiersTtf)
         {
             try
             {
@@ -433,9 +434,9 @@ namespace PCArchitecte
 
                 // Voie principale : charge directement le TTF systeme dans un atlas unique 2048x2048 (64 px SDFAA),
                 // puis bascule en DynamicOS (requis par UI Toolkit 6000.7 quand sourceFontFile == null).
-                // Tient >700 glyphes sur la seule page 0 (>80 % de marge libre, zero debordement multi-atlas sous D3D12).
+                // Tient >700 glyphes sur la seule page 0 (>80 % de marge libre, zero debordement multi-atlas).
                 bool chargeOk = false;
-                string chemin = TrouverFichierPolice("segoeui.ttf", "arial.ttf", "calibri.ttf", "tahoma.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf");
+                string chemin = fichiersTtf != null && fichiersTtf.Length > 0 ? TrouverFichierPolice(fichiersTtf) : null;
                 if (!string.IsNullOrEmpty(chemin))
                 {
                     police = FontAsset.CreateFontAsset(chemin, 0, 64, 6, GlyphRenderMode.SDFAA, 2048, 2048);
@@ -468,7 +469,11 @@ namespace PCArchitecte
         {
             if (policesCherchees) return;
             policesCherchees = true;
-            policeTexte = Creer("Segoe UI", "Regular");
+            // Police SDF native Unity 6.7 ATG embarquee (Inter SIL OFL 1.1, Dynamic + sourceFontFile, atlas unique 2048x2048) :
+            // peuplee nativement par ATG sur la seule page 0 sans police systeme ni race condition.
+            policeTexte = Resources.Load<FontAsset>("Polices/Inter-SDF");
+            if (policeTexte == null)
+                policeTexte = CreerPolice("Segoe UI", "Regular", "segoeui.ttf", "arial.ttf", "calibri.ttf", "tahoma.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf");
         }
 
         // A appeler sur la racine de l'interface : tous les textes en heritent.

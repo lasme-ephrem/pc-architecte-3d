@@ -18,7 +18,9 @@ namespace PCArchitecte
             if (!policeCherchee)
             {
                 policeCherchee = true;
-                try { police = FontAsset.CreateFontAsset("Consolas", "Regular"); } catch (Exception) { police = null; }
+                police = Resources.Load<FontAsset>("Polices/RobotoMono-SDF");
+                if (police == null)
+                    police = Ui.CreerPolice("Consolas", "Regular", "consola.ttf", "lucon.ttf", "cour.ttf", "DejaVuSansMono.ttf");
             }
             if (police != null) e.style.unityFontDefinition = new FontDefinition { fontAsset = police };
         }

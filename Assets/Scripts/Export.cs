@@ -81,7 +81,7 @@ namespace PCArchitecte
             var s = new StringBuilder();
             s.AppendLine(nom);
             s.AppendLine(new string('=', nom.Length));
-            s.AppendLine(Tr.T("Fiche créée avec PC Architecte le {0}.", DateTime.Now.ToString("dd/MM/yyyy")));
+            s.AppendLine(Tr.T("Fiche créée avec PC Architecte 5.0 le {0}.", DateTime.Now.ToString("dd/MM/yyyy")));
             s.AppendLine(Tr.T("Prix constatés en France le {0}. Les performances sont des estimations.", References.DateEnClair()));
             s.AppendLine();
 

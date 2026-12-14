@@ -25,7 +25,12 @@ namespace PCArchitecte
             ui.ongletsBas.Add(Ui.OngletsPills(
                 new[] { Tr.T("Compatibilité"), Tr.T("Goulot"), Tr.T("Jeux & Créatif"), Tr.T("Thermique"), Tr.T("Énergie & TCO") },
                 Mathf.Clamp(ui.ongletBas, 0, 4),
-                i => { ui.ongletBas = i; ui.Rafraichir(); },
+                i =>
+                {
+                    ui.ongletBas = i;
+                    if (i > 0) ui.atelier.Tutoriel.SignalerDiagnosticConsulte();
+                    ui.Rafraichir();
+                },
                 new[] { "valide", "goulot", "manette", "thermique", "carbone" }));
 
             var mesures = Mesures.Calculer(config, 25f, null, upscaling);

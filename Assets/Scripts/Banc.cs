@@ -145,6 +145,8 @@ namespace PCArchitecte
             }
             Dire(Tr.T("Processeur détecté : {0}, {1} cœurs.", cpu.nom, cpu.coeurs), Niveau.Ok);
             if (c.Bios.eco) Dire(Tr.T("Mode économie : le processeur est limité à {0} W.", ReglagesBios.WattsProcesseur(cpu, c.Bios)));
+            if (c.Bios.EstOverclocke)
+                Dire(Tr.T("Profil OC/Undervolt actif : CPU {0:+#;-#;0} MHz ({1:+#;-#;0} mV) · GPU {2} %.", c.Bios.cpuOffsetMhz, c.Bios.cpuUndervoltMv, c.Bios.gpuPowerLimitPct), Niveau.Conseil);
             yield return new WaitForSeconds(DelaiLigne);
 
             // 3. La memoire
@@ -273,7 +275,7 @@ namespace PCArchitecte
 
             Epreuves.Clear();
             Verdict = null;
-            bool surchauffe = mesures.temperatureProcesseur >= 95f;
+            bool surchauffe = mesures.temperatureProcesseur >= 95f || mesures.throttlingThermique;
             float frein = surchauffe ? 0.7f : 1f;   // un processeur trop chaud ralentit pour se proteger
 
             Epreuves.Add(new Epreuve { nom = Tr.T("Processeur : calcul sur tous les cœurs"), part = cpu.indiceCalcul * frein / 100f, couleur = Palette.Accent,
@@ -308,6 +310,14 @@ namespace PCArchitecte
                             Tr.T("L'alimentation de {0} W ne peut pas fournir les {1} W demandés en charge : sa protection l'a coupée.", alim.puissanceW, rapport.consommation), false);
                         yield break;
                     }
+                    // Un overclocking trop pousse provoque un ecran bleu de securite en charge.
+                    if (i >= 2 && Avancement > 0.65f && c.Bios.EstOverclocke && mesures.scoreStabiliteOC < 45)
+                    {
+                        Decor.AllumerEcran(false);
+                        Tomber(Tr.T("Écran bleu (WHEA) en plein test de charge : le profil d'overclocking est instable."),
+                            Tr.T("Réduis les décalages de fréquence ou renforce le refroidissement dans le Laboratoire Overclock (O)."), true);
+                        yield break;
+                    }
                     yield return null;
                 }
                 Epreuves[i].finie = true;
@@ -329,7 +339,9 @@ namespace PCArchitecte
             string reserve = surchauffe ? Tr.T(" Le processeur chauffe trop : un meilleur refroidissement lui rendrait ses performances.")
                 : m.bruitDb >= 40f ? Tr.T(" Elle se fait entendre en charge ({0} dB).", Mathf.RoundToInt(m.bruitDb))
                 : Tr.T(" Elle reste fraîche et discrète en charge.");
-            return Tr.T("{0} {1} : {2} sur 100.", qualite, usage, rapport.score) + reserve;
+            string goulot = m.goulot != null && m.goulot.equilibrePct > 0
+                ? " " + Tr.T("Équilibre CPU/GPU : {0} %.", m.goulot.equilibrePct) : "";
+            return Tr.T("{0} {1} : {2} sur 100.", qualite, usage, rapport.score) + reserve + goulot;
         }
     }
 }

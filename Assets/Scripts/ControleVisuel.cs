@@ -192,6 +192,11 @@ namespace PCArchitecte
                 a.AllerA(EtatJeu.Titre);
                 a.AllerA(EtatJeu.Defis);
                 yield return Photo("defis", 1.0f);
+
+                // 20. Guide Masterclass V5 (20 etapes, piece reelle 2026 mise en avant)
+                a.AllerA(EtatJeu.Titre);
+                a.CommencerTutoriel();
+                yield return Photo("guide", 1.2f);
             }
 
             if (police != null)

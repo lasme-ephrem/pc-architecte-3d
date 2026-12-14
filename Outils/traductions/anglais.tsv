@@ -3395,3 +3395,100 @@ Zoomer	Zoom
 Étudiant en informatique	Computer Science Student
 évacue {0} W pour un processeur qui en dégage {1}.	removes {0} W for a processor that gives off {1}.
 Œil de lynx	Eagle eye
+Phase 1/4 · Châssis & Énergie	Phase 1/4 · Chassis & Power
+Phase 2/4 · Cœur Silicium	Phase 2/4 · Silicon Core
+Phase 3/4 · Graphique & Finitions	Phase 3/4 · Graphics & Finishing
+Phase 4/4 · Maîtrise V5 & OS 2.0	Phase 4/4 · V5 Mastery & OS 2.0
+Guide Masterclass terminé ! Essaie maintenant le Mode Carrière, les 30 Défis, la Galerie 2026 ou Mon Setup.	Masterclass Guide complete! Now try Career Mode, the 30 Challenges, the 2026 Gallery, or My Setup.
+Choisir le boîtier	Choose the case
+Tout commence par le châssis. Dans le catalogue à droite, installe le « {0} » (mis en avant en doré) ou un autre boîtier compatible, par clic sur « Installer » ou en le glissant sur l'établi.	Everything starts with the chassis. In the catalog on the right, install "{0}" (highlighted in gold) or another compatible case by clicking "Install" or dragging it onto the workbench.
+Le boîtier dicte la longueur maximale de carte graphique, la taille de radiateur AIO (240 à 420 mm) et le flux d'air. Utilise les filtres Panoramique, Blanc ou Compact et le tiroir Inspecter.	The case sets the maximum GPU length, AIO radiator size (240 to 420 mm), and airflow. Use the Panoramic, White, or Compact filters and the Inspect drawer.
+Trouver la pièce	Find part
+L'alimentation ATX 3.1	ATX 3.1 power supply
+Place le bloc d'alimentation au bas du boîtier. Nous conseillons la « {0} » (certifiée Gold et prête 12V-2x6), ou tout bloc de 750 W minimum.	Mount the power supply at the bottom of the case. We recommend "{0}" (Gold certified and 12V-2x6 ready), or any 750 W+ PSU.
+Prévois 25 à 35 % de marge au-dessus de la charge estimée : une alimentation atteint son rendement maximal vers 50-60 % de charge et encaisse les pics transitoires des GPU modernes.	Leave 25–35% headroom above estimated load: a PSU reaches peak efficiency around 50–60% load and absorbs transient power spikes from modern GPUs.
+Installe la carte mère qui relie tous les bus (PCIe 5.0, DDR5, M.2, VRM). Choisis la « {0} » (socket AM5) ou une carte mère compatible avec ton boîtier.	Install the motherboard connecting all buses (PCIe 5.0, DDR5, M.2, VRM). Pick "{0}" (AM5 socket) or any motherboard that fits your case.
+Le format (ATX ou mATX) doit entrer dans le boîtier, et le socket (AM5 pour AMD Ryzen 7000/9000, LGA1851 pour Intel Core Ultra 200) détermine les processeurs compatibles.	Form factor (ATX or mATX) must fit the case, and the socket (AM5 for AMD Ryzen 7000/9000, LGA1851 for Intel Core Ultra 200) dictates compatible CPUs.
+Pose le processeur dans le socket. Le « {0} » excelle en jeu grâce à son cache 3D V-Cache. Clique « Inspecter » sur une carte pour prévisualiser l'impact ΔScore, ΔFPS et ΔWatts avant d'installer.	Seat the CPU in the socket. "{0}" excels in gaming thanks to its 3D V-Cache. Click "Inspect" on any card to preview ΔScore, ΔFPS, and ΔWatts before installing.
+Les processeurs d'un autre socket affichent en rouge pourquoi ils ne rentrent pas. Le filtre « Compatibles » masque automatiquement les pièces incompatibles.	CPUs from another socket explain in red why they don't fit. The "Compatible" filter automatically hides incompatible parts.
+Verrouiller le levier du socket	Lock the socket lever
+Le processeur est posé mais pas encore en contact électrique : clique l'étiquette verte « Fermer » sur le socket 3D, ou la ligne verte sous Processeur à gauche.	The CPU is seated but not yet locked into contact: click the green "Close" tag on the 3D socket, or the green line under Processor on the left.
+En vrai montage, on aligne le triangle doré du CPU avec le repère du socket sans jamais forcer, puis le levier ZIF assure la pression uniforme sur les broches.	In a real build, align the CPU's gold triangle with the socket mark without ever forcing it, then let the ZIF lever apply even pin contact pressure.
+Appliquer la pâte thermique	Apply thermal paste
+Dépose la noisette de pâte thermique sur le capot du processeur avant de monter le refroidisseur (étiquette verte sur le CPU ou ligne verte à gauche).	Apply a pea-sized drop of thermal paste onto the CPU heatspreader before mounting the cooler (green tag on the CPU or green line on the left).
+La pâte comble les micro-aspérités entre le métal du CPU et la semelle du refroidisseur. Si tu l'oublies, le PC atteint 100 °C et coupe en sécurité quelques secondes après l'allumage !	Thermal paste fills microscopic air gaps between the CPU IHS and cooler coldplate. If you forget it, the CPU hits 100 °C and trips thermal shutdown within seconds!
+Monte un refroidisseur capable de dissiper au moins le TDP du processeur. L'« {0} » (watercooling 360 mm) garde le CPU frais et silencieux même en charge.	Mount a cooler rated for at least the CPU's TDP. "{0}" (360 mm AIO) keeps the CPU cool and quiet even under heavy load.
+Observe la noisette de pâte thermique s'étaler à la pose. Vérifie que la hauteur d'un ventirad ou la longueur du radiateur AIO (240/360/420 mm) passe dans ton boîtier.	Watch the thermal paste spread as the cooler mounts. Check that air-cooler height or AIO radiator length (240/360/420 mm) fits your case.
+La mémoire vive DDR5 et ses clips	DDR5 memory and latches
+Installe la mémoire vive — par exemple « {0} » — puis referme ses clips de verrouillage (étiquette verte en 3D ou à gauche).	Install the RAM — for example "{0}" — then snap its retention clips shut (green tag in 3D or on the left).
+Deux barrettes en Dual-Channel (slots A2 et B2) doublent la bande passante mémoire. 32 Go DDR5-6000 CL30 est l'équilibre idéal en jeu, 64 à 128 Go pour l'IA locale et la création.	Two sticks in Dual-Channel (slots A2 and B2) double memory bandwidth. 32 GB DDR5-6000 CL30 is the gaming sweet spot; 64–128 GB suits local AI and content creation.
+Le SSD NVMe M.2 et sa vis	M.2 NVMe SSD and screw
+Glisse un SSD NVMe directement sur la carte mère — par exemple « {0} » — puis fixe sa vis M.2.	Slide an NVMe SSD directly into the motherboard — for example "{0}" — then tighten its M.2 screw.
+Un SSD NVMe PCIe 4.0 ou 5.0 atteint 7 000 à 14 500 Mo/s (contre 550 Mo/s en SATA), accélérant le démarrage de l'OS, le chargement DirectStorage des jeux et des modèles d'IA.	A PCIe 4.0 or 5.0 NVMe SSD reaches 7,000–14,500 MB/s (vs 550 MB/s SATA), accelerating OS boot, DirectStorage game loading, and local AI model loading.
+La carte graphique et sa fixation	Graphics card and mounting
+Installe la pièce maîtresse pour le jeu et l'IA : la « {0} » (16 Go GDDR7) ou toute carte compatible, puis visse son équerre sur le châssis.	Install the centerpiece for gaming and AI: "{0}" (16 GB GDDR7) or any compatible GPU, then screw its bracket to the chassis.
+En 1440p/4K et en Ray Tracing, le GPU porte l'essentiel du calcul. Regarde le ratio « pts/100€ » sur chaque fiche et la longueur en millimètres pour éviter tout blocage.	At 1440p/4K and in Ray Tracing, the GPU carries most of the workload. Check the "pts/€100" value score on each card and GPU length in mm for case clearance.
+Brancher tous les câbles essentiels	Connect all essential cables
+Branche chaque câble d'alimentation et de ventilation surligné en vert : 24 broches (carte mère), 8 broches (CPU), 12V-2x6 / PCIe (GPU) et ventilateurs.	Plug in every power and fan cable highlighted in green: 24-pin (motherboard), 8-pin (CPU), 12V-2x6 / PCIe (GPU), and case fans.
+Oublier le câble CPU 8 broches provoque un écran noir avec ventilateurs qui tournent ; oublier le 24 broches coupe toute mise sous tension. Tu peux cliquer les étiquettes vertes en 3D ou à gauche.	Forgetting the 8-pin CPU cable causes spinning fans with a black screen; forgetting the 24-pin cuts all power. Click the green tags in 3D or in the left list.
+Ranger les câbles (Cable management)	Route cables (Cable management)
+Clique le geste vert « Ranger les câbles derrière le plateau » (à gauche ou sur la vue 3D) pour nettoyer l'intérieur du boîtier.	Click the green action "Route cables behind the tray" (on the left or in the 3D view) to tidy the case interior.
+Des câbles rangés derrière le plateau libèrent le flux d'air entre l'avant et le GPU, abaissent légèrement les températures et débloquent le succès « Travail propre ».	Routing cables behind the motherboard tray frees airflow from intake to GPU, lowers temperatures slightly, and unlocks the "Clean Work" achievement.
+Contrôler le Diagnostic et le Goulot	Check Diagnostics and Bottleneck
+Vérifie en bas de l'écran que ton PC affiche « Montage vérifié », puis consulte les onglets Goulot, Jeux & Créatif, Thermique et Énergie & TCO.	Confirm the bottom dock shows "Build verified", then inspect the Bottleneck, Games & Creative, Thermal, and Energy & TCO tabs.
+L'onglet Goulot mesure l'équilibre réel CPU/GPU, détecte un éventuel bridage RAM/PCIe ou thermique, et propose des optimisations en 1 clic avec leur gain exact en points et en euros.	The Bottleneck tab measures real CPU/GPU balance, flags RAM/PCIe or thermal limits, and suggests 1-click optimizations with exact score and price deltas.
+Valider le diagnostic	Confirm diagnostics
+Observer la Vision Thermique IR (T)	Inspect 3D Infrared Thermal Vision (T)
+Active le bouton « IR » dans la barre caméra au-dessus du PC (ou appuie sur T) pour visualiser la carte de chaleur infrarouge 3D et les lignes de flux d'air.	Toggle the "IR" button in the camera bar above the PC (or press T) to view the live 3D infrared thermal map and airflow streamlines.
+En mode FLIR, chaque composant affiche sa température simulée en charge : bleu frais (30-45 °C), ambre soutenu (60-75 °C), rouge critique (85 °C+). Appuie de nouveau sur T pour revenir à la vue studio.	In FLIR mode, every component shows its simulated load temperature: cool blue (30–45 °C), warm amber (60–75 °C), critical red (85 °C+). Press T again to return to studio view.
+Activer Vision IR (T)	Enable IR Vision (T)
+Personnaliser le Studio RGB & Vitre (G)	Customize RGB & Glass Studio (G)
+Ouvre le Studio Esthétique avec le bouton « RGB » (ou la touche G) pour tester un preset lumineux (Cyber Menthe, Glacier Blanc, Spectre Thermique…) ou l'état de la vitre.	Open the Aesthetic Studio via the "RGB" button (or key G) to try lighting presets (Cyber Mint, Glacier White, Thermal Spectrum…) or change side glass mode.
+Le mode « Spectre Thermique » fait varier automatiquement l'éclairage de tes ventilateurs selon la température réelle du processeur et de la carte graphique.	Thermal Spectrum mode automatically shifts fan lighting color in real time based on live CPU and GPU temperatures.
+Ouvrir Studio RGB (G)	Open RGB Studio (G)
+Découvrir l'Overclocking & Undervolting (O)	Explore Overclocking & Undervolting (O)
+Ouvre le Laboratoire « Overclock » dans la barre d'outils en bas (ou touche O) pour voir la qualité du silicium, tester l'Undervolt silencieux ou lancer le Stress Test 20 s.	Open the "Overclock" Lab from the bottom toolbar (or press O) to inspect silicon quality, try Silent Undervolt, or run the 20s Stress Test.
+Un léger undervolt (-20 à -30 mV CPU, 85 % limite GPU) réduit la chaleur et le bruit sans perdre d'images par seconde : la puissance varie avec le carré de la tension !	A gentle undervolt (-20 to -30 mV CPU, 85% GPU power limit) cuts heat and noise without losing FPS — power scales with the square of voltage!
+Ouvrir Labo OC (O)	Open OC Lab (O)
+Allumer le PC (POST & démarrage)	Power on the PC (POST & boot)
+Le moment de vérité ! Ferme toute fenêtre ouverte si besoin, puis clique le bouton « Allumer » tout en haut à droite et observe la séquence de démarrage (POST).	Moment of truth! Close any open modal if needed, then click "Power on" at the top right and watch the POST startup sequence.
+Le PC vérifie dans l'ordre : tensions d'alimentation, CPU, mémoire vive (et profil EXPO/XMP), carte graphique, refroidissement puis SSD de démarrage.	The PC checks in order: power rails, CPU, RAM (and EXPO/XMP profile), GPU, cooling, and finally the boot SSD.
+Allumer maintenant	Power on now
+Lancer le banc d'essai	Run the test bench
+Ton PC a démarré sans erreur ! Dans la fenêtre du banc d'essai, clique « Lancer le test de performance » pour mesurer CPU, SSD et FPS/IA sous charge.	Your PC booted cleanly! In the test bench panel, click "Run performance test" to measure CPU, SSD, and Gaming/AI performance under load.
+Le banc détecte en direct une alimentation sous-dimensionnée (coupure de sécurité), un thermal throttling CPU ou une instabilité d'overclocking.	The test bench detects under-powered PSUs (safety trip), CPU thermal throttling, or overclocking instability in real time.
+Installer l'OS Virtuel 2.0 & explorer le bureau	Install Virtual OS 2.0 & explore desktop
+Ton SSD est vierge : clique « Écran » en haut à droite (ou « Voir l'écran » sur le banc), installe Windows 11, Linux ou les deux, puis profite des 10 applis du bureau (Pilotes, Moniteur live, 12 Jeux, IA Locale, SpeedTest…).	Your SSD is blank: click "Screen" at the top right (or "View screen" on the bench), install Windows 11, Linux, or Dual-Boot, and explore the 10 desktop apps (Drivers, Live Monitor, 12 Games, Local AI, SpeedTest…).
+Dans l'app « Matériel », installe tes pilotes graphiques et chipset pour débloquer le succès « À jour », et personnalise le fond d'écran dans l'app « Bureau » ! Reviens à l'atelier pour la dernière étape.	In the "Hardware" app, install graphics and chipset drivers to unlock the "Up to date" achievement, and customize your wallpaper in "Desktop"! Return to the workshop for the final step.
+Comprendre ce qui circule dans ton PC	Understand what flows inside your PC
+Dernière étape : clique « Comprendre » dans la barre du haut (ou appuie sur 2) pour voir les flux de données animés en 3D sur 16 scénarios et cliquer les pièces pour ouvrir leur intérieur.	Final step: click "Understand" in the top bar (or press 2) to watch animated 3D data flows across 16 scenarios and click parts to inspect their internals.
+Une fois le guide terminé, teste tes talents dans le Mode Carrière (16 clients), les 30 Défis, l'Académie (examen 15 questions) et aménage ta pièce dans Mon Setup !	Once the guide finishes, test your skills in Career Mode (16 clients), the 30 Challenges, the Academy (15-question exam), and design your room in My Setup!
+Passer en mode Comprendre	Switch to Understand mode
+Étape {0} / {1}	Step {0} / {1}
+Étape précédente	Previous step
+Passer	Skip
+Astuce d'ingénieur : 	Engineer tip: 
+Profil OC/Undervolt actif : CPU {0:+#;-#;0} MHz ({1:+#;-#;0} mV) · GPU {2} %.	Active OC/Undervolt profile: CPU {0:+#;-#;0} MHz ({1:+#;-#;0} mV) · GPU {2}%.
+Écran bleu (WHEA) en plein test de charge : le profil d'overclocking est instable.	Blue screen (WHEA) under load: the overclocking profile is unstable.
+Réduis les décalages de fréquence ou renforce le refroidissement dans le Laboratoire Overclock (O).	Lower frequency offsets or upgrade cooling in the Overclocking Lab (O).
+Équilibre CPU/GPU : {0} %.	CPU/GPU balance: {0}%.
+Fiche créée avec PC Architecte 5.0 le {0}.	Build sheet created with PC Architecte 5.0 on {0}.
+Budget	Budget
+{0} °C	{0} °C
+{0} dB, {1}	{0} dB, {1}
+{0} W	{0} W
+Code copié : colle-le dans un message. Sur l'écran titre, colle-le dans « Ouvrir un montage partagé » puis clique « Ouvrir ».	Code copied: paste it in a message. On the title screen, paste it under "Open a shared build" and click "Open".
+Équilibre CPU/GPU : {0} %	CPU/GPU balance: {0}%
+Overclocking actif	Overclocking active
+Perf	Perf
+Perf/€	Perf/€
+Compact	Compact
+Conseillé par le Guide	Guide pick
+pts	pts
+{0} étapes : montage 2026, thermique IR, overclocking et OS 2.0.	{0} steps: 2026 build, IR thermal, overclocking & OS 2.0.
+{0} / 100	{0} / 100
+Menu	Menu
+Douze emplacements remplis	Twelve slots filled
+Un PC complet qui démarre avec au moins douze emplacements équipés.	A complete PC that boots with at least twelve slots equipped.
+Premiers pas d'Architecte	First Architect Steps
+Le guide Masterclass terminé de bout en bout.	Completed the Masterclass Guide from start to finish.
