@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
@@ -362,18 +364,101 @@ namespace PCArchitecte
 
         // ------------------------------------------------------------ polices
         // Polices de Windows, lues sur la machine du joueur (rien n'est embarque dans le jeu) :
-        // Un atlas unique evite les glyphes manquants du second atlas dynamique sous D3D12.
+        // Un atlas unique 2048x2048 (isMultiAtlasTexturesEnabled = false) garantit que tous les glyphes
+        // tiennent sur la page 0 : sous Direct3D 12 en fenetre, un second atlas dynamique fait disparaitre la page 0.
+        public const string CaracteresPrecharges =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" +
+            "ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒØàâäçéèêëîïôöùûüÿœ" +
+            " €£$°²³₂Δ±≤≥≠≈·•…’‘“”«»–—→←↑↓×−+/%.,:;?!()[]{}#'\"&<>_=-|~";
+
         static bool policesCherchees;
         static FontAsset policeTexte;
+
+        // Acces en lecture seule a la police principale (diagnostic runtime et tests EditMode).
+        public static FontAsset PoliceTexte
+        {
+            get
+            {
+                ChercherPolices();
+                return policeTexte;
+            }
+        }
+
+        static string TrouverFichierPolice(params string[] nomsFichiers)
+        {
+            try
+            {
+                var chemins = Font.GetPathsToOSFonts();
+                if (chemins != null)
+                {
+                    for (int n = 0; n < nomsFichiers.Length; n++)
+                    {
+                        string cible = nomsFichiers[n];
+                        for (int i = 0; i < chemins.Length; i++)
+                        {
+                            string chemin = chemins[i];
+                            if (!string.IsNullOrEmpty(chemin) &&
+                                string.Equals(Path.GetFileName(chemin), cible, StringComparison.OrdinalIgnoreCase) &&
+                                File.Exists(chemin))
+                                return chemin;
+                        }
+                    }
+                }
+            }
+            catch (Exception) { }
+
+            try
+            {
+                string dossierWindows = Environment.GetFolderPath(Environment.SpecialFolder.Fonts);
+                if (!string.IsNullOrEmpty(dossierWindows))
+                {
+                    for (int n = 0; n < nomsFichiers.Length; n++)
+                    {
+                        string chemin = Path.Combine(dossierWindows, nomsFichiers[n]);
+                        if (File.Exists(chemin)) return chemin;
+                    }
+                }
+            }
+            catch (Exception) { }
+
+            return null;
+        }
 
         static FontAsset Creer(string famille, string style)
         {
             try
             {
-                var police = FontAsset.CreateFontAsset(famille, style, 90);
-                // Preparer tous les glyphes FR/EN + symboles techniques V5 (Δ, °, ², ±, fleches, etc.).
-                police?.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" +
-                    "ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒàâäçéèêëîïôöùûüÿœ €£$°²³Δ±≤≥≠≈·•…’«»–—→←↑↓×−+/%.,:;?!()[]{}#'\"&<>_=-|~");
+                FontEngine.InitializeFontEngine();
+                FontAsset police = null;
+
+                // Voie principale : charge directement le TTF systeme dans un atlas unique 2048x2048 (64 px SDFAA),
+                // puis bascule en DynamicOS (requis par UI Toolkit 6000.7 quand sourceFontFile == null).
+                // Tient >700 glyphes sur la seule page 0 (>80 % de marge libre, zero debordement multi-atlas sous D3D12).
+                bool chargeOk = false;
+                string chemin = TrouverFichierPolice("segoeui.ttf", "arial.ttf", "calibri.ttf", "tahoma.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf");
+                if (!string.IsNullOrEmpty(chemin))
+                {
+                    police = FontAsset.CreateFontAsset(chemin, 0, 64, 6, GlyphRenderMode.SDFAA, 2048, 2048);
+                    if (police != null)
+                    {
+                        police.atlasPopulationMode = AtlasPopulationMode.DynamicOS;
+                        police.isMultiAtlasTexturesEnabled = false;
+                        chargeOk = police.TryAddCharacters(CaracteresPrecharges, out string manquants, false)
+                            && string.IsNullOrEmpty(manquants)
+                            && police.atlasTextureCount == 1;
+                    }
+                }
+
+                // Repli garanti DynamicOS si aucun TTF direct ou si le chargement OS echoue : 52 px tient dans <40 % d'un atlas 1024x1024.
+                if (police == null || !chargeOk)
+                {
+                    police = FontAsset.CreateFontAsset(famille, style, 52);
+                    if (police != null)
+                    {
+                        police.isMultiAtlasTexturesEnabled = false;
+                        police.TryAddCharacters(CaracteresPrecharges, out _, false);
+                    }
+                }
                 return police;
             }
             catch (Exception) { return null; }

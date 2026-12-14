@@ -72,5 +72,5 @@ Les sauvegardes sont stockées dans `%USERPROFILE%\AppData\LocalLow\PC Architect
 | `Assets/Resources/Visuels` | **6 visuels haute définition** (4 fonds d'écran OS 2.0, affiche encadrée d'atelier, emblème d'architecte). |
 | `Outils/prix` | Relevés TSV des 216 produits (`python Outils/prix/assembler.py` génère `Assets/Resources/Donnees`). |
 | `Outils/traductions` | `anglais.tsv` -> `python Outils/generer_anglais.py` (3 397 traductions) ; `python Outils/extraire_textes.py` vérifie la couverture. |
-| `Assets/Editor/Tests` | **148 tests EditMode** automatisés (`unity test . --mode EditMode`). |
+| `Assets/Editor/Tests` | **149 tests EditMode** automatisés (`unity test . --mode EditMode`). |
 | `Outils/installateur` | Installateur Windows autonome C# (sans droits admin) et désinstalleur propre. |

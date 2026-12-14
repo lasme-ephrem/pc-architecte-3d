@@ -29,8 +29,8 @@ La plus grande mise à jour de PC Architecte : refonte visuelle complète, catal
 
 ### Qualité & Localisation
 - **100 % bilingue français / anglais** (3 397 entrées traduites, validé automatiquement sans reste français).
-- **148 tests EditMode automatisés** (80 tests historiques + 68 nouveaux tests V5), tous réussis.
-- Contrôle visuel automatisé sur **42 captures** (21 vues FR 1920×1080 Direct3D 12 + 21 vues EN texte 125 % 1280×960 Direct3D 11) avec zéro exception.
+- **149 tests EditMode automatisés** (80 tests historiques + 69 nouveaux tests V5, incluant la vérification d'atlas police unique 2048×2048 `DynamicOS` sous Direct3D 12), tous réussis.
+- Contrôle visuel automatisé sur **63 captures Direct3D 12** (21 vues FR fenêtré en direct 1920×1080 + 21 vues FR sans fenêtre + 21 vues EN texte 125 % 1280×960) avec zéro exception.
 
 ## 4.0.0 (12 décembre 2026)
 

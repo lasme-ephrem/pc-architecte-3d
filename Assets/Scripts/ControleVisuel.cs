@@ -36,6 +36,17 @@ namespace PCArchitecte
             camera.targetTexture = rt;
             doc.panelSettings.targetTexture = rt;
             Debug.Log($"Contrôle V5 {GraphicsSettings.currentRenderPipeline} {rt.width}×{rt.height}");
+            var police = Ui.PoliceTexte;
+            if (police == null)
+                Debug.LogError("PoliceTexte est null au lancement.");
+            else
+            {
+                Debug.Log($"Police atlas debut : {police.atlasWidth}×{police.atlasHeight}, pages={police.atlasTextureCount}, multiAtlas={police.isMultiAtlasTexturesEnabled}, glyphes={police.glyphTable?.Count ?? 0}");
+                if (police.atlasTextureCount != 1)
+                    Debug.LogError($"Atlas police multi-pages au demarrage ({police.atlasTextureCount}) !");
+                if (police.isMultiAtlasTexturesEnabled)
+                    Debug.LogError("isMultiAtlasTexturesEnabled actif sur PoliceTexte !");
+            }
 
             IEnumerator Photo(string suffixe, float attente = 1.0f)
             {
@@ -181,6 +192,13 @@ namespace PCArchitecte
                 a.AllerA(EtatJeu.Titre);
                 a.AllerA(EtatJeu.Defis);
                 yield return Photo("defis", 1.0f);
+            }
+
+            if (police != null)
+            {
+                Debug.Log($"Police atlas fin : {police.atlasWidth}×{police.atlasHeight}, pages={police.atlasTextureCount}, multiAtlas={police.isMultiAtlasTexturesEnabled}, glyphes={police.glyphTable?.Count ?? 0}");
+                if (police.atlasTextureCount != 1)
+                    Debug.LogError($"Atlas police a deborde pendant la visite ({police.atlasTextureCount} pages) !");
             }
 
             doc.panelSettings.targetTexture = null;

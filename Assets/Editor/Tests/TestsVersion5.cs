@@ -663,7 +663,34 @@ namespace PCArchitecte.Tests
             Assert.AreEqual(600, copie.Bios.gpuVramOffsetMhz);
         }
 
-        // ------------------------------------------------------------ 9. Localisation bilingue V5 complete
+        // ------------------------------------------------------------ 9. Police unique D3D12 & Localisation bilingue V5
+
+        [Test]
+        public void V5_Police_AtlasUniqueD3D12EtGlyphesComplets()
+        {
+            var police = Ui.PoliceTexte;
+            Assert.NotNull(police, "Ui.PoliceTexte ne doit pas etre null");
+            string diag = $"family={police.faceInfo.familyName} pt={police.faceInfo.pointSize} mode={police.atlasPopulationMode} " +
+                $"size={police.atlasWidth}x{police.atlasHeight} pages={police.atlasTextureCount} multi={police.isMultiAtlasTexturesEnabled} " +
+                $"glyphs={police.glyphTable?.Count ?? -1} tex0={(police.atlasTextures != null && police.atlasTextures.Length > 0 && police.atlasTextures[0] != null ? police.atlasTextures[0].width + "x" + police.atlasTextures[0].height : "null")}";
+            Assert.AreEqual(1, police.atlasTextureCount, "La police doit tenir sur un seul atlas (page 0) sous D3D12 | " + diag);
+            Assert.IsFalse(police.isMultiAtlasTexturesEnabled, "isMultiAtlasTexturesEnabled doit etre desactive | " + diag);
+            Assert.IsTrue(police.atlasPopulationMode == UnityEngine.TextCore.Text.AtlasPopulationMode.DynamicOS || police.sourceFontFile != null,
+                "FontAsset en mode Dynamic sans sourceFontFile echoue au rendu UI Toolkit ('FontAsset is invalid') | " + diag);
+            Assert.GreaterOrEqual(police.atlasWidth, 1024, diag);
+            Assert.GreaterOrEqual(police.atlasHeight, 1024, diag);
+
+            string echantillon = Ui.CaracteresPrecharges +
+                "PC Architecte 5.0 · Édition Ultime — 149 tests, 216 pièces, 4 436 €, 54 °C, 90/100, CO₂, Δ±≤≥≠≈•…«»“”‘’→←↑↓";
+            var manquants = new List<string>();
+            foreach (char ch in echantillon)
+                if (!police.HasCharacter(ch, false, true))
+                    manquants.Add($"U+{(int)ch:X4}('{ch}')");
+            Assert.IsEmpty(manquants, "Glyphes manquants (" + manquants.Count + ") : " + string.Join(", ", manquants.Take(10)) + " | " + diag);
+            Assert.AreEqual(1, police.atlasTextureCount, "L'atlas a deborde sur plusieurs pages apres prechargement | " + diag);
+            Assert.IsFalse(police.isMultiAtlasTexturesEnabled, diag);
+            Assert.GreaterOrEqual(police.glyphTable.Count, 140, diag);
+        }
 
         [Test]
         public void V5_Traduction_ContenuV5EntierementTraduitEnAnglais()
